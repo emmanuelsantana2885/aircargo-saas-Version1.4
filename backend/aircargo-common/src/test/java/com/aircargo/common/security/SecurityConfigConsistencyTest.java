@@ -95,6 +95,48 @@ class SecurityConfigConsistencyTest {
                 "Configuraciones de seguridad desalineadas:\n  - " + String.join("\n  - ", violations));
     }
 
+    /**
+     * Guard de contrato ruta↔matcher (auditoría A-01/S-02).
+     *
+     * <p>En mawb-service los HAWBs no tenían matcher y caían en
+     * {@code authenticated()}: cualquier usuario autenticado podía leerlos y
+     * mutarlos. Este test recorre los {@code @RequestMapping} de los
+     * controladores y exige que la ruta base aparezca en el SecurityConfig, de
+     * modo que un controlador nuevo sin permiso rompe el build.
+     */
+    @Test
+    void mawbSecurityConfigCubreCadaControlador() throws IOException {
+        Path module = BACKEND.resolve("aircargo-mawb-service");
+        Path config = module.resolve("src/main/java/com/aircargo/mawbservice/config/SecurityConfig.java");
+        Path controllers = module.resolve("src/main/java/com/aircargo/mawbservice/controller");
+        assertTrue(Files.exists(config), "No se encontró el SecurityConfig de mawb-service");
+
+        String configSrc = Files.readString(config);
+        List<String> missing = new ArrayList<>();
+        try (Stream<Path> files = Files.list(controllers)) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String src = Files.readString(file);
+                for (String line : src.split("\\R")) {
+                    int idx = line.indexOf("@RequestMapping(");
+                    if (idx < 0) continue;
+                    int start = line.indexOf('"', idx);
+                    int end = start < 0 ? -1 : line.indexOf('"', start + 1);
+                    if (end < 0) continue;
+                    String base = line.substring(start + 1, end);
+                    // Solo rutas reales de API (excluye plantillas tipo "/{id}").
+                    if (!base.startsWith("/api/") || base.contains("{")) continue;
+                    if (!configSrc.contains(base)) {
+                        missing.add(file.getFileName() + " -> " + base);
+                    }
+                }
+            }
+        }
+
+        assertTrue(missing.isEmpty(),
+                "Rutas de mawb sin matcher de seguridad (caerían en authenticated()):\n  - "
+                        + String.join("\n  - ", missing));
+    }
+
     private Path findSecurityConfig(Path module) throws IOException {
         try (Stream<Path> walk = Files.walk(module)) {
             return walk.filter(p -> p.getFileName().toString().equals("SecurityConfig.java")).findFirst().orElse(null);

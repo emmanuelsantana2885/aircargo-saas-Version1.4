@@ -81,25 +81,33 @@
 
           <!-- Zona B: vías siempre disponibles (funcionan en HTTP, móvil y escritorio) -->
           <div class="space-y-2">
-            <p v-if="!liveSupported" class="text-[12px] font-mono text-secondary leading-snug">
-              {{ t('warehouse.evidence.cameraHintInsecure') }}
-            </p>
+            <!-- Banner notice: cámara en vivo requiere HTTPS; "Tomar foto" usa cámara nativa móvil -->
+            <div v-if="!liveSupported" class="rounded border border-amber-400 bg-amber-50/20 p-3 mb-3">
+              <component :is="icons.AlertCircle" :size="14" class="text-amber-500 mr-2" />
+              <strong class="text-[12px] font-mono font-bold uppercase tracking-wider text-amber-800">
+                {{ t('warehouse.evidence.cameraHintInsecure') }}
+              </strong>
+              <span class="text-[11px] font-mono text-amber-600">
+                {{ t('warehouse.evidence.cameraHintFiles') }}
+              </span>
+            </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <!-- Tomar foto -->
+            <div class="grid gap-2">
+              <!-- Tomar foto -> cámara nativa del dispositivo (atributo `capture`, funciona en HTTP/móvil) -->
               <button
+                v-if="showCaptureButton"
                 type="button"
                 @click="pickFile('camera')"
-                class="flex items-center justify-center gap-2 px-3 py-3 rounded border border-strong bg-surface hover:bg-surface-hover transition active:scale-[.98] disabled:opacity-50"
+                class="flex items-center justify-center gap-2 px-3 py-3 rounded border border-strong bg-primary text-primary hover:bg-primary-hover transition active:scale-[.98] disabled:opacity-50"
                 :disabled="busy"
               >
-                <component :is="icons.Camera" :size="16" class="text-primary" />
+                <component :is="icons.Camera" :size="16" class="text-white" />
                 <span class="text-[12px] font-mono font-bold uppercase tracking-wider text-primary">
                   {{ t('warehouse.evidence.takePhoto') }}
                 </span>
               </button>
 
-              <!-- Elegir archivo -->
+              <!-- Elegir archivo -> selector local (always available) -->
               <button
                 type="button"
                 @click="pickFile('file')"
@@ -154,7 +162,8 @@ const props = defineProps({
   zIndex: { type: [Number, String], default: 100 },
   maxDim: { type: Number, default: 1280 },
   quality: { type: Number, default: 0.72 },
-  maxBytes: { type: Number, default: 700 * 1024 },
+  /** Longitud máxima del data-URL resultante (unos 1.4 MB de base64). */
+  maxChars: { type: Number, default: 1_400_000 },
 })
 
 const emit = defineEmits(['close', 'captured'])
@@ -178,6 +187,18 @@ const liveSupported = computed(() => {
     || location.hostname === '127.0.0.1'
   return secure && !!navigator.mediaDevices?.getUserMedia
 })
+
+/* En HTTP el atributo `capture` del input solo abre la cámara en móviles: en
+ * escritorio abre el selector de archivos, así que ahí no se ofrece el botón. */
+const captureLikely = computed(() => {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent || ''
+  if (/Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(ua)) return true
+  // iPadOS 13+ se identifica como Macintosh; el touch lo delata.
+  return navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)
+})
+
+const showCaptureButton = computed(() => !liveSupported.value && captureLikely.value)
 
 function reset() {
   runId++
@@ -404,11 +425,23 @@ async function onFilesPicked(mode, event) {
       const raw = await readFile(file)
       const url = isImage ? await downscale(raw, props.maxDim, props.quality) : raw
       if (!url || url === 'data:,') continue
-      if (url.length > props.maxBytes * 1.4) {
-        // Reintento más agresivo antes de rendirse.
-        const retry = await downscale(raw, 960, 0.55)
-        if (retry && retry.length <= props.maxBytes * 1.4) {
-          finish(retry, baseName(file.name), mode)
+      if (url.length > props.maxChars) {
+        // Primer reintento: downscalar a 960px con 55% calidad.
+        const retry1 = await downscale(raw, 960, 0.55)
+        if (retry1 && retry1.length <= props.maxChars) {
+          finish(retry1, baseName(file.name), mode)
+          continue
+        }
+        // Segundo reintento: downscalar a 800px con 50% calidad (último esfuerzo).
+        const retry2 = await downscale(raw, 800, 0.50)
+        if (retry2 && retry2.length <= props.maxChars) {
+          finish(retry2, baseName(file.name), mode)
+          continue
+        }
+        // Último reintento: intentar con la dimensión original pero calidad muy baja 0.3.
+        const retry3 = await downscale(raw, null, 0.3)
+        if (retry3 && retry3.length <= props.maxChars) {
+          finish(retry3, baseName(file.name), mode)
           continue
         }
         liveError.value = t('warehouse.evidence.fileTooLarge')
@@ -490,39 +523,9 @@ function buildName(rawName, isImage) {
   return `Foto_${stamp}.jpg`
 }
 
-// Asegurar que la foto se guarda y no se pierde al cerrar el modal
-// Si la fuente es 'camera' y hay una URL de datos, la almacenamos en sessionStorage
-// para que el padre pueda recuperarla después del re-login o flujo MFA
-function saveEvidenceToSession(url, name, source) {
-  if (source === 'camera' && typeof url === 'string' && url.startsWith('data:image')) {
-    try {
-      const evidenceData = {
-        url,
-        name: buildName(name, true),
-        source: 'camera',
-        capturedAt: new Date().toISOString()
-      }
-      sessionStorage.setItem('lastEvidencePhoto', JSON.stringify(evidenceData))
-    } catch (e) {
-      console.warn('[Evidence] No se pudo guardar en sessionStorage:', e)
-    }
-  }
-}
-
 /* ── Ciclo de vida ───────────────────────────────────────────────────── */
 
 function close() {
-  // Varias fotos seguidas desde "Tomar foto": guardar evidencia antes de cerrar
-  // para que no se pierda al re-login o flujo MFA
-  if (liveSupported.value && videoRef.value && videoRef.value.readyState >= 2) {
-    const video = videoRef.value
-    if (video.videoWidth && video.videoHeight) {
-      const url = grabCanvas(video)
-      if (url && url !== 'data:,') {
-        saveEvidenceToSession(url, 'Foto', 'camera')
-      }
-    }
-  }
   reset()
   emit('close')
 }

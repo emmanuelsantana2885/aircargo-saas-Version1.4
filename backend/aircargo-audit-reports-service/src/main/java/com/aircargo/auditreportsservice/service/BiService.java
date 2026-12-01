@@ -331,9 +331,9 @@ public class BiService {
         kpis.put("mawbsReceived", mawbs.stream()
                 .filter(m -> "RECEIVED".equals(m.getStatus())).count());
         kpis.put("mawbsManifested", mawbs.stream()
-                .filter(m -> "MANIFESTED".equals(m.getStatus())).count());
+                .filter(m -> "LOADED".equals(m.getStatus())).count());
         kpis.put("mawbsDeparted", mawbs.stream()
-                .filter(m -> "DEPARTED".equals(m.getStatus())).count());
+                .filter(m -> "DISPATCHED".equals(m.getStatus())).count());
 
         kpis.put("totalPieces", mawbs.stream()
                 .mapToInt(m -> m.getPieces() != null ? m.getPieces() : 0)

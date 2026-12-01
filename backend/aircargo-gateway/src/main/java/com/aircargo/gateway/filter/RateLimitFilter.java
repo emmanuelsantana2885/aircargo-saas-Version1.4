@@ -33,37 +33,53 @@ import java.util.concurrent.ConcurrentHashMap;
  *    (el rate limit nunca debe tumbar el tráfico).
  *  - IN-MEMORY (default): resilience4j por instancia — correcto para 1 réplica.
  *
- * Endpoints anónimos (login/refresh) se rate-limitan por IP con un límite más
- * estricto (default 10/min) para prevenir brute-force.
+ * Endpoints sensibles (login, refresh y recuperación de MFA) se rate-limitan
+ * por IP con un límite más estricto que el general para prevenir fuerza bruta
+ * y bombardeo de correo.
+ *
+ * IMPORTANTE (anti-spoofing): {@code X-Forwarded-For} SOLO se usa cuando el
+ * peer de la conexión está en {@code app.gateway.trusted-proxies}. Si no, se
+ * usa la dirección real del socket: un cliente que rota el header no puede
+ * multiplicar sus intentos ni esquivar el límite por IP.
  */
 @Component
 public class RateLimitFilter implements GlobalFilter, Ordered {
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
-    private static final java.util.Set<String> ANONYMOUS_PATHS = Set.of("/api/auth/login", "/api/auth/refresh");
+    /** Endpoints exactos que consumen el límite sensible por IP. */
+    private static final Set<String> SENSITIVE_PATHS = Set.of(
+            "/api/auth/login", "/api/auth/refresh");
+    /** Prefijo de la recuperación de MFA (OTP por correo): también sensible. */
+    private static final String SENSITIVE_PREFIX = "/api/auth/mfa/recovery/";
 
     private final Map<String, RateLimiter> userLimiters = new ConcurrentHashMap<>();
     private final Map<String, RateLimiter> ipLimiters = new ConcurrentHashMap<>();
 
     private final boolean enabled;
     private final int limitPerMinute;
-    private final int anonymousLimitPerMinute;
+    private final int sensitiveLimitPerMinute;
     private final long timeoutMs;
     private final boolean useRedis;
+    private final Set<String> trustedProxies;
     private final ReactiveStringRedisTemplate redis;
 
     public RateLimitFilter(
             @Value("${app.gateway.rate-limit.enabled:true}") boolean enabled,
             @Value("${app.gateway.rate-limit.limit-per-minute:100}") int limitPerMinute,
-            @Value("${app.gateway.rate-limit.anonymous-limit-per-minute:600}") int anonymousLimitPerMinute,
+            @Value("${app.gateway.rate-limit.sensitive-limit-per-minute:60}") int sensitiveLimitPerMinute,
             @Value("${app.gateway.rate-limit.timeout-ms:50}") long timeoutMs,
             @Value("${app.gateway.rate-limit.use-redis:false}") boolean useRedis,
+            @Value("${app.gateway.trusted-proxies:}") String trustedProxies,
             ObjectProvider<ReactiveStringRedisTemplate> redisTemplate) {
         this.enabled = enabled;
         this.limitPerMinute = limitPerMinute;
-        this.anonymousLimitPerMinute = anonymousLimitPerMinute;
+        this.sensitiveLimitPerMinute = sensitiveLimitPerMinute;
         this.timeoutMs = timeoutMs;
         this.useRedis = useRedis;
+        this.trustedProxies = java.util.Arrays.stream(trustedProxies.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         this.redis = useRedis ? redisTemplate.getIfAvailable() : null;
         if (useRedis && this.redis == null) {
             log.warn("rate-limit.use-redis=true pero no hay ReactiveStringRedisTemplate — se usa el límite en memoria");
@@ -78,9 +94,9 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
                 .build();
     }
 
-    private RateLimiterConfig anonymousConfig() {
+    private RateLimiterConfig sensitiveConfig() {
         return RateLimiterConfig.custom()
-                .limitForPeriod(anonymousLimitPerMinute)
+                .limitForPeriod(sensitiveLimitPerMinute)
                 .limitRefreshPeriod(Duration.ofMinutes(1))
                 .timeoutDuration(Duration.ofMillis(timeoutMs))
                 .build();
@@ -95,17 +111,17 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
         String path = request.getURI().getPath();
         String email = request.getHeaders().getFirst("X-User-Email");
 
-        // Rate limit anónimo por IP en endpoints sensibles (login, refresh)
-        if ((email == null || email.isBlank()) && ANONYMOUS_PATHS.contains(path)) {
+        // Rate limit sensible por IP (login, refresh, recuperación de MFA)
+        if ((email == null || email.isBlank()) && isSensitivePath(path)) {
             String clientIp = resolveClientIp(request);
             if (useRedis && redis != null) {
-                return checkRedisAnonymous(clientIp)
+                return checkRedisSensitive(clientIp)
                         .flatMap(allowed -> allowed
                                 ? chain.filter(exchange)
-                                : tooManyRequests(exchange, "anonymous"));
+                                : tooManyRequests(exchange, "sensitive:" + clientIp));
             }
             RateLimiter ipLimiter = ipLimiters.computeIfAbsent(clientIp,
-                    k -> RateLimiter.of("rl_anon_" + k, anonymousConfig()));
+                    k -> RateLimiter.of("rl_sens_" + k, sensitiveConfig()));
             if (ipLimiter.acquirePermission()) {
                 return chain.filter(exchange);
             }
@@ -132,15 +148,27 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
         return tooManyRequests(exchange, email);
     }
 
-    private String resolveClientIp(ServerHttpRequest request) {
+    boolean isSensitivePath(String path) {
+        return SENSITIVE_PATHS.contains(path) || path.startsWith(SENSITIVE_PREFIX);
+    }
+
+    /**
+     * IP del cliente para el rate limit. El header {@code X-Forwarded-For} solo
+     * se respeta si el peer directo es un proxy de confianza; si no, un cliente
+     * podría rotarlo y multiplicar sus intentos en login/refresh/recovery.
+     */
+    String resolveClientIp(ServerHttpRequest request) {
+        String remoteIp = request.getRemoteAddress() != null
+                ? request.getRemoteAddress().getAddress().getHostAddress()
+                : "unknown";
+        if (!trustedProxies.contains(remoteIp)) {
+            return remoteIp;
+        }
         String xff = request.getHeaders().getFirst("X-Forwarded-For");
         if (xff != null && !xff.isBlank()) {
             return xff.split(",")[0].trim();
         }
-        if (request.getRemoteAddress() != null) {
-            return request.getRemoteAddress().getAddress().getHostAddress();
-        }
-        return "unknown";
+        return remoteIp;
     }
 
     /** Ventana fija de 1 minuto compartida en Redis: rl:{email}:{epochMinute}. */
@@ -161,10 +189,10 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
                 });
     }
 
-    /** Ventana fija para IPs anónimas en Redis: rl:anon:{ip}:{epochMinute}. */
-    private Mono<Boolean> checkRedisAnonymous(String ip) {
+    /** Ventana fija para IPs sensibles en Redis: rl:sens:{ip}:{epochMinute}. */
+    private Mono<Boolean> checkRedisSensitive(String ip) {
         String window = Long.toString(Instant.now().getEpochSecond() / 60);
-        String key = "rl:anon:" + ip + ":" + window;
+        String key = "rl:sens:" + ip + ":" + window;
         return redis.opsForValue().increment(key)
                 .flatMap(count -> {
                     if (count != null && count == 1L) {
@@ -172,7 +200,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
                     }
                     return Mono.justOrEmpty(count);
                 })
-                .map(count -> count <= anonymousLimitPerMinute)
+                .map(count -> count <= sensitiveLimitPerMinute)
                 .onErrorResume(e -> {
                     log.warn("Rate limit Redis no disponible (fail-open): {}", e.getMessage());
                     return Mono.just(Boolean.TRUE);

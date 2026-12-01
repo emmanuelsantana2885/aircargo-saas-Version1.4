@@ -1,5 +1,6 @@
 package com.aircargo.uldservice.controller;
 
+import com.aircargo.common.auth.AirlineScope;
 import com.aircargo.common.auth.UserPrincipal;
 import com.aircargo.common.dto.PageResponse;
 import com.aircargo.uldservice.dto.TransferRequest;
@@ -31,8 +32,9 @@ public class UldController {
     @GetMapping
     public List<UldDTO> getAll(
             @RequestParam(required = false) UUID airlineId,
-            @RequestParam(required = false) UUID flightId) {
-        return uldService.getAll(airlineId, flightId);
+            @RequestParam(required = false) UUID flightId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return uldService.getAll(AirlineScope.resolveAirlineId(principal, airlineId), flightId);
     }
 
     @GetMapping(params = {"page", "size"})
@@ -40,15 +42,25 @@ public class UldController {
             @RequestParam(required = false) UUID airlineId,
             @RequestParam(required = false) UUID flightId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return uldService.getAll(airlineId, flightId, page, size);
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return uldService.getAll(AirlineScope.resolveAirlineId(principal, airlineId), flightId, page, size);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UldDTO> getById(@PathVariable UUID id) {
+    public ResponseEntity<UldDTO> getById(@PathVariable UUID id,
+                                          @AuthenticationPrincipal UserPrincipal principal) {
         return uldService.getById(id)
+                .filter(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** 404 (no 403) para no revelar la existencia de ULDs de otra aerolínea. */
+    private boolean canAccessUld(UUID id, UserPrincipal principal) {
+        return uldService.getById(id)
+                .map(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
+                .orElse(false);
     }
 
     @PostMapping
@@ -63,6 +75,9 @@ public class UldController {
     public ResponseEntity<UldDTO> update(@PathVariable UUID id, @Valid @RequestBody UldDTO dto,
                                           @AuthenticationPrincipal UserPrincipal principal,
                                           HttpServletRequest request) {
+        if (!canAccessUld(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         return uldService.update(id, dto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -73,6 +88,7 @@ public class UldController {
                                         @AuthenticationPrincipal UserPrincipal principal,
                                         HttpServletRequest request) {
         return uldService.getById(id)
+                .filter(existing -> AirlineScope.canAccess(principal, existing.getAirlineId()))
                 .map(existing -> {
                     UldDTO dto = new UldDTO();
                     if (fields.containsKey("position")) dto.setPosition((String) fields.get("position"));
@@ -103,6 +119,9 @@ public class UldController {
     public ResponseEntity<?> assignFlight(@PathVariable UUID id, @RequestBody Map<String, String> body,
                                            @AuthenticationPrincipal UserPrincipal principal,
                                            HttpServletRequest request) {
+        if (!canAccessUld(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         String flightIdStr = body.get("flightId");
         try {
             UUID flightId = (flightIdStr == null || flightIdStr.isBlank() || "null".equalsIgnoreCase(flightIdStr))
@@ -118,6 +137,9 @@ public class UldController {
     public ResponseEntity<?> releaseFromFlight(@PathVariable UUID id,
                                                @AuthenticationPrincipal UserPrincipal principal,
                                                HttpServletRequest request) {
+        if (!canAccessUld(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         try {
             UldDTO updated = uldService.assignFlight(id, null);
             return ResponseEntity.ok(updated);
@@ -164,6 +186,9 @@ public class UldController {
     public ResponseEntity<Void> delete(@PathVariable UUID id,
                                         @AuthenticationPrincipal UserPrincipal principal,
                                         HttpServletRequest request) {
+        if (!canAccessUld(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         boolean removed = uldService.delete(id);
         if (!removed) return ResponseEntity.notFound().build();
         return ResponseEntity.noContent().build();

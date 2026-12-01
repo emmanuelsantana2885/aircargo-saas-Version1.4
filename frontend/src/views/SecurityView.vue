@@ -5,12 +5,15 @@
         <h1 class="ds-title">{{ t('security.title') }}</h1>
         <p class="ds-subtitle">{{ t('security.subtitle') }}</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="ds-stat">
           <span class="h-2 w-2 rounded-full bg-ok animate-pulse"></span>
-          {{ t('security.activeSessions', { n: sessions.length }) }}
+          {{ filteredSessions.length }} / {{ sessions.length }}
         </span>
         <span v-if="updatedLabel" class="text-[11px] font-mono text-tertiary">{{ updatedLabel }}</span>
+        <button v-if="sessionSearch || auditSearch || auditFilter || userSearch" @click="clearSecurityFilters" class="ds-btn-secondary">
+          {{ t('security.clearFilters') }}
+        </button>
         <button @click="loadAll" class="ds-btn-secondary">
           <component :is="icons.Refresh" :size="14" /> {{ t('common.refresh') }}
         </button>
@@ -18,9 +21,17 @@
     </header>
 
     <section class="mb-6">
-      <h2 class="text-[13px] font-bold uppercase tracking-wider text-slate-700 mb-2 font-mono">{{ t('security.activeSessionsTitle') }}</h2>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-2">
+        <div>
+          <h2 class="text-[13px] font-bold uppercase tracking-wider text-slate-700 font-mono">{{ t('security.activeSessionsTitle') }}</h2>
+        </div>
+        <div class="w-full sm:w-64">
+          <label class="ds-label">{{ t('security.searchSessions') }}</label>
+          <input v-model="sessionSearch" type="text" class="ds-input text-[12px]" :placeholder="t('security.searchPlaceholder')" />
+        </div>
+      </div>
       <div class="ds-table-section">
-        <div class="overflow-auto">
+        <div class="table-scroll-wrapper" style="max-height: 360px;">
           <table class="data-table data-table--light w-full">
             <thead><tr>
               <th>{{ t('security.table.user') }}</th>
@@ -30,7 +41,7 @@
               <th class="text-center px-3 py-2">{{ t('security.table.status') }}</th>
             </tr></thead>
             <tbody>
-              <tr v-for="s in sessions" :key="s.userId" class="border-b border-default hover:bg-surface-hover"
+              <tr v-for="s in filteredSessions" :key="s.userId" class="border-b border-default hover:bg-surface-hover"
                 :class="{ 'row-flash': isFlashing('s:' + s.userId) }">
                 <td class="px-3 py-2 font-semibold">{{ s.fullName || s.email }}</td>
                 <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-surface-hover text-secondary">{{ s.role }}</span></td>
@@ -42,7 +53,7 @@
                     :title="formatTime(s.lastHeartbeat)"></span>
                 </td>
               </tr>
-              <tr v-if="!sessions.length"><td colspan="5" class="text-center py-6 text-tertiary">{{ t('security.noSessions') }}</td></tr>
+              <tr v-if="!filteredSessions.length"><td colspan="5" class="text-center py-6 text-tertiary">{{ t('security.noSessions') }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -50,15 +61,27 @@
     </section>
 
     <section class="mb-6">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-[13px] font-bold uppercase tracking-wider text-slate-700 font-mono">{{ t('security.auditLogTitle') }}</h2>
-        <select v-model="auditFilter" class="ds-input text-[11px] py-1 px-2 min-w-[120px]">
-          <option value="">{{ t('security.allEvents') }}</option>
-          <option v-for="a in auditActions" :key="a" :value="a">{{ a }}</option>
-        </select>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-2">
+        <div>
+          <h2 class="text-[13px] font-bold uppercase tracking-wider text-slate-700 font-mono">{{ t('security.auditLogTitle') }}</h2>
+          <p class="text-[11px] text-tertiary font-mono">{{ filteredAuditLogs.length }} / {{ auditLogs.length }}</p>
+        </div>
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div class="w-full sm:w-56">
+            <label class="ds-label">{{ t('security.searchAudit') }}</label>
+            <input v-model="auditSearch" type="text" class="ds-input text-[12px]" :placeholder="t('security.searchPlaceholder')" />
+          </div>
+          <div class="w-full sm:w-44">
+            <label class="ds-label">{{ t('security.allEvents') }}</label>
+            <select v-model="auditFilter" class="ds-input text-[12px] py-2 px-2 min-w-[120px]">
+              <option value="">{{ t('security.allEvents') }}</option>
+              <option v-for="a in auditActions" :key="a" :value="a">{{ a }}</option>
+            </select>
+          </div>
+        </div>
       </div>
       <div class="ds-table-section">
-        <div class="overflow-auto" style="max-height: 400px">
+        <div class="table-scroll-wrapper" style="max-height: 400px;">
           <table class="data-table data-table--light w-full">
             <thead class="sticky top-0"><tr>
               <th>{{ t('security.table.timestamp') }}</th>
@@ -86,9 +109,18 @@
     </section>
 
     <section>
-      <h2 class="text-[13px] font-bold uppercase tracking-wider text-slate-700 mb-2 font-mono">{{ t('security.userBlockTitle') }}</h2>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-2">
+        <div>
+          <h2 class="text-[13px] font-bold uppercase tracking-wider text-slate-700 font-mono">{{ t('security.userBlockTitle') }}</h2>
+          <p class="text-[11px] text-tertiary font-mono">{{ filteredSecurityUsers.length }} / {{ allUsers.length }}</p>
+        </div>
+        <div class="w-full sm:w-64">
+          <label class="ds-label">{{ t('security.searchUsers') }}</label>
+          <input v-model="userSearch" type="text" class="ds-input text-[12px]" :placeholder="t('security.searchPlaceholder')" />
+        </div>
+      </div>
       <div class="ds-table-section">
-        <div class="overflow-auto">
+        <div class="table-scroll-wrapper" style="max-height: 360px;">
           <table class="data-table data-table--light w-full">
             <thead><tr>
               <th>{{ t('security.table.user') }}</th>
@@ -98,24 +130,25 @@
               <th class="text-center px-3 py-2">{{ t('security.table.actions') }}</th>
             </tr></thead>
             <tbody>
-              <tr v-for="u in allUsers" :key="u.id" class="border-b border-default hover:bg-surface-hover"
+              <tr v-for="u in filteredSecurityUsers" :key="u.id" class="border-b border-default hover:bg-surface-hover"
                 :class="{ 'row-flash': isFlashing('u:' + u.id) }">
                 <td class="px-3 py-2 font-semibold">{{ u.fullName || '—' }}</td>
                 <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-surface-hover text-secondary">{{ u.role }}</span></td>
                 <td class="px-3 py-2 text-secondary">{{ u.email }}</td>
                 <td class="px-3 py-2 text-center">
-                  <span v-if="u.blocked" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">{{ t('security.blocked') }}</span>
-                  <span v-else-if="u.isActive" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700">{{ t('security.active') }}</span>
+                  <span v-if="u.blocked" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-900">{{ t('security.blocked') }}</span>
+                  <span v-else-if="u.isActive" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-900">{{ t('security.active') }}</span>
                   <span v-else class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-surface-hover text-secondary">{{ t('security.inactive') }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
                   <button v-if="u.id !== auth.userId" @click="toggleBlock(u)"
                     class="text-[11px] font-bold px-2 py-1 rounded transition-all"
-                    :class="u.blocked ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200'">
+                    :class="u.blocked ? 'bg-green-100 text-green-900 hover:bg-green-200' : 'bg-red-100 text-red-900 hover:bg-red-200'">
                     {{ u.blocked ? t('security.unblock') : t('security.block') }}
                   </button>
                 </td>
               </tr>
+              <tr v-if="!filteredSecurityUsers.length"><td colspan="5" class="text-center py-6 text-tertiary">{{ t('common.noResults') }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -142,6 +175,9 @@ const sessions = ref([])
 const auditLogs = ref([])
 const allUsers = ref([])
 const auditFilter = ref('')
+const sessionSearch = ref('')
+const auditSearch = ref('')
+const userSearch = ref('')
 const auditActions = ['LOGIN_SUCCEEDED', 'LOGIN_FAILED', 'ACCOUNT_LOCKED', 'LOGOUT', 'PASSWORD_SET', 'PASSWORD_CHANGED', 'PASSWORD_RESET', 'TEMP_PASSWORD_GENERATED', 'USER_BLOCKED', 'USER_UNBLOCKED', 'USER_CREATED', 'USER_UPDATED', 'USER_DELETED', 'MFA_ENABLED', 'MFA_DISABLED', 'MFA_LOCKED', 'MFA_UNLOCKED']
 const lastUpdated = ref(null)
 const now = ref(Date.now())
@@ -155,10 +191,37 @@ const updatedLabel = computed(() => {
   return t('security.minutesAgo', { n: Math.floor(d / 60) })
 })
 
-const filteredAuditLogs = computed(() => {
-  if (!auditFilter.value) return auditLogs.value
-  return auditLogs.value.filter(l => l.action === auditFilter.value)
+function matchesSearch(value, term) {
+  return String(value ?? '').toLowerCase().includes(term)
+}
+
+const filteredSessions = computed(() => {
+  const term = sessionSearch.value.trim().toLowerCase()
+  if (!term) return sessions.value
+  return sessions.value.filter(s => [s.fullName, s.email, s.role].some(v => matchesSearch(v, term)))
 })
+
+const filteredAuditLogs = computed(() => {
+  const term = auditSearch.value.trim().toLowerCase()
+  return auditLogs.value.filter(l => {
+    if (auditFilter.value && l.action !== auditFilter.value) return false
+    if (!term) return true
+    return [l.fullName, l.email, l.action, l.entityType, l.ipAddress, l.details].some(v => matchesSearch(v, term))
+  })
+})
+
+const filteredSecurityUsers = computed(() => {
+  const term = userSearch.value.trim().toLowerCase()
+  if (!term) return allUsers.value
+  return allUsers.value.filter(u => [u.fullName, u.email, u.role, u.blocked ? 'blocked' : 'active'].some(v => matchesSearch(v, term)))
+})
+
+function clearSecurityFilters() {
+  sessionSearch.value = ''
+  auditSearch.value = ''
+  auditFilter.value = ''
+  userSearch.value = ''
+}
 
 function isFresh(s) {
   if (!s.lastHeartbeat) return false
@@ -185,14 +248,14 @@ function formatRel(ts) {
 function actionBadgeClass(action) {
   if (action === 'LOGIN_SUCCEEDED' || action === 'LOGIN') return 'bg-blue-100 text-blue-700'
   if (action === 'LOGIN_FAILED') return 'bg-orange-100 text-orange-700'
-  if (action === 'ACCOUNT_LOCKED') return 'bg-red-100 text-red-700'
+  if (action === 'ACCOUNT_LOCKED') return 'bg-red-100 text-red-900'
   if (['LOGOUT'].includes(action)) return 'bg-surface-hover text-secondary'
   if (['PASSWORD_SET', 'PASSWORD_CHANGED', 'PASSWORD_RESET', 'TEMP_PASSWORD_GENERATED'].includes(action)) return 'bg-amber-100 text-amber-700'
-  if (['USER_BLOCKED', 'MFA_LOCKED'].includes(action)) return 'bg-red-100 text-red-700'
-  if (['USER_UNBLOCKED', 'MFA_UNLOCKED'].includes(action)) return 'bg-green-100 text-green-700'
+  if (['USER_BLOCKED', 'MFA_LOCKED'].includes(action)) return 'bg-red-100 text-red-900'
+  if (['USER_UNBLOCKED', 'MFA_UNLOCKED'].includes(action)) return 'bg-green-100 text-green-900'
   if (['CREATE', 'USER_CREATED'].includes(action)) return 'bg-purple-100 text-purple-700'
   if (['UPDATE', 'USER_UPDATED'].includes(action)) return 'bg-purple-100 text-purple-700'
-  if (['DELETE', 'USER_DELETED'].includes(action)) return 'bg-red-100 text-red-700'
+  if (['DELETE', 'USER_DELETED'].includes(action)) return 'bg-red-100 text-red-900'
   return 'bg-surface-hover text-secondary'
 }
 

@@ -11,14 +11,16 @@
         <section v-for="s in sections" :key="s.n">
           <h2 class="text-[15px] font-bold text-primary mb-2">{{ s.n }}. {{ s.title }}</h2>
           <div v-for="(p, i) in s.paragraphs" :key="i" class="mb-1.5" v-html="p"></div>
-          <table v-if="s.table" class="w-full my-2 border border-strong rounded overflow-hidden text-[13px]">
-            <tbody>
-              <tr v-for="row in s.table" :key="row[0]" class="border-b border-default">
-                <td class="px-3 py-1.5 font-semibold w-1/3 bg-surface-hover align-top">{{ row[0] }}</td>
-                <td class="px-3 py-1.5" v-html="row[1]"></td>
-              </tr>
-            </tbody>
-          </table>
+          <div v-if="s.table" class="table-scroll-wrapper my-2 border border-strong rounded text-[13px]" style="max-height: 320px;">
+            <table class="w-full min-w-[420px]">
+              <tbody>
+                <tr v-for="row in s.table" :key="row[0]" class="border-b border-default">
+                  <td class="px-3 py-1.5 font-semibold w-1/3 bg-surface-hover align-top">{{ row[0] }}</td>
+                  <td class="px-3 py-1.5" v-html="row[1]"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <ul v-if="s.list" class="list-disc pl-6 space-y-1">
             <li v-for="li in s.list" :key="li" v-html="li"></li>
           </ul>

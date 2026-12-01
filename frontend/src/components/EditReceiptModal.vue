@@ -129,8 +129,8 @@
                 <span class="font-bold text-emerald-700">Charge: {{ totalChargeKg.toFixed(1) }} KG / {{ totalChargeLbs.toFixed(1) }} LBS</span>
               </div>
             </div>
-            <div class="overflow-x-auto border border-slate-300 rounded">
-              <table class="w-full text-[12px] font-mono">
+            <div class="table-scroll-wrapper border border-slate-300 rounded" style="max-height: 320px;">
+              <table class="w-full text-[12px] font-mono min-w-[760px]">
                 <thead>
                   <tr class="bg-slate-100 border-b border-slate-300">
                     <th class="px-2 py-1 text-left font-bold text-slate-600 uppercase">#</th>

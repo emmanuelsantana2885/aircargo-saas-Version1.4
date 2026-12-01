@@ -27,6 +27,11 @@ public class Booking {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
+    /** Bloqueo optimista (getter/setter por Lombok). */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "airline_id", nullable = false)
     private Airline airline;

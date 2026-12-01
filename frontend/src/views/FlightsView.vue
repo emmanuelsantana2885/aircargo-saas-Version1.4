@@ -312,11 +312,13 @@ useLiveRefresh(() => {
 // ── Enums ─────────────────────────────────────────────────────
 const aircraftTypes  = ['B767','B757','B737','B747','B777','A300','A310','A330','MD11','DC8','OTHER']
 const flightStatuses = ['SCHEDULED','BOARDING','DEPARTED','ARRIVED','CANCELLED','DELAYED']
+// `bg-surface-hover0` era una clase inexistente (un reemplazo masivo de `slate-500`
+// dejó el sufijo suelto), así que el paso activo del flujo no se pintaba.
 const statusSteps    = [
-  { key: 'SCHEDULED', label: 'SCHED', active: 'bg-surface-hover0 border-strong', labelClass: 'text-slate-700' },
-  { key: 'BOARDING',  label: 'BOARD', active: 'bg-surface-hover0 border-strong',  labelClass: 'text-slate-700' },
-  { key: 'DEPARTED',  label: 'DEP',   active: 'bg-surface-hover0 border-strong', labelClass: 'text-slate-700' },
-  { key: 'ARRIVED',   label: 'ARR',   active: 'bg-surface-hover0 border-strong', labelClass: 'text-slate-700' },
+  { key: 'SCHEDULED', label: 'SCHED', active: 'bg-slate-500 border-strong', labelClass: 'text-slate-700' },
+  { key: 'BOARDING',  label: 'BOARD', active: 'bg-slate-500 border-strong',  labelClass: 'text-slate-700' },
+  { key: 'DEPARTED',  label: 'DEP',   active: 'bg-slate-500 border-strong', labelClass: 'text-slate-700' },
+  { key: 'ARRIVED',   label: 'ARR',   active: 'bg-slate-500 border-strong', labelClass: 'text-slate-700' },
 ]
 const statusOrder = ['SCHEDULED','BOARDING','DEPARTED','ARRIVED','CANCELLED','DELAYED']
 

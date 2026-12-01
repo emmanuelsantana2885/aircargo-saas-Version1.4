@@ -18,6 +18,17 @@ public class Mawb {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
+    /**
+     * Bloqueo optimista: dos ediciones simultáneas (pesos, estado, documentos)
+     * ya no se pisan; la segunda recibe 409.
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+
     @Column(name = "airline_id", nullable = false)
     private UUID airlineId;
 

@@ -3,6 +3,7 @@ package com.aircargo.warehouseservice.controller;
 import com.aircargo.warehouseservice.dto.WarehouseReceiptDTO;
 import com.aircargo.warehouseservice.service.WarehouseReceiptService;
 import com.aircargo.common.audit.AuditService;
+import com.aircargo.common.auth.AirlineScope;
 import com.aircargo.common.auth.UserPrincipal;
 import com.aircargo.common.dto.PageResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,11 +34,14 @@ public class WarehouseReceiptController {
     }
 
     @GetMapping
-    public List<WarehouseReceiptDTO> getAll(@RequestParam(required = false) OffsetDateTime since) {
-        if (since != null) {
-            return receiptService.getReceiptsSince(since);
-        }
-        return receiptService.getAll();
+    public List<WarehouseReceiptDTO> getAll(@RequestParam(required = false) OffsetDateTime since,
+                                            @AuthenticationPrincipal UserPrincipal principal) {
+        List<WarehouseReceiptDTO> receipts = since != null
+                ? receiptService.getReceiptsSince(since)
+                : receiptService.getAll();
+        return receipts.stream()
+                .filter(r -> AirlineScope.canAccess(principal, r.getAirlineId()))
+                .toList();
     }
 
     /**
@@ -48,13 +52,23 @@ public class WarehouseReceiptController {
     @GetMapping(params = {"page", "size"})
     public PageResponse<WarehouseReceiptDTO> getAllPaginated(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return receiptService.getAll(page, size);
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        PageResponse<WarehouseReceiptDTO> pageResult = receiptService.getAll(page, size);
+        if (AirlineScope.isSystem(principal)) {
+            return pageResult;
+        }
+        List<WarehouseReceiptDTO> visible = pageResult.getContent().stream()
+                .filter(r -> AirlineScope.canAccess(principal, r.getAirlineId()))
+                .toList();
+        return PageResponse.of(visible, pageResult.getPage(), pageResult.getSize(), visible.size());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<WarehouseReceiptDTO> getById(@PathVariable UUID id) {
+    public ResponseEntity<WarehouseReceiptDTO> getById(@PathVariable UUID id,
+                                                       @AuthenticationPrincipal UserPrincipal principal) {
         return receiptService.getById(id)
+                .filter(r -> AirlineScope.canAccess(principal, r.getAirlineId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

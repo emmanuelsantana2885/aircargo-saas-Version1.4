@@ -3,8 +3,9 @@ package com.aircargo.mawbservice.entity;
 public enum MawbStatus {
     BOOKED,
     RECEIVED,
-    MANIFESTED,
-    DEPARTED,
+    LOADED,
+    DISPATCHED,
+    PARTIAL_DISPATCHED,
     ARRIVED,
     CANCELLED
 }

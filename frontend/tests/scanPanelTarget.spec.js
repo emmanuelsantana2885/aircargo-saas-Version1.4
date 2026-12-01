@@ -237,11 +237,13 @@ describe('ScanPanel — registro de piezas', () => {
 
     await typeAndEnter(w, '406-05399391')
 
+    // El segundo argumento es la Idempotency-Key: un reintento del mismo escaneo
+    // no debe sumar una pieza duplicada.
     expect(scanApi.piece).toHaveBeenCalledWith({
       uldId: 'u1',
       awbNumber: '406-05399391',
       source: 'BARCODE',
-    })
+    }, expect.any(String))
     expect(w.emitted('piece-added')).toHaveLength(1)
     const undo = buttonByText(w, 'Deshacer')
     expect(undo.attributes('disabled')).toBeUndefined()

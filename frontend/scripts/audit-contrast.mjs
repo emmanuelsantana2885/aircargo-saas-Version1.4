@@ -63,6 +63,15 @@ function luminance(hex) {
   const [r, g, b] = hexToRgb(hex)
   return 0.2126 * srgb(r) + 0.7152 * srgb(g) + 0.0722 * srgb(b)
 }
+const toHex = (rgb) =>
+  '#' + rgb.map((n) => Math.min(255, Math.round(n)).toString(16).padStart(2, '0')).join('')
+
+/** Compone un color translúcido sobre la superficie oscura de los chips. */
+function composite(rgb, alpha) {
+  const over = DARK_CHIP_SURFACE
+  return toHex(rgb.map((n, i) => n * alpha + over[i] * (1 - alpha)))
+}
+
 function contrast(fg, bg) {
   const a = luminance(fg)
   const b = luminance(bg)
@@ -71,32 +80,73 @@ function contrast(fg, bg) {
 function parseCssColor(v) {
   if (!v) return null
   v = v.trim()
-  const m = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-  if (m) return m[0]
+  // #rgb, #rgba, #rrggbb y #rrggbbaa. Antes solo 3/6 dígitos: un color con
+  // alpha se colaba como `null` y el par se comparaba contra el blanco.
+  const m = v.match(/^#([0-9a-f]{3,8})$/i)
+  if (m) {
+    const h = m[1]
+    if (h.length === 3 || h.length === 6) return '#' + h
+    if (h.length === 4) {
+      const [r, g, b, a] = h.split('').map((c) => parseInt(c + c, 16) / 255)
+      return composite([r * 255, g * 255, b * 255], a)
+    }
+    if (h.length === 8) {
+      const bytes = h.match(/../g).map((p) => parseInt(p, 16))
+      return composite(bytes.slice(0, 3), bytes[3] / 255)
+    }
+    return null
+  }
   // Modern space syntax with an alpha channel: `rgb(20 83 45 / 0.2)`. The dark
   // chips are translucent and sit on the dark card surface, so the alpha is
   // composited over that surface — treating it as opaque overstated the chip
   // lightness and understated how bad the dark-on-chip contrast really was.
-  const rgb = v.match(/rgba?\(\s*(\d+)\s+(\d+)\s+(\d+)\s*(?:\/\s*([\d.]+))?\s*\)/)
+  // Sintaxis moderna (`rgb(20 83 45 / .2)`) y legada (`rgba(20, 83, 45, .2)`).
+  const rgb = v.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[\/,]\s*([\d.]+))?\s*\)/)
   if (rgb) {
     const [r, g, b] = [+rgb[1], +rgb[2], +rgb[3]]
     const a = rgb[4] === undefined ? 1 : Number(rgb[4])
-    if (a >= 1) return '#' + [r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')
-    const over = DARK_CHIP_SURFACE
-    const mix = [r, g, b].map((n, i) => Math.round(n * a + over[i] * (1 - a)))
-    return '#' + mix.map((n) => Math.min(255, n).toString(16).padStart(2, '0')).join('')
+    if (a >= 1) return toHex([r, g, b])
+    return composite([r, g, b], a)
   }
   if (v.startsWith('hsl')) return null // unresolvable without a full HSL solver
   return null
 }
 /* ── dark-mode remap table, read from main.css (single source of truth) ── */
 
-// Surface the dark chips are painted on top of: `bg-white` remaps to #1e293b in
-// the dark scope, so that is the card colour a translucent tint composites over.
-const DARK_CHIP_SURFACE = hexToRgb('#1e293b')
+// Surface the dark chips are painted on top of: `bg-white` remaps to
+// `var(--surface)` in the dark scope, so that is the card colour a translucent
+// tint composites over. Se resuelve al leer la hoja (abajo) en vez de fijarlo.
+let DARK_CHIP_SURFACE = hexToRgb('#202735')
+
+/* Los remaps del bloque oscuro ya no son hex sueltos sino tokens
+ * (`background-color: var(--surface)`), que es justo lo que hace que el tema
+ * elegido llegue a los paneles. Sin resolver la var, parseCssColor devolvía
+ * null y el audit caía al blanco de Tailwind: reportaba "texto claro sobre
+ * blanco" (1.2:1) sobre pares que en pantalla están a 11:1. */
+function readDarkTokens(css) {
+  const block = css.match(/:root\[data-theme='dark'\]\s*\{([^}]*)\}/i)
+  const out = {}
+  if (!block) return out
+  for (const decl of block[1].split(';')) {
+    const d = decl.match(/^\s*(--[a-z0-9-]+)\s*:\s*(.+)$/i)
+    if (d) out[d[1]] = d[2].trim()
+  }
+  return out
+}
+function resolveVars(v, tokens, depth = 0) {
+  if (!v || depth > 4) return v
+  const m = v.match(/^var\(\s*(--[a-z0-9-]+)\s*(?:,\s*([^)]*))?\)$/i)
+  if (!m) return v
+  const val = tokens[m[1]]
+  return val ? resolveVars(val, tokens, depth + 1) : (m[2] || '').trim()
+}
 
 function readDarkRemaps() {
   const css = readFileSync(CSS, 'utf8')
+  const tokens = readDarkTokens(css)
+  if (tokens['--surface'] && parseCssColor(tokens['--surface'])) {
+    DARK_CHIP_SURFACE = hexToRgb(parseCssColor(tokens['--surface']))
+  }
   const text = {}
   const bg = {}
   // Only rules inside the dark scope. A rule header may be a comma-separated
@@ -113,8 +163,8 @@ function readDarkRemaps() {
     for (const sel of m[1].split(',')) {
       const sm = sel.match(/\.([a-z0-9-]+)/i)
       if (!sm) continue
-      if (cm) text[sm[1]] = parseCssColor(cm[1])
-      if (bm) bg[sm[1]] = parseCssColor(bm[1])
+      if (cm) text[sm[1]] = parseCssColor(resolveVars(cm[1].trim(), tokens))
+      if (bm) bg[sm[1]] = parseCssColor(resolveVars(bm[1].trim(), tokens))
     }
   }
   return { text, bg }
@@ -188,10 +238,12 @@ function findings() {
               const bg = mode === 'dark' ? remap.bg[bc] || paletteOf(bc) : paletteOf(bc)
               if (!fg || !bg) continue
               const ratio = contrast(fg, bg)
-              // AA: 4.5 normal text, 3.0 for large (>=18.66px bold / >=24px)
+              // AA por defecto (4.5 normal / 3.0 grande) y AAA con --strict
+              // (7 normal / 4.5 grande). Antes las dos ramas devolvían 4.5, así
+              // que `--strict` era un no-op y el umbral "grande" nunca se aplicaba.
               const large = tokens.some((t) => /^text-(xl|2xl|3xl|4xl|5xl)$/.test(t)) ||
                 (tokens.some((t) => t === 'font-bold' || t === 'font-black') && tokens.some((t) => /^text-(lg|xl)$/.test(t)))
-              const min = large ? 3 : strict ? 4.5 : 4.5
+              const min = large ? (strict ? 4.5 : 3) : (strict ? 7 : 4.5)
               if (ratio < min) {
                 out.push({
                   file: rel,
@@ -234,7 +286,7 @@ if (asJson) {
 }
 
 if (!res.length) {
-  console.log('audit-contrast ✓ no same-element color pair below WCAG AA in light or dark mode.')
+  console.log(`audit-contrast ✓ no same-element color pair below WCAG ${strict ? 'AAA' : 'AA'} in light or dark mode.`)
   process.exit(0)
 }
 

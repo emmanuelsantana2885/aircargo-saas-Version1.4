@@ -36,7 +36,7 @@
       <!-- Último resultado -->
       <div v-if="lastResult"
            class="text-[13px] font-bold px-2.5 py-1.5 rounded-lg self-start"
-           :class="lastResult.success ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'">
+           :class="lastResult.success ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'">
         {{ lastResult.message || lastResult.error }}
       </div>
     </div>
@@ -46,19 +46,19 @@
       <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">{{ t('scan.mode.label') }}</span>
       <button @click="setTarget('auto')"
         class="text-[12px] font-bold uppercase px-3 py-1.5 rounded border transition-colors"
-        :class="[target === 'auto' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-50',
+        :class="[target === 'auto' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50',
                  selectorAlert ? 'ring-2 ring-amber-400 animate-pulse' : '']">
         ⚡ {{ t('scan.mode.auto') }}
       </button>
       <button @click="setTarget('piece')"
         class="text-[12px] font-bold uppercase px-3 py-1.5 rounded border transition-colors"
-        :class="[target === 'piece' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-50',
+        :class="[target === 'piece' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50',
                  selectorAlert ? 'ring-2 ring-amber-400 animate-pulse' : '']">
         🧾 {{ t('scan.mode.piece') }}
       </button>
       <button @click="setTarget('seal')"
         class="text-[12px] font-bold uppercase px-3 py-1.5 rounded border transition-colors"
-        :class="[target === 'seal' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-50',
+        :class="[target === 'seal' ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50',
                  selectorAlert ? 'ring-2 ring-amber-400 animate-pulse' : '']">
         🔒 {{ t('scan.mode.seal') }}
       </button>
@@ -95,12 +95,12 @@
     <div v-if="history.length" class="max-h-32 overflow-y-auto space-y-1 mb-2">
       <div v-for="(entry, i) in history" :key="i"
            class="flex items-center gap-2 text-[12px] py-1 px-2 rounded"
-           :class="entry.warning ? 'bg-amber-50 text-amber-700' : entry.success ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'">
+           :class="entry.warning ? 'bg-amber-50 text-amber-900' : entry.success ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'">
         <span>{{ entry.success ? (entry.warning ? '⚠' : '✓') : '✗' }}</span>
         <span class="font-bold">{{ entry.awbNumber }}</span>
-        <span v-if="entry.kind === 'uld'" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">ULD</span>
-        <span v-else-if="entry.kind === 'seal'" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">{{ t('scan.mode.seal') }}</span>
-        <span v-else-if="entry.kind === 'unknown'" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">?</span>
+        <span v-if="entry.kind === 'uld'" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">ULD</span>
+        <span v-else-if="entry.kind === 'seal'" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">{{ t('scan.mode.seal') }}</span>
+        <span v-else-if="entry.kind === 'unknown'" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">?</span>
         <span v-if="entry.pieceNumber">{{ t('scan.pieceLabel', { n: entry.pieceNumber }) }}</span>
         <span v-if="entry.totalOnUld">({{ entry.totalOnUld }}/{{ entry.maxAllowed }})</span>
         <span v-if="entry.warning" class="ml-1 text-amber-600 italic truncate max-w-[120px]" :title="entry.warning">{{ t('scan.noBooking') }}</span>
@@ -139,6 +139,7 @@ import { useI18n } from 'vue-i18n'
 import { scanApi } from '@/api/scan.js'
 import { uldTypeCatalogApi } from '@/api/uldTypeCatalog'
 import { detectScanType } from '@/utils/scanType'
+import { newIdempotencyKey } from '@/utils/idempotency'
 import BarcodeCameraModal from '@/components/BarcodeCameraModal.vue'
 
 const { t } = useI18n()
@@ -186,8 +187,8 @@ function stepDone(step) {
 
 function stepClass(step) {
   if (expected.value === step) return 'bg-blue-600 border-blue-600 text-white'
-  if (stepDone(step)) return 'bg-emerald-50 border-emerald-600 text-emerald-700'
-  return 'bg-white border-slate-300 text-slate-500'
+  if (stepDone(step)) return 'bg-emerald-50 border-emerald-600 text-emerald-800'
+  return 'bg-white border-slate-300 text-slate-600'
 }
 const canUndo = computed(() => {
   const last = history.value[0]
@@ -339,7 +340,7 @@ async function processScan(codeOverride) {
       uldId: props.uldId,
       awbNumber: code,
       source: 'BARCODE',
-    })
+    }, newIdempotencyKey())
 
     const entry = { awbNumber: code, time: 'ahora', kind: 'piece' }
     if (res.data.success) {

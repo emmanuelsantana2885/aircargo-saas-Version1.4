@@ -46,6 +46,17 @@ const THEMES = {
   vino:      { mode: 'dark',  name: 'Vino',     h: 330, s: 46, bg: '#160912', surface: '#210f1b', surface2: '#180a14', text: '#f4e3ee', muted: '#bd8ba4', border: '#34162a', borderS: '#5c2745', violet: '#f472b6', cyan: '#a78bfa' },
   acero:     { mode: 'dark',  name: 'Acero',    h: 212, s: 16, bg: '#0b0e11', surface: '#14181d', surface2: '#0f1317', text: '#e3e8ee', muted: '#93a1af', border: '#20272e', borderS: '#3a454f', violet: '#7d93a8', cyan: '#38bdf8' },
   ultravioleta: { mode: 'dark', name: 'Ultravioleta', h: 275, s: 55, bg: '#0f0722', surface: '#190c33', surface2: '#130827', text: '#eae2f8', muted: '#a394c0', border: '#271247', borderS: '#452279', violet: '#a78bfa', cyan: '#38bdf8' },
+
+  /* --- Rare UI (papel cálido). No es un tema de acento llamativo: la marca es
+   * un arcilla desaturado (h=24, s=32) y todo el peso visual lo llevan los
+   * neutros — crema, papel, tinta marrón. Es el tema que acompaña a la capa
+   * `--paper*` de los formularios, así que la hoja y el fondo son de la misma
+   * familia y no hay un salto frío. Va en PAR (papel ↔ tinta) porque el toggle
+   * de modo tiene que caer en la misma familia de tono, y los dos h están a 2°.
+   * La paleta se declara en hex a propósito: ningún `rgb()` suelto, para que la
+   * rampa de tonos y los derivados (fondo/borde/muted) sigan siendo calculables. */
+  papel:     { mode: 'light', name: 'Papel',   h: 24,  s: 32, bg: '#f7f1e7', surface: '#fffdf8', surface2: '#f2e9dc', text: '#2c251c', muted: '#6c6153', border: '#e7dccb', borderS: '#bda98f', violet: '#8b7358', cyan: '#7f8a6b' },
+  tinta:     { mode: 'dark',  name: 'Tinta',   h: 22,  s: 30, bg: '#1b1815', surface: '#262019', surface2: '#211b16', text: '#f0e7d9', muted: '#a99a86', border: '#3b332b', borderS: '#5e5348', violet: '#c2a37e', cyan: '#93a882' },
 }
 
 const KEY = 'aircargo_theme'
@@ -78,6 +89,22 @@ function hslToRgb(h, s, l) {
 }
 
 function rgba2(r, g, b, a) { return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')' }
+
+/* Hex #rrggbb -> [r,g,b] y mezcla lineal entre dos colores (`p` = peso del
+ * segundo). El fondo de página, las superficies y los bordes se derivan con
+ * esto en vez de duplicar 26 paletas a mano: el tema sigue siendo el color de
+ * marca y una sola regla decide cuánto se hunde el fondo y cuánto se marca el
+ * borde en cada modo. */
+function parseHex(hex) {
+  const s = String(hex || '').replace('#', '')
+  return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) || 0)
+}
+function mixHex(a, b, p) {
+  const pa = parseHex(a)
+  const pb = parseHex(b)
+  const out = pa.map((v, i) => Math.round(v * (1 - p) + pb[i] * p))
+  return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('')
+}
 
 /* Lightness del acento para un tono dado. Fuente UNICA de la rampa: la usan
  * tanto `accentFor` como la banda del header en `applyTheme`, de modo que el
@@ -152,24 +179,62 @@ function applyTheme(t, tn, persist) {
   const root = document.documentElement
   root.dataset.theme = th.mode
   const set = (k, v) => { if (v !== undefined) root.style.setProperty(k, v) }
-  set('--bg', th.bg)
-  set('--surface', th.surface)
-  set('--surface-2', th.surface2)
-  /* Tokens derivados que main.css solo declara como fallback estático (slate).
-   * Sin esto seguían congelados en la paleta anterior: en los temas cálidos
-   * (ámbar, rosa) un hover gris-azulado se veía descolgado sobre la crema. */
-  set('--surface-3', 'color-mix(in srgb, ' + th.surface + ' 94%, ' + th.text + ')')
+  /* ── Fondo, superficie y bordes ─────────────────────────────────
+   * El fondo de página es la superficie más grande de la app: con la paleta
+   * cruda (#eef2fb vs #ffffff = 1.12:1, o #0b1220 vs #111827 = 1.06:1) las
+   * tarjetas, tablas y barras se leían como una sola sábana y no se veía dónde
+   * empieza cada panel. La escala se DERIVA aquí en vez de duplicar 26 paletas:
+   *   · claro  → fondo 8% hacia la tinta, bordes 10% (el borde es lo que
+   *              delimita una tarjeta blanca; #dbe4f2 sobre blanco era 1.13:1)
+   *   · oscuro → fondo 45% hacia negro y superficie 7% hacia la tinta, con
+   *              bordes al 16%: la sombra no existe sobre negro, así que el
+   *              límite lo tienen que dar el salto de superficie y el borde
+   * En oscuro el fondo baja de ~5% a ~3% de luminancia y la superficie sube a
+   * ~2.4%: el par pasa de 1.06:1 a ~1.45:1, que ya se lee como dos planos.
+   * El muted claro se oscurece un 12% en la misma dirección para que el texto
+   * secundario sobre el fondo más profundo siga por encima de AA (4.7:1). */
+  const dark = th.mode === 'dark'
+  const bg = mixHex(th.bg, dark ? '#000000' : th.text, dark ? 0.45 : 0.08)
+  const surface = dark ? mixHex(th.surface, th.text, 0.07) : th.surface
+  /* Escala de superficies coherente en los dos modos: -2 rehundida (barras,
+   * insets, cabeceras suaves) y -3 elevada (hover, chips, filas). Antes -2
+   * venía de la paleta y -3 de un color-mix al 6%, así que en oscuro una zona
+   * "rehundida" podía quedar más clara que la tarjeta que la contiene. */
+  const surface2 = dark ? mixHex(surface, bg, 0.55) : mixHex(surface, th.text, 0.035)
+  const surface3 = mixHex(surface, th.text, dark ? 0.09 : 0.07)
+  const border = mixHex(th.border, th.text, dark ? 0.16 : 0.1)
+  /* Texto secundario: el muted de la paleta se queda corto sobre el fondo ya
+   * hundido (en ámbar daba 4.38:1, por debajo de AA). En vez de subir el
+   * porcentaje a ojo para todos, se comprueba contra la superficie real donde
+   * vive —la más oscura en claro, la más clara en oscuro— y se sigue mezclando
+   * hacia --text hasta pasar 4.6:1, con techo de iteraciones para no depender
+   * de una paleta que nunca converja. */
+  let muted = dark ? th.muted : mixHex(th.muted, th.text, 0.12)
+  const worstSurface = dark ? surface3 : bg
+  for (let i = 0; i < 8; i++) {
+    if (contrast(...parseHex(muted), ...parseHex(worstSurface)) >= 4.6) break
+    muted = mixHex(muted, th.text, 0.06)
+  }
+  const borderS = mixHex(th.borderS, th.text, dark ? 0.34 : 0.12)
+  set('--bg', bg)
+  set('--surface', surface)
+  set('--surface-2', surface2)
+  set('--surface-3', surface3)
+  /* Los hovers se publican por tema: en main.css eran un slate fijo (#f1f5f9 /
+   * #1e293b), así que en los temas cálidos el hover se veía grisáceo. */
+  set('--surface-hover', mixHex(surface, th.text, dark ? 0.07 : 0.06))
+  set('--surface-hover-strong', mixHex(surface, th.text, dark ? 0.13 : 0.1))
   set('--text', th.text)
-  set('--muted', th.muted)
+  set('--muted', muted)
   /* --text-2 es texto secundario de 10-13px (sidebar, badges, botones), así
    * que necesita 4.5:1. El muted pelado se queda en 4.21:1 sobre surface-2 en
    * el tema ámbar; mezclar un 15% hacia --text sube el peor caso a 4.97:1 y en
    * dark aclara hacia el blanco, igual que hace --muted a la inversa. */
-  set('--text-2', 'color-mix(in srgb, ' + th.muted + ' 85%, ' + th.text + ')')
-  set('--border', th.border)
-  set('--border-2', th.border)
-  set('--border-str', th.borderS)
-  set('--border-strong', th.borderS)
+  set('--text-2', 'color-mix(in srgb, ' + muted + ' 85%, ' + th.text + ')')
+  set('--border', border)
+  set('--border-2', border)
+  set('--border-str', borderS)
+  set('--border-strong', borderS)
   set('--accent', A.acc)
   set('--accent-strong', A.accS)
   set('--accent-soft', A.soft)
@@ -194,7 +259,7 @@ function applyTheme(t, tn, persist) {
   /* Mismo criterio que los anteriores: el fondo va de bg a surface2 en una
    * sola direccion. Cerrarlo en bg (3 paradas) producia un "arco" que se
    * notaba como mancha en superficies grandes. */
-  set('--bg-grad', 'linear-gradient(160deg, ' + th.bg + ', ' + (th.surface2 || th.surface) + ')')
+  set('--bg-grad', 'linear-gradient(160deg, ' + bg + ', ' + surface2 + ')')
   set('--warn', th.mode === 'dark' ? '#fbbf24' : '#b45309')
   set('--warn-bg', th.mode === 'dark' ? 'rgba(120,53,15,.28)' : '#fffbeb')
   set('--danger', th.mode === 'dark' ? '#f87171' : '#dc2626')
@@ -231,6 +296,17 @@ export function setTheme(id, tn) {
   return current
 }
 
+/* Vista previa del selector: aplica el tema SIN persistir. Con 26 muestras hay
+ * que poder comparar antes de comprometerse, y recorrerlas a clic dejaba el
+ * tema cambiado (y guardado) sin querer. `setTheme` sigue siendo la única via
+ * que escribe localStorage. */
+export function previewTheme(id, tn) {
+  id = normalizeLegacy(id)
+  if (!THEMES[id]) return current
+  applyTheme(id, tn === undefined ? tone : tn, false)
+  return id
+}
+
 export function setTone(tn) {
   applyTheme(current, Number.isFinite(+tn) ? +tn : DEFAULT_TONE, true)
   return tone
@@ -241,10 +317,12 @@ export function setTone(tn) {
  * Grafito (gris neutro) al pasar a claro se volvia azul y un Esmeralda se
  * iba a Tokio, que es otro azul. El salto de tono se sentia como un cambio
  * de tema entero en vez de un cambio de iluminacion. */
-const LIGHT_OF = { tokyo: 'azul', medianoche: 'indigo', esmernoche: 'esmeralda', lava: 'rosa', grafito: 'pizarra', marino: 'indigo', sintetico: 'magenta', abisal: 'turquesa', obsidiana: 'hielo', vino: 'magenta', acero: 'hielo', ultravioleta: 'violeta' }
+/* Obsidiana (h=25) cae en Papel y no en Hielo (h=205): es un oscuro CÁLIDO,
+ * así que volver a claro tiene que devolver un claro cálido, no un azul frío. */
+const LIGHT_OF = { tokyo: 'azul', medianoche: 'indigo', esmernoche: 'esmeralda', lava: 'rosa', grafito: 'pizarra', marino: 'indigo', sintetico: 'magenta', abisal: 'turquesa', obsidiana: 'papel', vino: 'magenta', acero: 'hielo', ultravioleta: 'violeta', tinta: 'papel' }
 /* Ambar cae en Lava (h=353, calido) y no en Tokio: no hay un ambar oscuro en la
  * paleta, y al menos Lava es de la misma familia calida que h=38. */
-const DARK_OF = { azul: 'tokyo', indigo: 'medianoche', esmeralda: 'esmernoche', ambar: 'lava', rosa: 'lava', pizarra: 'grafito', turquesa: 'abisal', violeta: 'ultravioleta', lima: 'esmernoche', coral: 'obsidiana', magenta: 'vino', hielo: 'acero' }
+const DARK_OF = { azul: 'tokyo', indigo: 'medianoche', esmeralda: 'esmernoche', ambar: 'lava', rosa: 'lava', pizarra: 'grafito', turquesa: 'abisal', violeta: 'ultravioleta', lima: 'esmernoche', coral: 'obsidiana', magenta: 'vino', hielo: 'acero', papel: 'tinta' }
 
 export function setMode(mode) {
   const th = THEMES[current]

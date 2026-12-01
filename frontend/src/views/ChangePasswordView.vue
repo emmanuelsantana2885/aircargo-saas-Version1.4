@@ -43,7 +43,7 @@
             required
             placeholder="••••••••"
             class="w-full px-3 py-2.5 rounded text-base md:text-sm outline-none transition-all border-slate-300"
-            style="background: var(--bg); color: var(--text)"
+            style="background: var(--paper-field); color: var(--text)"
             :disabled="saving"
           />
         </div>
@@ -60,7 +60,7 @@
             required
             placeholder="000000"
             class="w-full px-3 py-2.5 rounded text-center font-mono tracking-[0.5em] outline-none transition-all border-slate-300"
-            style="background: var(--bg); color: var(--text); font-size: 18px"
+            style="background: var(--paper-field); color: var(--text); font-size: 18px"
             :disabled="saving"
             autofocus
           />
@@ -76,7 +76,7 @@
             minlength="12"
             placeholder="Mínimo 12 caracteres"
             class="w-full px-3 py-2.5 rounded text-base md:text-sm outline-none transition-all border-slate-300"
-            style="background: var(--bg); color: var(--text)"
+            style="background: var(--paper-field); color: var(--text)"
             :disabled="saving"
           />
           <ul v-if="newPassword" class="mt-2 space-y-1">
@@ -102,7 +102,7 @@
             minlength="12"
             placeholder="Repite la contraseña"
             class="w-full px-3 py-2.5 rounded text-base md:text-sm outline-none transition-all border-slate-300"
-            style="background: var(--bg); color: var(--text)"
+            style="background: var(--paper-field); color: var(--text)"
             :disabled="saving"
           />
         </div>

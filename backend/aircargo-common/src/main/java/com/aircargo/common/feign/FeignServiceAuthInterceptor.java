@@ -15,7 +15,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class FeignServiceAuthInterceptor implements RequestInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(FeignServiceAuthInterceptor.class);
-    private static final long TOKEN_REFRESH_MS = 10 * 60 * 1000L;
+    /** Renueva el token cacheado antes de que expire (TTL de servicio: 15 min). */
+    private static final long TOKEN_REFRESH_MS = 5 * 60 * 1000L;
 
     private final JwtUtil jwtUtil;
     private final String serviceName;

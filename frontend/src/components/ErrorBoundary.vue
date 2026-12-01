@@ -1,7 +1,7 @@
 <template>
   <slot v-if="!hasError"></slot>
   <div v-else class="min-h-[60vh] flex flex-col items-center justify-center gap-4 p-10 text-center">
-    <div class="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl font-bold">!</div>
+    <div class="w-14 h-14 rounded-full bg-red-100 text-red-900 flex items-center justify-center text-2xl font-bold">!</div>
     <h2 class="text-lg font-bold text-slate-900">{{ t('errorBoundary.title') }}</h2>
     <p class="text-[13px] text-slate-500 max-w-md">{{ t('errorBoundary.message') }}</p>
     <div class="flex gap-2">

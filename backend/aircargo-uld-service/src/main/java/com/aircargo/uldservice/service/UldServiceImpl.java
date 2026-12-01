@@ -356,15 +356,15 @@ public class UldServiceImpl implements UldService {
         ensureFlightOperatorCopy(saved);
         publishUldUpdated(saved);
 
-        // Auto-set MAWB status to MANIFESTED when ULD is assigned to a flight
+        // Auto-set MAWB status to LOADED when ULD is assigned to a flight
         if (flightId != null) {
-            setMawbStatusToManifested(id);
+            setMawbStatusToLoaded(id);
         }
 
         return enrichWithAwbs(UldDTO.fromEntity(saved));
     }
 
-    private void setMawbStatusToManifested(UUID uldId) {
+    private void setMawbStatusToLoaded(UUID uldId) {
         try {
             List<UldAwb> links = uldAwbRepository.findByUldId(uldId);
             for (UldAwb link : links) {
@@ -372,11 +372,11 @@ public class UldServiceImpl implements UldService {
                     try {
                         var mawb = mawbClient.getMawbById(link.getMawbId());
                         if (mawb != null && ("BOOKED".equals(mawb.getStatus()) || "RECEIVED".equals(mawb.getStatus()))) {
-                            mawbClient.updateMawbStatus(link.getMawbId(), "MANIFESTED");
-                            log.info("Auto-set MAWB {} status to MANIFESTED (ULD assigned to flight)", link.getMawbId());
+                            mawbClient.updateMawbStatus(link.getMawbId(), "LOADED");
+                            log.info("Auto-set MAWB {} status to LOADED (ULD assigned to flight)", link.getMawbId());
                         }
                     } catch (Exception e) {
-                        log.warn("Failed to set MAWB {} to MANIFESTED: {}", link.getMawbId(), e.getMessage());
+                        log.warn("Failed to set MAWB {} to LOADED: {}", link.getMawbId(), e.getMessage());
                     }
                 }
             }

@@ -38,9 +38,13 @@ function flatten(obj, prefix = '', out = new Set()) {
 const es = flatten((await import(join(SRC, 'i18n/es.js'))).default)
 const en = flatten((await import(join(SRC, 'i18n/en.js'))).default)
 
-/* t('x.y') y t("x.y") literales. Se ignoran t(`x.${v}`) dinámicas y las
+/* Referencias literales a i18n: t('x.y'), $t('x.y') en templates y
+ * i18n.global.t('x.y') en tests/scripts. Se acepta cualquier primer carácter
+ * alfanumérico (antes solo [a-z], así que una clave como 'ULD.form' o
+ * '123x.y' se escapaba). Los template literals con ${...} no matchean porque
+ * `${` no forma parte del juego de caracteres de la clave. Se ignoran las
  * pseudo-claves __NOT_RECEIVED del WarehouseReceipts (filtros de cliente). */
-const USE = /\bt\(\s*['"]([a-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)['"]/g
+const USE = /(?:\$t|i18n\.global\.t|\bt)\(\s*['"`]([A-Za-z0-9_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)['"`]/g
 const KNOWN_DYNAMIC = new Set(['__NOT_RECEIVED', '__NOT_DISPATCHED'])
 
 const missing = []
@@ -48,6 +52,7 @@ const files = walk(SRC)
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
   const seen = new Set()
+  const lineOf = (idx) => text.slice(0, idx).split('\n').length
   let m
   while ((m = USE.exec(text))) {
     const key = m[1]
@@ -56,7 +61,8 @@ for (const file of files) {
     const inEs = es.has(key)
     const inEn = en.has(key)
     if (!inEs || !inEn) {
-      missing.push({ file: relative(SRC, file), key, inEs, inEn })
+      // La línea del SFC en el reporte: sin ella había que buscar la clave a mano.
+      missing.push({ file: `${relative(SRC, file)}:${lineOf(m.index)}`, key, inEs, inEn })
     }
   }
 }

@@ -11,7 +11,7 @@
           <span class="ds-label hidden sm:block">{{ t('common.search') }} (* < > =)</span>
           <div class="ds-search max-w-none">
             <component :is="icons.Search" :size="14" class="ds-search-icon" :stroke-width="2" />
-            <input v-model="filterTextRaw" type="text" :placeholder="t('common.search')"
+            <input v-model="filterTextRaw" type="text" :placeholder="t('common.searchPlaceholder')"
               class="ds-input w-full pl-9" />
           </div>
         </div>
@@ -21,6 +21,9 @@
         </div>
         <div class="shrink-0 flex items-center gap-2 ml-2 wrap-actions">
           <span class="vm-chip" :title="t('warehouse.updatedAt')">&#10227; {{ t('warehouse.updatedAgo', { sec: pipelineAgo }) }}</span>
+          <button v-if="hasWarehouseFilters" type="button" class="ds-btn-secondary !py-1.5 !px-3 text-[12px] whitespace-nowrap" @click="clearWarehouseFilters">
+            {{ t('common.clearFilters') }}
+          </button>
           <button type="button" class="ds-btn-primary !py-1.5 !px-3 text-[12px] whitespace-nowrap" @click="newReceipt">
             &#43; {{ t('warehouse.newReceipt') }}
           </button>
@@ -80,42 +83,42 @@
         </div>
         <span v-if="tableMode === 'byFlight'" class="text-[11px] italic" style="color: var(--muted)">{{ t('warehouse.pipeHint') }}</span>
         <div class="ml-auto flex items-center gap-1.5">
-          <button type="button" class="vm-pill" @click="openQueueModal" title="Cargar un recibo desde la cola de MAWBs pendientes">
+          <button type="button" class="vm-pill" @click="openQueueModal" :title="t('warehouse.queue.load')">
             &#9203; {{ t('warehouse.queue.load') }}
           </button>
           <button type="button" class="vm-pill" @click="openScanModal">&#128247; {{ t('warehouse.scan.button') }}</button>
         </div>
       </div>
       <div class="overflow-x-auto shrink-0">
-        <div class="bg-[#0d3b37] border-b border-[#12332f] receipt-list-header sticky top-0 z-10" >
+        <div class="bg-[var(--paper-2)] border-b border-[var(--paper-line)] receipt-list-header sticky top-0 z-10">
           <div class="grid grid-cols-12 gap-0">
             <div class="col-span-2 text-left px-5">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-white/70">MAWB</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--paper-muted)]">MAWB</span>
             </div>
             <div class="col-span-2 text-left px-5 receipt-list-cell" data-col="shipper">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-white/70">Shipper</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--paper-muted)]">Shipper</span>
             </div>
             <div class="col-span-2 text-left px-5 receipt-list-cell" data-col="flight">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-white/70">{{ t('common.flight') }}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--paper-muted)]">{{ t('common.flight') }}</span>
             </div>
             <div class="col-span-1 text-center px-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-white/70">{{ t('common.pieces') }}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--paper-muted)]">{{ t('common.pieces') }}</span>
             </div>
             <div class="col-span-1 text-right font-mono font-bold pr-2">
-              <span class="text-[11px] uppercase tracking-wider text-white/70">{{ t('common.weightKg') }}</span>
+              <span class="text-[11px] uppercase tracking-wider text-[var(--paper-muted)]">{{ t('common.weightKg') }}</span>
             </div>
             <div class="col-span-2 text-center">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-white/70">{{ t('common.status') }}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--paper-muted)]">{{ t('common.status') }}</span>
             </div>
             <div class="col-span-2 text-center">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-white/70">{{ t('common.actions') }}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--paper-muted)]">{{ t('common.actions') }}</span>
             </div>
           </div>
         </div>
       </div>
       <EmptyState v-if="store.mawbs.length === 0" :title="t('warehouse.empty')" :hint="t('warehouse.emptyHint')" :icon="icons.FileInvoice" />
       <EmptyState v-else-if="renderMawbs.length === 0" :title="t('warehouse.emptyFilter')" :hint="t('warehouse.emptyHint')" :icon="icons.Search" />
-      <div v-else class="divide-y divide-[var(--border-2)] text-[12.5px] text-[var(--text)] overflow-y-auto flex-1 min-h-0 thin-scrollbar table-scroll-wrapper" >
+      <div v-else class="divide-y divide-[var(--border-2)] text-[12.5px] text-[var(--text)] overflow-y-auto flex-1 min-h-0 thin-scrollbar table-scroll-wrapper">
         <template v-for="m in renderMawbs" :key="m.id">
           <div v-if="tableMode === 'byFlight' && flightGroupStarts().has(m.id)" class="fl-group-hd"
             :class="{ closed: isCollapsedGroup(flightKeyOf(m)) }" @click="toggleGroup(flightKeyOf(m))">
@@ -133,7 +136,11 @@
             ]"style="border-color: var(--border); min-width: 0;"
              :data-awb="m.awbNumber || ''" :data-status="deriveMawbOperationalStatus(m)"
              @click="toggleExpand(m)">
-             <div class="col-span-2 font-mono font-bold text-[var(--text)] relative z-10 flex items-center gap-1.5">
+             <div class="col-span-2 font-mono font-bold text-[var(--text)] relative z-10 flex items-center gap-1.5"
+              @contextmenu.prevent="openCtxMenu($event, m)"
+              @mousedown="startLongPress($event, m)"
+              @mouseup="cancelLongPress"
+              @mouseleave="cancelLongPress">
               <span class="text-[12px] text-[var(--text)] transition-transform duration-200" :class="{ 'rotate-90': expandedId === m.id }">&#9654;</span>
               {{ m.awbNumber || m.id?.slice(0, 8) || '—' }}
               <span v-if="receiptHawbs[m.id] && receiptHawbs[m.id].length > 1"
@@ -155,20 +162,6 @@
               {{ receiptTotals[m.id]?.weightKg ? Number(receiptTotals[m.id].weightKg).toLocaleString() : (m.reportedWeightKg ? Number(m.reportedWeightKg).toLocaleString() : '—') }}
               <span v-if="receiptTotals[m.id]?.weightKg > 0 && receiptTotals[m.id]?.weightKg !== Number(m.reportedWeightKg)" class="text-[13px] text-[var(--muted)] block leading-tight">recibo</span>
             </div>
-            <div class="col-span-2 flex items-center justify-center gap-1 relative z-10"><button v-if="draftForMawb(m)" type="button" @click.stop="continueDraft(m)" :title="'DRAFT'">DRAFT</button>
-              <button type="button" @click.stop="editOrExpandReceipt(m)" :title="t('warehouse.editReceipt')"
-                class="mini-act" :class="{ 'act-edit-has': receiptById[m.id] }">&#9998;</button>
-              <button type="button" @click.stop="toggleMawbEvidenceManager(m)" :title="t('warehouse.evidence.title')"
-                class="mini-act">&#128193;</button>
-              <template v-if="receiptById[m.id]">
-                <button type="button" @click.stop="downloadReceiptById(m)" :title="t('warehouse.downloadExcel')"
-                  class="mini-act">&#11015;</button>
-                <button type="button" @click.stop="downloadHtmlById(m)" :title="t('warehouse.downloadHtml')"
-                  class="mini-act">&#128196;</button>
-                <button type="button" @click.stop="downloadPdfById(m)" :title="t('warehouse.downloadPdf')"
-                  class="mini-act">&#128213;</button>
-              </template>
-            </div>
             <div class="col-span-2 flex items-center gap-2 relative z-10">
               <div class="status-cell min-w-[196px]">
                 <div class="row flex items-center gap-2">
@@ -180,6 +173,10 @@
                       class="flex items-center text-red-600" :title="t('warehouse.status.mountedNoReceipt')">&#9888;</span>
                   </span>
                 </div>
+              </div>
+            </div>
+            <div class="col-span-2 flex items-center gap-2 relative z-10">
+              <div class="actions-cell min-w-[196px]">
                 <div class="row flex items-center gap-2 flex-wrap mt-0.5">
                   <button v-if="deriveMawbOperationalStatus(m) === 'PENDIENTE'"
                     @click.stop="toggleExpand(m)"
@@ -208,7 +205,7 @@
                     class="tag-final" :title="t('warehouse.status.readyDispatch')">{{ t('warehouse.status.readyDispatch') }}</span>
                 </div>
               </div>
-          </div>
+            </div>
           </div>
 
 <Teleport to="body">
@@ -257,7 +254,7 @@
                     @click="optionalFnOpen = !optionalFnOpen"
                     :aria-expanded="optionalFnOpen" aria-controls="rcp-fn-bar"
                     :title="t('warehouse.optionalFn.buttonTitle')" :aria-label="t('warehouse.optionalFn.buttonTitle')">&#9881;</button>
-                  <button class="rcp-icon-btn x" @click="cancelForm" title="Cerrar" aria-label="Cerrar">&#10005;</button>
+                  <button class="rcp-icon-btn x" @click="cancelForm" :title="t('common.close')" :aria-label="t('common.close')">&#10005;</button>
                 </div>
               </header>
 
@@ -465,21 +462,21 @@
 
                   <!-- Right column: HAWB info + checkboxes -->
                   <div class="space-y-2">
-                    <div class="border-2 border-slate-700 rounded-lg bg-surface overflow-hidden shadow-sm">
-                      <div class="flex items-center justify-between bg-slate-700 px-3 py-1.5 border-b border-slate-800">
-                        <span class="text-[12px] font-mono font-bold text-white uppercase tracking-wider">
+                    <div class="border border-[var(--paper-line)] rounded-lg bg-[var(--paper)] overflow-hidden shadow-sm">
+                      <div class="flex items-center justify-between bg-[var(--paper-2)] px-3 py-1.5 border-b border-[var(--paper-line)]">
+                        <span class="text-[12px] font-mono font-bold text-[var(--paper-ink)] uppercase tracking-wider">
                           HAWBs
                         </span>
                         <div class="flex items-center gap-2 text-[13px] font-mono">
-                          <span class="text-slate-200">HAWBs: <strong class="text-white">{{ (receiptForms[m.id].hawbEntries || []).length }}</strong></span>
+                          <span class="text-[var(--paper-muted)]">HAWBs: <strong class="text-[var(--paper-ink)]">{{ (receiptForms[m.id].hawbEntries || []).length }}</strong></span>
                           <button @click="addHawbEntry(m)"
-                            class="ml-1 w-5 h-5 flex items-center justify-center rounded bg-surface text-slate-700 hover:bg-slate-200 transition text-[14px] font-bold leading-none"
+                            class="ml-1 w-5 h-5 flex items-center justify-center rounded bg-[var(--paper-field)] text-[var(--paper-ink)] border border-[var(--paper-line)] hover:bg-[var(--paper-3)] transition text-[14px] font-bold leading-none"
                             title="Agregar HAWB" aria-label="Agregar HAWB">+</button>
                           <span v-if="receiptHawbs[m.id] && receiptHawbs[m.id].length > 0"
                             class="text-tertiary ml-1">({{ receiptHawbs[m.id].length }} en DB)</span>
                         </div>
                       </div>
-                      <div class="overflow-x-auto p-2"><table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" min-width="0" >
+                      <div class="table-scroll-wrapper p-2" style="max-height: 320px;"><table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" style="min-width: 760px;">
                            <thead>
                              <tr class="text-slate-800 font-bold uppercase tracking-wider">
                                <th class="px-2 py-1 text-left border-b-2 border-strong"># HAWB</th>
@@ -496,23 +493,23 @@
                               class="hover:bg-surface-hover">
                               <td class="px-1 py-1 border-b border-default">
                                 <input v-model="entry.hawbNumber" placeholder="HAWB #"
-                                  class="w-[92px] border border-strong rounded px-1.5 py-1 outline-none focus:border-slate-700 bg-surface text-[13px] font-bold text-primary" />
+                                  class="w-[92px] border border-strong rounded px-1.5 py-1 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px] font-bold text-primary" />
                               </td>
                               <td class="px-1 py-1 border-b border-default">
                                 <input v-model="entry.consigneeName" placeholder="Consignee"
-                                  class="w-[100px] border border-strong rounded px-1.5 py-1 outline-none focus:border-slate-700 bg-surface text-[13px]" />
+                                  class="w-[100px] border border-strong rounded px-1.5 py-1 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]" />
                               </td>
                               <td class="px-1 py-1 border-b border-default">
                                 <input v-model.number="entry.pieces" type="number" min="0" placeholder="0"
-                                  class="w-11 text-center border border-strong rounded px-1 py-1 outline-none focus:border-slate-700 bg-surface text-[13px]" />
+                                  class="w-11 text-center border border-strong rounded px-1 py-1 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]" />
                               </td>
                               <td class="px-1 py-1 border-b border-default">
                                 <input v-model.number="entry.weightKg" type="number" step="0.1" min="0" placeholder="0"
-                                  class="w-[60px] text-right border border-strong rounded px-1.5 py-1 outline-none focus:border-slate-700 bg-surface text-[13px]" />
+                                  class="w-[60px] text-right border border-strong rounded px-1.5 py-1 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]" />
                               </td>
                               <td class="px-1 py-1 border-b border-default">
                                 <input v-model="entry.destination" maxlength="3" placeholder="MIA"
-                                  class="w-11 text-center border border-strong rounded px-1 py-1 outline-none focus:border-slate-700 bg-surface text-[13px] uppercase" />
+                                  class="w-11 text-center border border-strong rounded px-1 py-1 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px] uppercase" />
                               </td>
                               <td v-if="(receiptForms[m.id].hawbEntries || []).length > 1"
                                 class="px-2 py-1 text-center border-b border-default">
@@ -526,7 +523,7 @@
                     </div>
 
                     <!-- Checkboxes group -->
-                    <div class="border-2 border-slate-700 rounded-lg bg-surface p-3 shadow-sm">
+                    <div class="border-2 border-[var(--paper-line)] rounded-lg bg-surface p-3 shadow-sm">
                       <div class="text-[12px] font-mono font-bold text-slate-800 uppercase tracking-wider mb-2">Flags / Marcas</div>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
                         <label class="text-[12px] font-mono font-bold text-primary flex items-center gap-1.5 cursor-pointer select-none">
@@ -565,21 +562,21 @@
                 </div>
 
                 <template v-if="(receiptHawbs[m.id] || []).length <= 1 && (receiptForms[m.id]?.hawbEntries || []).length <= 1">
-                  <div class="overflow-x-auto border border-strong rounded">
-                    <table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse">
+                  <div class="table-scroll-wrapper border border-strong rounded" style="max-height: 360px;">
+                    <table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" style="min-width: 980px;">
                       <thead>
-                        <tr class="bg-slate-700 text-white text-[13px] uppercase tracking-wider">
-                          <th class="px-2 py-1 border-r border-slate-600 w-5 text-center">#</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-10 text-center">Pieces</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-14 text-center">Length (in)</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-14 text-center">Width (in)</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-14 text-center">Height (in)</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-14 text-right">Dim Wt</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-16 text-right">Scale LBS</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-16 text-right">Dim LBS</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-16 text-right">S.KGS*</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-16 text-right">Dim KGS</th>
-                          <th class="px-2 py-1 border-r border-slate-600 w-16 text-right">CHG KGS</th>
+                        <tr class="text-[var(--paper-ink)] text-[13px] uppercase tracking-wider">
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-5 text-center">#</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-10 text-center">Pieces</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-14 text-center">Length (in)</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-14 text-center">Width (in)</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-14 text-center">Height (in)</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-14 text-right">Dim Wt</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-16 text-right">Scale LBS</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-16 text-right">Dim LBS</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-16 text-right">S.KGS*</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-16 text-right">Dim KGS</th>
+                          <th class="px-2 py-1 border-r border-[var(--paper-line)] w-16 text-right">CHG KGS</th>
                           <th class="px-2 py-1 w-16 text-right">DOM LBS</th>
                           <th class="px-2 py-1 w-4"></th>
                         </tr>
@@ -590,28 +587,28 @@
                           <td class="px-2 py-1 text-center text-primary border-r border-strong">{{ pi + 1 }}</td>
                           <td class="px-2 py-1 border-r border-strong">
                             <input v-model.number="p.pieces" type="number" min="0"
-                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                               @input="calcPiece(m.id, pi)" />
                           </td>
                           <td class="px-2 py-1 border-r border-strong">
                             <input v-model.number="p.lengthIn" type="number" step="0.01" min="0"
-                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                               @input="calcPiece(m.id, pi)" />
                           </td>
                           <td class="px-2 py-1 border-r border-strong">
                             <input v-model.number="p.widthIn" type="number" step="0.01" min="0"
-                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                               @input="calcPiece(m.id, pi)" />
                           </td>
                           <td class="px-2 py-1 border-r border-strong">
                             <input v-model.number="p.heightIn" type="number" step="0.01" min="0"
-                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                               @input="calcPiece(m.id, pi)" />
                           </td>
                           <td class="px-2 py-1 border-r border-strong text-right font-semibold text-primary">{{ p.dimWeight ? p.dimWeight.toFixed(1) : '—' }}</td>
                           <td class="px-2 py-1 border-r border-strong">
                             <input v-model.number="p.scaleWeightLbs" type="number" step="0.001" min="0"
-                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                              class="w-full text-center border border-strong rounded px-1.5 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                               @input="calcPiece(m.id, pi)" />
                           </td>
                           <td class="px-2 py-1 border-r border-strong text-right font-semibold text-primary">{{ p.dimWeightLbs ? p.dimWeightLbs.toFixed(1) : '—' }}</td>
@@ -661,20 +658,20 @@
                       </span>
                       <span class="text-[12px] font-mono text-primary font-bold">{{ piecesByHawb(m.id, h._hawbId || h.id).reduce((s, p) => s + (p.pieces || 1), 0) }} pcs</span>
                     </div>
-                    <div class="overflow-x-auto"><table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" min-width="0" >
+                    <div class="table-scroll-wrapper" style="max-height: 320px;"><table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" style="min-width: 980px;">
                          <thead>
-                           <tr class="bg-slate-600 text-white text-[13px] uppercase tracking-wider">
-                             <th class="px-1 py-0.5 border-r border-slate-500 w-5 text-center">#</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-10 text-center">Pcs</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-14 text-center">L</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-14 text-center">W</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-14 text-center">H</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-12 text-right">DimWt</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-16 text-right">S.LBS</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-14 text-right">DLBS</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-16 text-right">S.KGS*</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-14 text-right">DKGS</th>
-                            <th class="px-1 py-0.5 border-r border-slate-500 w-14 text-right">CKGS</th>
+                           <tr class="text-[var(--paper-ink)] text-[13px] uppercase tracking-wider">
+                             <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-5 text-center">#</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-10 text-center">Pcs</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-14 text-center">L</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-14 text-center">W</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-14 text-center">H</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-12 text-right">DimWt</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-16 text-right">S.LBS</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-14 text-right">DLBS</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-16 text-right">S.KGS*</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-14 text-right">DKGS</th>
+                            <th class="px-1 py-0.5 border-r border-[var(--paper-line)] w-14 text-right">CKGS</th>
                             <th class="px-1 py-0.5 w-16 text-right">CLBS</th>
                             <th class="px-1 py-0.5 w-4"></th>
                           </tr>
@@ -685,28 +682,28 @@
                             <td class="px-1 py-0.5 text-center text-primary border-r border-strong">{{ pi + 1 }}</td>
                             <td class="px-1 py-0.5 border-r border-strong">
                               <input v-model.number="entry.piece.pieces" type="number" min="0"
-                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                                 @input="calcPiece(m.id, entry.idx)" />
                             </td>
                             <td class="px-1 py-0.5 border-r border-strong">
                               <input v-model.number="entry.piece.lengthIn" type="number" step="0.01"
-                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                                 @input="calcPiece(m.id, entry.idx)" />
                             </td>
                             <td class="px-1 py-0.5 border-r border-strong">
                               <input v-model.number="entry.piece.widthIn" type="number" step="0.01"
-                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                                 @input="calcPiece(m.id, entry.idx)" />
                             </td>
                             <td class="px-1 py-0.5 border-r border-strong">
                               <input v-model.number="entry.piece.heightIn" type="number" step="0.01"
-                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                                 @input="calcPiece(m.id, entry.idx)" />
                             </td>
                             <td class="px-1 py-0.5 border-r border-strong text-right text-primary">{{ entry.piece.dimWeight ? entry.piece.dimWeight.toFixed(1) : '—' }}</td>
                             <td class="px-1 py-0.5 border-r border-strong">
                               <input v-model.number="entry.piece.scaleWeightLbs" type="number" step="0.001"
-                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-slate-500 bg-surface text-[13px]"
+                                class="w-full text-center border border-strong rounded px-1 py-0.5 outline-none focus:border-[var(--paper-line)] bg-surface text-[13px]"
                                 @input="calcPiece(m.id, entry.idx)" />
                             </td>
                             <td class="px-1 py-0.5 border-r border-strong text-right text-primary">{{ entry.piece.dimWeightLbs ? entry.piece.dimWeightLbs.toFixed(1) : '—' }}</td>
@@ -742,15 +739,15 @@
                     </div>
                   </div>
                   <!-- Resumen General: agrupado por dimensión única LxWxH -->
-                  <div class="border-2 border-slate-600 rounded overflow-hidden bg-surface mt-2">
-                    <div class="flex items-center justify-between bg-slate-600 px-3 py-1.5 border-b border-slate-700">
-                      <span class="text-[12px] font-mono font-bold text-white uppercase tracking-wider">Resumen General — Todas las HAWBs</span>
-                      <span class="text-[12px] font-mono text-slate-200">{{ totalPieces(m.id, null) }} piezas · {{ groupedSummary(m.id).length }} dim</span>
+                  <div class="border border-[var(--paper-line)] rounded overflow-hidden bg-[var(--paper)] mt-2">
+                    <div class="flex items-center justify-between bg-[var(--paper-2)] px-3 py-1.5 border-b border-[var(--paper-line)]">
+                      <span class="text-[12px] font-mono font-bold text-[var(--paper-ink)] uppercase tracking-wider">Resumen General — Todas las HAWBs</span>
+                      <span class="text-[12px] font-mono text-[var(--paper-muted)]">{{ totalPieces(m.id, null) }} piezas · {{ groupedSummary(m.id).length }} dim</span>
                     </div>
-                    <div class="overflow-x-auto">
-                      <table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" >
+                    <div class="table-scroll-wrapper" style="max-height: 320px;">
+                      <table class="data-table data-table--static-head w-full text-[13px] font-mono border-collapse" style="min-width: 980px;">
                         <thead>
-                          <tr class="bg-slate-200 text-slate-800 text-[13px] uppercase tracking-wider">
+                          <tr class="bg-[var(--paper-2)] text-[var(--paper-ink)] text-[13px] uppercase tracking-wider">
                             <th class="px-1 py-0.5 border-r border-strong w-5 text-center">#</th>
                             <th class="px-1 py-0.5 border-r border-strong w-14 text-center">L</th>
                             <th class="px-1 py-0.5 border-r border-strong w-14 text-center">W</th>
@@ -890,9 +887,9 @@
                       <div v-for="(r, ri) in receiptForms[m.id].coldChain.readings" :key="ri"
                         class="flex items-center gap-2">
                         <input v-model.number="r.valueC" type="number" step="0.1" placeholder="°C"
-                          class="w-20 border border-strong rounded px-2 py-1 text-[13px] font-mono bg-surface text-primary outline-none focus:border-slate-500" />
+                          class="w-20 border border-strong rounded px-2 py-1 text-[13px] font-mono bg-surface text-primary outline-none focus:border-[var(--paper-line)]" />
                         <input v-model="r.at" type="datetime-local"
-                          class="flex-1 min-w-0 border border-strong rounded px-2 py-1 text-[12px] font-mono bg-surface text-primary outline-none focus:border-slate-500" />
+                          class="flex-1 min-w-0 border border-strong rounded px-2 py-1 text-[12px] font-mono bg-surface text-primary outline-none focus:border-[var(--paper-line)]" />
                         <button type="button" @click="removeColdReading(m, ri)"
                           class="text-tertiary hover:text-secondary text-[12px] font-bold" aria-label="Eliminar lectura">✕</button>
                       </div>
@@ -933,7 +930,7 @@
                     <div v-for="(ev, ei) in receiptForms[m.id].mawbEvidence" :key="'mawb-' + ei"
                       class="relative border border-strong rounded bg-surface-hover/30 overflow-hidden group cursor-pointer" @click="previewEvidence(ev)">
                       <img v-if="ev.type === 'image' && ev.url" :src="ev.url" class="w-full h-20 object-cover" alt="" />
-                      <div v-else-if="isPdfUrl(ev.url)" class="w-full h-20 flex flex-col items-center justify-center bg-surface-hover text-slate-700 text-[12px] font-mono">
+                      <div v-else-if="isPdfUrl(ev.url)" class="w-full h-20 flex flex-col items-center justify-center bg-surface-hover text-[var(--text-2)] text-[12px] font-mono">
                         <component :is="icons.File" :size="18" class="mb-0.5" />
                         <span class="text-[10px] leading-tight px-1 text-center truncate max-w-full">PDF</span>
                       </div>
@@ -953,7 +950,7 @@
                   <div v-for="(ev, ei) in receiptForms[m.id].evidence" :key="'rec-' + ei"
                     class="relative border border-strong rounded bg-surface overflow-hidden group cursor-pointer" @click="previewEvidence(ev)">
                     <img v-if="ev.type === 'image' && ev.url" :src="ev.url" class="w-full h-20 object-cover" alt="" />
-                    <div v-else-if="isPdfUrl(ev.url)" class="w-full h-20 flex flex-col items-center justify-center bg-surface-hover text-slate-700 text-[12px] font-mono">
+                    <div v-else-if="isPdfUrl(ev.url)" class="w-full h-20 flex flex-col items-center justify-center bg-surface-hover text-[var(--text-2)] text-[12px] font-mono">
                       <component :is="icons.File" :size="18" class="mb-0.5" />
                       <span class="text-[10px] leading-tight px-1 text-center truncate max-w-full">PDF</span>
                     </div>
@@ -1115,8 +1112,8 @@
                   <button class="btn-ghost" @click="setReceiptView('ops'); goToStep(2)">&#9998; Editar skids</button>
                 </div>
 
-                <div class="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-                  <table class="data-table w-full text-[13px] font-mono border-collapse">
+                  <div class="table-scroll-wrapper rounded-lg border border-[var(--border)] bg-[var(--surface)]" style="max-height: 320px;">
+                    <table class="data-table w-full text-[13px] font-mono border-collapse" style="min-width: 1100px;">
                     <thead>
                       <tr class="rcp-sheet-thead">
                         <th class="rcp-num">#</th>
@@ -1213,22 +1210,24 @@
 
                   <section class="rcp-sheet-block">
                     <h4>Skids</h4>
-                    <table class="rcp-sheet-table">
-                      <thead>
-                        <tr><th>#</th><th>HAWB</th><th>Pzs</th><th>Dimensiones</th><th>CBM</th><th>Cobrable kg</th></tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="r in skidRows" :key="'p-' + r.key">
-                          <td>{{ r.index }}</td>
-                          <td>{{ r.hawb }}</td>
-                          <td>{{ r.qty }}</td>
-                          <td class="rcp-num">{{ r.dimsLabel }}</td>
-                          <td class="rcp-num">{{ r.cbm ? r.cbm.toFixed(3) : '—' }}</td>
-                          <td class="rcp-num">{{ r.chargeKg ? r.chargeKg.toFixed(1) : '—' }}</td>
-                        </tr>
-                        <tr v-if="!skidRows.length"><td colspan="6" class="text-center">Sin piezas capturadas</td></tr>
-                      </tbody>
-                    </table>
+                    <div class="table-scroll-wrapper" style="max-height: 320px;">
+                      <table class="rcp-sheet-table" style="min-width: 560px;">
+                        <thead>
+                          <tr><th>#</th><th>HAWB</th><th>Pzs</th><th>Dimensiones</th><th>CBM</th><th>Cobrable kg</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="r in skidRows" :key="'p-' + r.key">
+                            <td>{{ r.index }}</td>
+                            <td>{{ r.hawb }}</td>
+                            <td>{{ r.qty }}</td>
+                            <td class="rcp-num">{{ r.dimsLabel }}</td>
+                            <td class="rcp-num">{{ r.cbm ? r.cbm.toFixed(3) : '—' }}</td>
+                            <td class="rcp-num">{{ r.chargeKg ? r.chargeKg.toFixed(1) : '—' }}</td>
+                          </tr>
+                          <tr v-if="!skidRows.length"><td colspan="6" class="text-center">Sin piezas capturadas</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </section>
 
                   <section class="rcp-sheet-block">
@@ -1320,12 +1319,12 @@
               <div v-for="(doc, di) in mawbEvidenceMgr.docs" :key="di"
                 class="relative border border-strong rounded overflow-hidden bg-surface group cursor-pointer" @click="previewEvidence(doc)">
                 <img v-if="doc.type === 'image' && doc.url" :src="doc.url" class="w-full h-20 object-cover" />
-                <div v-else-if="isPdfUrl(doc.url)" class="w-full h-20 flex flex-col items-center justify-center bg-surface-hover text-slate-700 font-mono">
+                <div v-else-if="isPdfUrl(doc.url)" class="w-full h-20 flex flex-col items-center justify-center bg-surface-hover text-[var(--text-2)] font-mono">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-7 h-7 mb-0.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
                   <span class="text-[12px] leading-tight px-1 text-center truncate max-w-full">PDF</span>
                 </div>
                 <div v-else class="w-full h-20 flex items-center justify-center bg-surface-hover text-primary text-[13px] font-mono">{{ doc.name }}</div>
-                <button @click.stop="removeMawbEvidence(di)" :aria-label="t('warehouse.evidence.remove')" class="absolute top-0.5 right-0.5 w-3.5 h-3.5 bg-surface-hover0 text-white rounded-full text-[12px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition">✕</button>
+                <button @click.stop="removeMawbEvidence(di)" :aria-label="t('warehouse.evidence.remove')" class="absolute top-0.5 right-0.5 w-3.5 h-3.5 bg-slate-600 text-white rounded-full text-[12px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition">✕</button>
                 <span class="block text-[13px] font-mono text-primary px-2 py-1 truncate">{{ doc.name }}</span>
               </div>
             </div>
@@ -1360,7 +1359,7 @@
         <div class="ds-modal-panel max-w-lg p-0" style="max-height: 80vh;">
           <div class="ds-modal-header px-4 py-2.5">
             <span class="ds-modal-title">Confirmar Recibo</span>
-            <button @click="showConfirmModal = false" aria-label="Cerrar" class="text-primary hover:text-primary transition text-base">✕</button>
+            <button @click="showConfirmModal = false" :aria-label="t('common.close')" class="text-primary hover:text-primary transition text-base">✕</button>
           </div>
           <div class="overflow-y-auto" style="max-height: calc(80vh - 110px);">
             <template v-if="pendingSubmitMawb">
@@ -1381,11 +1380,11 @@
                 </div>
                 <div class="border-t border-strong pt-2 mt-2">
                   <div class="flex flex-wrap gap-2">
-                    <span v-if="receiptForms[pendingSubmitMawb.id]?.cashOnly" class="bg-surface-hover text-slate-700 px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Cash Only</span>
-                    <span v-if="receiptForms[pendingSubmitMawb.id]?.bookedInAcoms" class="bg-surface-hover text-slate-700 px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Booked in ACOMS</span>
-                    <span v-if="receiptForms[pendingSubmitMawb.id]?.docsProvided" class="bg-surface-hover text-slate-700 px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Docs Provided</span>
-                    <span v-if="receiptForms[pendingSubmitMawb.id]?.customsCompleted" class="bg-surface-hover text-slate-700 px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Customs Done</span>
-                    <span v-if="receiptForms[pendingSubmitMawb.id]?.preBuilt" class="bg-surface-hover text-slate-700 px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Pre-built</span>
+                    <span v-if="receiptForms[pendingSubmitMawb.id]?.cashOnly" class="bg-surface-hover text-[var(--text-2)] px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Cash Only</span>
+                    <span v-if="receiptForms[pendingSubmitMawb.id]?.bookedInAcoms" class="bg-surface-hover text-[var(--text-2)] px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Booked in ACOMS</span>
+                    <span v-if="receiptForms[pendingSubmitMawb.id]?.docsProvided" class="bg-surface-hover text-[var(--text-2)] px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Docs Provided</span>
+                    <span v-if="receiptForms[pendingSubmitMawb.id]?.customsCompleted" class="bg-surface-hover text-[var(--text-2)] px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Customs Done</span>
+                    <span v-if="receiptForms[pendingSubmitMawb.id]?.preBuilt" class="bg-surface-hover text-[var(--text-2)] px-1.5 py-0.5 rounded text-[12px] uppercase tracking-wider">Pre-built</span>
                   </div>
                 </div>
                 <div class="border-t border-strong pt-2 mt-2 flex justify-between text-[12px] text-secondary">
@@ -1433,11 +1432,11 @@
           </div>
           <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-amber-200 bg-amber-50/50">
             <button @click="cancelBookingCorrection"
-              class="ds-btn-secondary text-[12px] px-3 py-1.5 text-slate-700">
+              class="ds-btn-secondary text-[12px] px-3 py-1.5 text-[var(--text-2)]">
               &#10007; Ajustar
             </button>
             <button @click="confirmBookingCorrection"
-              class="flex items-center gap-1.5 text-[12px] px-4 py-1.5 rounded font-mono uppercase tracking-wider font-bold text-white bg-amber-700 hover:bg-amber-500 transition">
+              class="flex items-center gap-1.5 text-[12px] px-4 py-1.5 rounded font-mono uppercase tracking-wider font-bold text-white bg-amber-900 hover:bg-amber-500 transition">
               &#10003; Aceptar y Emitir
             </button>
           </div>
@@ -1453,7 +1452,7 @@
             <span class="ds-modal-title truncate max-w-[70%]">
               {{ evidencePreview.item?.name || 'Vista previa' }}
             </span>
-            <button @click="closeEvidencePreview" aria-label="Cerrar" class="text-primary hover:text-primary transition text-base">✕</button>
+            <button @click="closeEvidencePreview" :aria-label="t('common.close')" class="text-primary hover:text-primary transition text-base">✕</button>
           </div>
           <div class="overflow-auto bg-slate-900 flex items-center justify-center" style="max-height: calc(90vh - 110px); min-height: 200px;">
             <img v-if="evidencePreview.item?.type === 'image' && evidencePreview.item?.url" :src="evidencePreview.item.url"
@@ -1467,7 +1466,7 @@
           <div class="flex items-center justify-end gap-2 px-4 py-2 border-t border-strong bg-surface-hover">
             <button @click="closeEvidencePreview"
               class="ds-btn-secondary text-[11px] px-3 py-1.5">
-              Cerrar
+              {{ t('common.close') }}
             </button>
             <button @click="downloadEvidenceItem(evidencePreview.item)"
               class="ds-btn-primary text-[11px] px-3 py-1.5">
@@ -1513,7 +1512,7 @@
               <span class="ops-tt">{{ t('warehouse.queue.title') }}</span>
               <span class="ops-sub">{{ pendingMawbQueue.length }} · {{ t('warehouse.queue.subtitle') }}</span>
             </div>
-            <button class="xbtn" @click="closeQueueModal" title="Cerrar">&#10005;</button>
+            <button class="xbtn" @click="closeQueueModal" :title="t('common.close')" :aria-label="t('common.close')">&#10005;</button>
           </div>
           <div class="px-4 py-2 border-b" style="border-color: var(--border)">
             <div class="ds-search max-w-none">
@@ -1543,10 +1542,37 @@
 
     <!-- SDD §7: barra sticky Scan MAWB/HAWB siempre visible en móvil -->
   </div>
+
+    <!-- Menú contextual (click derecho / long press sobre número de MAWB) -->
+    <div v-show="ctxMenu.open && ctxMenu.mawb" key="ctx-menu" class="ctx-menu" :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }"
+      @contextmenu.prevent="closeCtxMenu"
+      @click.self="closeCtxMenu">
+      <div class="ctx-item" @click.stop="ctxAction('edit')">
+        <span class="ctx-icon">&#9998;</span>
+        <span>{{ ctxEditLabel }}</span>
+      </div>
+      <div class="ctx-item" @click.stop="ctxAction('evidence')">
+        <span class="ctx-icon">&#128193;</span>
+        <span>{{ t('warehouse.evidence.title') }}</span>
+      </div>
+      <div class="ctx-item" v-if="ctxMenu.mawb && hasReceiptForMawb(ctxMenu.mawb.id)" @click.stop="ctxAction('excel')">
+        <span class="ctx-icon">&#11015;</span>
+        <span>{{ t('warehouse.downloadExcel') }}</span>
+      </div>
+      <div class="ctx-item" v-if="ctxMenu.mawb && hasReceiptForMawb(ctxMenu.mawb.id)" @click.stop="ctxAction('html')">
+        <span class="ctx-icon">&#128196;</span>
+        <span>{{ t('warehouse.downloadHtml') }}</span>
+      </div>
+      <div class="ctx-item" v-if="ctxMenu.mawb && hasReceiptForMawb(ctxMenu.mawb.id)" @click.stop="ctxAction('pdf')">
+        <span class="ctx-icon">&#128213;</span>
+        <span>{{ t('warehouse.downloadPdf') }}</span>
+      </div>
+    </div>
+
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, reactive } from 'vue'
+import { ref, computed, onMounted, onUnmounted, onBeforeUnmount, watch, reactive } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
@@ -1570,8 +1596,10 @@ import { calcConfigApi } from '../api/receiptCalcConfig'
 import { receiptFormConfigApi } from '../api/receiptFormConfig'
 import { useToastStore } from '../stores/toast'
 import { extractError } from '../utils/error'
+import { newIdempotencyKey } from '../utils/idempotency'
 import { normalizeAwb } from '../utils/awb'
 import { activeReceiptForMawb, draftReceiptForMawb, isDraftReceipt } from '../utils/mawbDispatch'
+import { computePieceWeights, numOr, normMethod, pieceTotals, sumField } from '../utils/receiptCalc'
 import { useConfirm } from '../composables/useConfirm'
 import { useLiveRefresh } from '../composables/useLiveRefresh'
 
@@ -2023,6 +2051,14 @@ const scanBusy = ref(false)
 const queueExpanded = ref(true)
 // El cockpit arranca abierto en escritorio/tablet y plegado en móvil (espacio).
 const cockpitOpen = ref(typeof window === 'undefined' ? true : window.innerWidth >= 768)
+// Menú contextual (click derecho / long press) sobre el número de MAWB
+const ctxMenu = ref({ open: false, x: 0, y: 0, mawb: null })
+const ctxEditLabel = computed(() => {
+  const m = ctxMenu.value.mawb
+  if (!m) return t('warehouse.newReceipt')
+  return hasReceiptForMawb(m.id) ? t('warehouse.editReceipt') : t('warehouse.newReceipt')
+})
+let longPressTimer = null
 const localStep = ref(1)
 // Validación por paso: `touchedSteps[si]` se marca al intentar avanzar (guía al operador sin
 // marcar en rojo un formulario recién abierto). `stepErrorMsg` es el primer error visible.
@@ -2286,6 +2322,22 @@ const filterTextRaw = ref('')
 const filterText = ref('')
 const filterDate = ref('')
 
+const hasWarehouseFilters = computed(() =>
+  !!(String(filterTextRaw.value || '').trim() || filterDate.value || statusFilter.value || flightFilter.value)
+)
+
+function clearWarehouseFilters() {
+  if (filterDebounce) {
+    clearTimeout(filterDebounce)
+    filterDebounce = null
+  }
+  filterTextRaw.value = ''
+  filterText.value = ''
+  filterDate.value = ''
+  statusFilter.value = ''
+  flightFilter.value = ''
+}
+
 // Sello de frescura — se actualiza cada vez que useLiveRefresh completa (< 5 s)
 const lastRefreshMs = ref(Date.now())
 const refreshNow = ref(Date.now())
@@ -2293,9 +2345,15 @@ const pipelineAgo = computed(() => Math.max(0, Math.floor((refreshNow.value - la
 let pipelineClock = null
 onMounted(() => {
   pipelineClock = setInterval(() => { refreshNow.value = Date.now() }, 10000)
+  document.addEventListener('click', _onCtxMenuClickOutside)
 })
 onUnmounted(() => {
   if (pipelineClock) clearInterval(pipelineClock)
+  document.removeEventListener('click', _onCtxMenuClickOutside)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', _onCtxMenuClickOutside)
+  closeCtxMenu()
 })
 
 let filterDebounce = null
@@ -2532,12 +2590,51 @@ function editOrExpandReceipt(m) {
   }
 }
 
-// Reanudar un borrador guardado: expande la fila (toggleExpand precarga el
-// formulario con loadExistingReceiptData, que sí considera los borradores).
-async function continueDraft(m) {
-  if (expandedId.value !== m.id) await toggleExpand(m)
-  toast.info(t('warehouse.draft.continueToast', { awb: m.awbNumber || String(m.id).slice(0, 8) }))
+// ── Menú contextual (click derecho / long press sobre número de MAWB) ──
+function openCtxMenu(event, m) {
+  closeCtxMenu()
+  ctxMenu.value = { open: true, x: event.clientX, y: event.clientY, mawb: m }
 }
+
+function closeCtxMenu() {
+  ctxMenu.value = { open: false, x: 0, y: 0, mawb: null }
+}
+
+function ctxAction(action) {
+  const m = ctxMenu.value.mawb
+  if (!m) return
+  closeCtxMenu()
+  switch (action) {
+    case 'edit': editOrExpandReceipt(m); break
+    case 'evidence': toggleMawbEvidenceManager(m); break
+    case 'excel': downloadReceiptById(m); break
+    case 'html': downloadHtmlById(m); break
+    case 'pdf': downloadPdfById(m); break
+  }
+}
+
+function startLongPress(event, m) {
+  cancelLongPress()
+  longPressTimer = setTimeout(() => {
+    longPressTimer = null
+    openCtxMenu(event, m)
+  }, 600)
+}
+function cancelLongPress() {
+  if (longPressTimer) {
+    clearTimeout(longPressTimer)
+    longPressTimer = null
+  }
+}
+
+// Cerrar menú contextual al hacer click fuera en cualquier parte del documento
+function _onCtxMenuClickOutside(event) {
+  if (ctxMenu.value.open && !event.target.closest('.ctx-menu')) {
+    closeCtxMenu()
+  }
+}
+
+// ── Fin menú contextual ──
 
 async function newReceipt() {
   const target = filteredMawbs.value.find(m => mawbOperationalStatusMap.value[m.id] !== 'RECIBIDA') || filteredMawbs.value[0]
@@ -2738,57 +2835,21 @@ async function loadExistingReceiptData(m) {
   } catch { /* no supporting docs yet */ }
 }
 
+// El cálculo vive en `utils/receiptCalc.js` (puro y testeado); aquí sólo se
+// escribe el resultado sobre la pieza reactiva.
 function calcPiece(mawbId, pi) {
-  const p = receiptForms[mawbId].pieces[pi]
   const f = receiptForms[mawbId]
-  const l = Number(p.lengthIn) || 0
-  const w = Number(p.widthIn) || 0
-  const h = Number(p.heightIn) || 0
-  const qty = p.pieces || 1
-  const vol = l * w * h * qty
-  const dimFactorKg = f?.dimFactorKg || 366
-  const dimFactorLbs = f?.dimFactorLbs || 194
-  p.dimWeightKg = vol > 0 ? vol / dimFactorKg : 0
-  p.dimWeightLbs = vol > 0 ? vol / dimFactorLbs : 0
-  p.dimWeight = p.dimWeightLbs
-  const scaleLbs = Number(p.scaleWeightLbs) || 0
-  p.scaleWeightKg = scaleLbs ? scaleLbs / 2.20462 : 0
-  // Método: MAX | SUM | SCALE | DIM (perfil por aerolínea resuelto por el backend)
-  const method = (f?.chargeableMethod || 'MAX').toUpperCase()
-  let baseLbs = Math.max(scaleLbs, p.dimWeightLbs || 0)
-  let baseKg = Math.max(p.scaleWeightKg, p.dimWeightKg || 0)
-  if (method === 'SUM') {
-    baseLbs = scaleLbs + (p.dimWeightLbs || 0)
-    baseKg = p.scaleWeightKg + (p.dimWeightKg || 0)
-  } else if (method === 'SCALE') {
-    baseLbs = scaleLbs
-    baseKg = p.scaleWeightKg
-  } else if (method === 'DIM') {
-    baseLbs = p.dimWeightLbs || 0
-    baseKg = p.dimWeightKg || 0
-  }
-  const roundUp = (v, step) => step > 0 ? Math.ceil(v / step) * step : v
-  const applyMin = (v, min) => min > 0 ? Math.max(v, min) : v
-  p.chargeableLbs = roundUp(applyMin(baseLbs, Number(f?.minChargeableLbs) || 0), Number(f?.roundUpLbs) || 0)
-  p.chargeableKg = roundUp(applyMin(baseKg, Number(f?.minChargeableKg) || 0), Number(f?.roundUpKg) || 0)
-  if (method === 'SCALE') {
-    // báscula en ambos ejes: derivar kg del valor redondeado en lbs
-    p.chargeableKg = p.chargeableLbs / 2.20462
-  }
+  const p = f.pieces[pi]
+  const w = computePieceWeights(p, f)
+  p.dimWeightKg = w.dimWeightKg
+  p.dimWeightLbs = w.dimWeightLbs
+  p.dimWeight = w.dimWeightLbs
+  p.scaleWeightKg = w.scaleWeightKg
+  p.chargeableLbs = w.chargeableLbs
+  p.chargeableKg = w.chargeableKg
   // MAWB weight = suma de pesos de bascula de todas las piezas
   if (f) f.mawbWeightGreatest = totalScaleLbs(mawbId, null)
   bumpFormVersionDebounced() // refresca (con debounce) el bloque memoizado del MAWB para reflejar totales al tipear
-}
-
-function numOr(v, dflt) {
-  if (v === null || v === undefined || v === '') return dflt
-  const n = Number(v)
-  return Number.isFinite(n) ? n : dflt
-}
-
-function normMethod(v) {
-  const m = (v || 'MAX').toUpperCase()
-  return ['MAX', 'SUM', 'SCALE', 'DIM'].includes(m) ? m : 'MAX'
 }
 
 // Pre-carga el perfil de cálculo resuelto para la aerolínea del MAWB
@@ -2825,37 +2886,35 @@ function allPieces(mawbId, hawbId) {
 }
 
 function totalPieces(mawbId, hawbId) {
-  return allPieces(mawbId, hawbId).reduce((s, p) => s + (p.pieces || 1), 0)
+  return pieceTotals(allPieces(mawbId, hawbId)).pieces
 }
 
 function totalDimWeight(mawbId, hawbId) {
-  return allPieces(mawbId, hawbId).reduce((s, p) => s + (p.dimWeight || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'dimWeight')
 }
 
 function totalScaleLbs(mawbId, hawbId) {
-  return allPieces(mawbId, hawbId).reduce((s, p) => s + (p.scaleWeightLbs || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'scaleWeightLbs')
 }
 
 function totalDimLbs(mawbId, hawbId) {
-  return allPieces(mawbId, hawbId).reduce((s, p) => s + (p.dimWeightLbs || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'dimWeightLbs')
 }
 
 function totalScaleKg(mawbId, hawbId) {
-  return allPieces(mawbId, hawbId).reduce((s, p) => s + (p.scaleWeightKg || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'scaleWeightKg')
 }
 
 function totalDimKg(mawbId, hawbId) {
-  return allPieces(mawbId, hawbId).reduce((s, p) => s + (p.dimWeightKg || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'dimWeightKg')
 }
 
 function totalChargeableKg(mawbId, hawbId) {
-  const pieces = allPieces(mawbId, hawbId)
-  return pieces.reduce((s, p) => s + (p.chargeableKg || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'chargeableKg')
 }
 
 function totalChargeableLbs(mawbId, hawbId) {
-  const pieces = allPieces(mawbId, hawbId)
-  return pieces.reduce((s, p) => s + (p.chargeableLbs || 0), 0)
+  return sumField(allPieces(mawbId, hawbId), 'chargeableLbs')
 }
 
 function hawbsForDisplay(mawbId) {
@@ -3614,7 +3673,6 @@ async function prepareReceiptContext(m) {
   const f = receiptForms[m.id]
   const hawbs = receiptHawbs[m.id] || []
   if (!f) return null
-  console.warn('[Context] START', { mawbId: m.id, awbNumber: m.awbNumber, pieceCount: f.pieces.length, hawbCount: hawbs.length })
   try {
     if (f.shipperName && f.shipperName !== m.shipperName) {
       await mawbsApi.update(m.id, { shipperName: f.shipperName })
@@ -3833,7 +3891,9 @@ async function executeEmit(m, hawbs, payload) {
   const f = receiptForms[m.id]
   if (!f) return
 
-  const res = await store.emitReceipt(payload)
+  // Clave única por acción de emisión: un reintento (red lenta o proxy) devuelve
+  // el mismo recibo en lugar de emitir dos veces.
+  const res = await store.emitReceipt(payload, newIdempotencyKey())
   const receiptId = res?.id || null
   if (receiptId) generatedReceiptId.value = receiptId
 
@@ -3908,6 +3968,17 @@ const receiptById = computed(() => {
   }
   return map
 })
+
+// Verifica si una MAWB tiene un recibo emitido (no draft, no superseded)
+// para mostrar/ocultar las opciones de descarga en el menú contextual.
+function hasReceiptForMawb(mawbId) {
+  if (!mawbId || !store.receipts) return false
+  return (store.receipts || []).some(r => {
+    if (r.superseded || isDraftReceipt(r)) return false
+    const rMawbId = r.mawb?.id || r.mawbId
+    return rMawbId === mawbId
+  })
+}
 
 // Borrador vigente (no superseded, status DRAFT) de una MAWB (máx. 1 por MAWB)
 function draftForMawb(m) {
@@ -4353,6 +4424,36 @@ useLiveRefresh(refreshData,
   background: var(--warn-soft, #fffbeb); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn, #92400e); font-size: 9px; font-weight: 800;
   text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 
+/* ── Status y Actions cells alineadas ── */
+.status-cell, .actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.status-cell .badge {
+  min-width: 150px;
+  justify-content: center;
+  text-align: center;
+}
+.actions-cell .row {
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.actions-cell .tag-neutral,
+.actions-cell .tag-warn,
+.actions-cell .tag-final {
+  min-width: 120px;
+  text-align: center;
+  justify-content: center;
+}
+.actions-cell .btn-rec {
+  min-width: 110px;
+  justify-content: center;
+}
+
 /* ── Destello de fila al refrescar ── */
 .row-flash { animation: row-flash 900ms ease-out; }
 @keyframes row-flash {
@@ -4361,18 +4462,22 @@ useLiveRefresh(refreshData,
   100% { background-color: transparent; }
 }
 
-/* ── Cola "Por atender" (s1) ── */
-.exq { border-left: 3px solid var(--warn); border-right: 1px solid var(--border-2, #e2e8f0);
-  border-top: 1px solid var(--border-2, #e2e8f0); border-bottom: 1px solid var(--border-2, #e2e8f0);
-  background: var(--surface, #fff); box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, .05)); }
-.exq-hd { background: var(--warn-soft, #fffbeb); }
-.exq-hd:hover { background: color-mix(in srgb, var(--warn) 8%, var(--surface, #fff)); }
-.exq-n { margin: 0 2px; padding: 0 8px; border-radius: 999px; background: var(--warn); color: #fff;
+/* ── Cola "Por atender" ────────────────────────────────────────────────
+ * Antes era una tarjeta de superficie con un borde ámbar a la izquierda y un
+ * `--warn-soft` que no existe en el motor (caía al #fffbeb fijo): en temas
+ * oscuros la cabecera se quedaba crema. Ahora es una hoja de papel con el
+ * filete ámbar de la capa de papel, así que avisa sin romper el tema. */
+.exq { border-left: 3px solid var(--paper-warn-ink); border-right: 1px solid var(--paper-line);
+  border-top: 1px solid var(--paper-line); border-bottom: 1px solid var(--paper-line);
+  background: var(--paper); box-shadow: var(--shadow-xs); border-radius: 10px; overflow: hidden; }
+.exq-hd { background: var(--paper-warn-bg); }
+.exq-hd:hover { background: color-mix(in srgb, var(--paper-warn-ink) 8%, var(--paper-warn-bg)); }
+.exq-n { margin: 0 2px; padding: 0 8px; border-radius: 999px; background: var(--paper-warn-ink); color: var(--paper-warn-bg);
   font-size: 11px; font-weight: 800; line-height: 1.55; }
-.exq-go { border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); background: var(--warn-soft, #fffbeb); color: var(--warn); transition: all .12s; }
-.exq-go:hover { background: var(--warn); border-color: var(--warn); color: #fff; }
-.exq-row { border-top: 1px solid var(--border-2, #e2e8f0); background: var(--surface-2, #fffdf8); }
-.exq-row:hover { background: color-mix(in srgb, var(--warn) 6%, var(--surface, #fff)); }
+.exq-go { border: 1px solid var(--paper-warn-line); background: var(--paper-warn-bg); color: var(--paper-warn-ink); transition: background-color .12s, border-color .12s; }
+.exq-go:hover { background: color-mix(in srgb, var(--paper-warn-ink) 14%, var(--paper-warn-bg)); }
+.exq-row { border-top: 1px solid var(--paper-line); background: var(--paper); }
+.exq-row:hover { background: var(--paper-2); }
 
 /* ── Formulario de recibo: distribución vertical compacta y responsiva.
    La altura se adapta al viewport (dvh, funciona en móvil con barras de
@@ -4400,16 +4505,18 @@ useLiveRefresh(refreshData,
   display: flex; align-items: center; justify-content: center; padding: 18px; }
 .ops-modal { width: min(940px,100%); height: auto; max-width: calc(100vw - 36px); max-height: calc(100dvh - 36px);
   min-height: 380px; display: flex; flex-direction: column;
-  background: var(--surface-2, #f6f8fd); border: 1px solid var(--border, #e2e8f0);
-  border-top: 3px solid var(--accent, #3e7bfa);
-  border-radius: 12px; box-shadow: var(--shadow-lg, 0 24px 60px -24px rgba(15,23,42,.35));
+  background: var(--paper, #fdf9f4); border: 1px solid var(--paper-line, #dcc4a9);
+  border-top: 3px solid var(--paper-line-2, #b08a63);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--paper-line-2, #b08a63) 18%, transparent),
+    0 30px 64px -30px color-mix(in srgb, #6b4f3a 48%, transparent);
   position: relative; overflow: hidden; resize: both; }
 .ops-modal::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 14px; height: 14px;
   background: linear-gradient(135deg, transparent 0, transparent 5px, var(--border-strong, #cbd5e1) 5px, var(--border-strong, #cbd5e1) 7px, transparent 7px, transparent 12px, var(--border-strong, #cbd5e1) 12px, var(--border-strong, #cbd5e1) 14px);
   opacity: .6; pointer-events: none; }
 
 .ops-hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px;
-  background: var(--surface, #fff); border-bottom: 1px solid var(--border, #e2e8f0); }
+  background: var(--paper-2, #f5ede4); border-bottom: 1px solid var(--paper-line, #dcc4a9); }
 .ops-tt { font-size: 15px; font-weight: 800; color: var(--text, #0f172a); line-height: 1.2; }
 .ops-sub { font-size: 11px; font-family: var(--font-family-mono, monospace); color: var(--muted, #5b6b85); }
 .xbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
@@ -4444,7 +4551,7 @@ useLiveRefresh(refreshData,
 .ops-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 18px; }
 
 .ops-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 18px; background: var(--surface, #fff); border-top: 1px solid var(--border, #e2e8f0); }
+  padding: 12px 18px; background: var(--paper-2, #f5ede4); border-top: 1px solid var(--paper-line, #dcc4a9); }
 .ops-fl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ops-fr { display: flex; align-items: center; gap: 8px; }
 .ops-ok { font-size: 12px; font-family: var(--font-family-mono, monospace); color: var(--ok, #059669); }
@@ -4474,22 +4581,29 @@ useLiveRefresh(refreshData,
 .ops-body thead th { color: var(--accent-ink, #fff); }
 .ops-body tfoot tr { background: var(--accent-soft, #eaf0ff); }
 
-/* ——— Mockup App3 pasada: pipeline (s1) + teal ——— */
-.pipe { background: var(--surface-0, #fff); border: 1px solid var(--border); }
-.pipe-hd { border-bottom: 1px solid var(--border-2); }
+/* ── Pipeline de recepción ─────────────────────────────────────────────
+ * Tarjeta-hoja con los 6 estados como fichas de papel. `--surface-0` no existe
+ * en el motor (caía a #fff fijo, así que en Papel/Tinta el pipeline se quedaba
+ * blanco puro sobre el fondo cálido). El segmento activo se marca con filete de
+ * foco + tinta, no con un relleno de acento translúcido que lavaba el número. */
+.pipe { background: var(--paper); border: 1px solid var(--paper-line);
+  border-radius: 12px; box-shadow: var(--shadow-xs); }
+.pipe-hd { border-bottom: 1px solid var(--paper-line); }
 .pipe-total { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 22px;
   padding: 0 7px; border-radius: 999px; font-size: 12px; font-weight: 800;
-  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  color: var(--paper-chip-ink); background: var(--paper-chip-bg); }
 .pipe-segs { gap: 6px; }
 .seg { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px;
-  padding: 8px 10px 6px; border: 1.5px solid transparent; border-radius: 10px;
-  background: var(--surface-2, #f8f9fb); cursor: pointer; overflow: hidden; transition: all .15s; }
-.seg:hover { background: var(--surface-3, #eef2f7); }
-.seg.on { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.seg.empty { opacity: .45; }
-.seg-n { font-size: 18px; font-weight: 800; line-height: 1; text-align: center; }
+  padding: 8px 10px 6px; border: 1px solid var(--paper-line); border-radius: 10px;
+  background: var(--paper-field); cursor: pointer; overflow: hidden;
+  transition: background-color .15s, border-color .15s, box-shadow .15s; }
+.seg:hover { background: var(--paper-3); border-color: var(--paper-line-2); }
+.seg.on { border-color: var(--paper-focus); background: var(--paper-field);
+  box-shadow: 0 0 0 2px var(--paper-halo), inset 0 0 0 1px var(--paper-focus); }
+.seg.empty { opacity: .5; }
+.seg-n { font-size: 18px; font-weight: 800; line-height: 1; text-align: center; color: var(--paper-ink); }
 .seg-l { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  color: var(--muted); text-align: center; white-space: nowrap; }
+  color: var(--paper-muted); text-align: center; white-space: nowrap; }
 .seg-bar { height: 3px; border-radius: 2px; margin-top: 2px; }
 
 @media (max-width: 640px) {
@@ -4612,60 +4726,71 @@ useLiveRefresh(refreshData,
 .ops-overlay { padding: 14px; }
 .ops-modal.rcp-pop { width: min(1120px, 100%); max-width: calc(100vw - 28px);
   max-height: calc(100dvh - 28px); min-height: 460px;
-  border: 1px solid var(--border, #e2e8f0); border-top: none; border-radius: 16px;
-  background: var(--surface-2, #f6f8fd); resize: none;
-  box-shadow: 0 32px 80px -32px rgba(15, 23, 42, .55); }
+  border: 1px solid var(--paper-line, #dcc4a9); border-top: none; border-radius: 20px;
+  background: var(--paper, #fdf9f4); resize: none;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--paper-line-2, #b08a63) 20%, transparent),
+    0 34px 72px -32px color-mix(in srgb, #6b4f3a 52%, transparent); }
 .ops-modal.rcp-pop::after { display: none; }
 
 /* — Cabecera — */
+/* Cabecera en papel, no en la banda oscura industrial: el formulario se lee
+   como un impreso y la única tinta fuerte es el número de AWB. */
 .rcp-pop-hdr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
-  gap: 12px 18px; padding: 13px 18px; color: #f8fafc;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #0f2b2a 100%);
-  border-bottom: 3px solid var(--accent, #3e7bfa); }
+  gap: 12px 18px; padding: 13px 18px; color: var(--paper-ink, #0f172a);
+  background: linear-gradient(180deg, var(--paper-2, #f5ede4), var(--paper, #fdf9f4));
+  border-bottom: 1px solid var(--paper-line-2, #b08a63); }
 .rcp-pop-id { min-width: 0; }
 .rcp-pop-kicker { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .14em;
-  text-transform: uppercase; color: #94a3b8; }
+  text-transform: uppercase; color: var(--paper-muted, #7d5c40); }
 .rcp-pop-awbline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0; }
 .rcp-pop-awb { margin: 0; font-family: var(--font-family-mono, monospace); font-size: 23px;
-  line-height: 1.1; font-weight: 800; color: #ffffff; letter-spacing: .01em; }
+  line-height: 1.1; font-weight: 800; color: var(--paper-ink, #0f172a); letter-spacing: .01em; }
 .rcp-pop-chip { padding: 2px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
   text-transform: uppercase; letter-spacing: .05em; white-space: nowrap;
-  background: rgba(255, 255, 255, .10); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, .16); }
-.rcp-pop-chip.ok { background: rgba(16, 185, 129, .18); color: #6ee7b7; border-color: rgba(16, 185, 129, .45); }
-.rcp-pop-chip.warn { background: rgba(245, 158, 11, .18); color: #fcd34d; border-color: rgba(245, 158, 11, .45); }
-.rcp-pop-meta { display: block; font-size: 11.5px; color: #cbd5e1;
+  background: var(--paper-chip-bg, #f5eee5); color: var(--paper-chip-ink, #7d5c40);
+  border: 1px solid var(--paper-chip-line, #dcc4a9); }
+.rcp-pop-chip.ok { background: var(--paper-ok-bg, #e6efe0);
+  color: var(--paper-ok-ink, #3f5136);
+  border-color: var(--paper-ok-line, rgba(125, 143, 99, .45)); }
+.rcp-pop-chip.warn { background: var(--paper-warn-bg, #f6ead4);
+  color: var(--paper-warn-ink, #7a5b1c);
+  border-color: var(--paper-warn-line, rgba(185, 138, 47, .45)); }
+.rcp-pop-meta { display: block; font-size: 11.5px; color: var(--paper-muted, #7d5c40);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rcp-pop-kpis { display: flex; align-items: stretch; gap: 8px; }
 .rcp-pop-kpi { display: flex; flex-direction: column; gap: 1px; min-width: 62px;
   padding: 6px 10px; border-radius: 10px;
-  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
+  background: var(--paper-field, #fffdf9); border: 1px solid var(--paper-line, #dcc4a9); }
 .rcp-pop-kpi small { font-size: 9px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: .08em; color: #94a3b8; white-space: nowrap; }
-.rcp-pop-kpi strong { font-size: 15px; font-weight: 800; color: #f8fafc;
+  letter-spacing: .08em; color: var(--paper-muted, #7d5c40); white-space: nowrap; }
+.rcp-pop-kpi strong { font-size: 15px; font-weight: 800; color: var(--paper-ink, #0f172a);
   font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rcp-pop-kpi strong i { font-style: normal; font-size: 10px; font-weight: 700; color: #94a3b8; }
+.rcp-pop-kpi strong i { font-style: normal; font-size: 10px; font-weight: 700; color: var(--paper-muted, #7d5c40); }
 .rcp-pop-tools { display: flex; align-items: center; gap: 8px; }
 .rcp-viewtog { display: flex; gap: 2px; padding: 3px; border-radius: 10px;
-  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); }
+  background: var(--paper, #fdf9f4); border: 1px solid var(--paper-line, #dcc4a9); }
 .rcp-viewtog button { padding: 6px 12px; border: none; border-radius: 8px; background: transparent;
-  color: #cbd5e1; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+  color: var(--paper-muted, #7d5c40); font-size: 11.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
   cursor: pointer; transition: background .15s, color .15s; }
-.rcp-viewtog button:hover { background: rgba(255, 255, 255, .10); color: #ffffff; }
-.rcp-viewtog button.on { background: #f8fafc; color: #0f172a; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.rcp-viewtog button:hover { background: var(--paper-3, #f0e3d2); color: var(--paper-ink, #0f172a); }
+.rcp-viewtog button.on { background: var(--paper-field, #fffdf9); color: var(--paper-ink, #0f172a);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--paper-line-2, #b08a63) 40%, transparent); }
 .rcp-icon-btn { display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; border-radius: 10px; font-size: 15px; cursor: pointer;
-  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16);
-  color: #e2e8f0; transition: background .14s, color .14s, border-color .14s; }
-.rcp-icon-btn:hover { background: rgba(255, 255, 255, .16); color: #ffffff; }
-.rcp-icon-btn.x:hover { background: rgba(239, 68, 68, .88); border-color: rgba(239, 68, 68, .9); color: #ffffff; }
-.rcp-fn-btn.on { background: rgba(255, 255, 255, .22); border-color: rgba(255, 255, 255, .45); color: #ffffff; }
+  background: var(--paper-field, #fffdf9); border: 1px solid var(--paper-line, #dcc4a9);
+  color: var(--text-2, #475569); transition: background .14s, color .14s, border-color .14s; }
+.rcp-icon-btn:hover { background: var(--paper-3, #f0e3d2); border-color: var(--paper-line-2, #b08a63);
+  color: var(--paper-ink, #0f172a); }
+.rcp-icon-btn.x:hover { background: #b91c1c; border-color: #991b1b; color: #ffffff; }
+.rcp-fn-btn.on { background: color-mix(in srgb, #8a6a52 18%, var(--paper-field, #fffdf9));
+  border-color: var(--paper-line-2, #b08a63); color: var(--paper-ink, #0f172a); }
 
 /* — Funciones opcionales: un interruptor por función, dentro de la vista — */
 /* flex: 0 0 auto — el cajón nunca se comprime dentro del modal (que es flex
    column): si se deja encoger, el max-height/overflow táctil lo colapsa a una
    ventanita de ~45 px y los interruptores quedan fuera de la vista. */
-.rcp-fn-bar { flex: 0 0 auto; padding: 10px 18px 12px; background: var(--surface, #fff);
-  border-bottom: 1px solid var(--border, #e2e8f0); }
+.rcp-fn-bar { flex: 0 0 auto; padding: 10px 18px 12px; background: var(--paper, #fdf9f4);
+  border-bottom: 1px solid var(--paper-line, #dcc4a9); }
 .rcp-fn-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .rcp-fn-tt { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase;
   letter-spacing: .08em; color: var(--text, #0f172a); }
@@ -4679,7 +4804,7 @@ useLiveRefresh(refreshData,
   gap: 8px; margin-top: 8px; }
 .rcp-fn-row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 10px; border-radius: 10px;
-  border: 1px solid var(--border, #e2e8f0); background: var(--surface-2, #f6f8fd); }
+  border: 1px solid var(--paper-line, #dcc4a9); background: var(--paper-2, #f5ede4); }
 .rcp-fn-lbl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rcp-fn-lbl strong { font-size: 12px; font-weight: 700; color: var(--text, #0f172a); }
 .rcp-fn-lbl small { font-size: 10.5px; line-height: 1.3; color: var(--muted, #5b6b85); }
@@ -4701,7 +4826,8 @@ useLiveRefresh(refreshData,
 
 /* — Raíl de pasos — */
 .rcp-pop .ops-steps { flex-wrap: nowrap; padding: 9px 16px; overflow-x: auto;
-  scrollbar-width: none; background: var(--surface, #fff); }
+  scrollbar-width: none; background: var(--paper, #fdf9f4);
+  border-bottom: 1px solid var(--paper-line, #dcc4a9); }
 .rcp-pop .ops-steps::-webkit-scrollbar { height: 0; }
 .rcp-pop .ops-step { flex: 0 0 auto; }
 .rcp-pop .ops-sdot { width: 25px; height: 25px; border-radius: 8px; font-size: 11.5px; }
@@ -4709,16 +4835,20 @@ useLiveRefresh(refreshData,
 .rcp-pop .ops-sln { width: 14px; }
 
 /* — Cuerpo y pie — */
-.rcp-pop .ops-body { padding: 14px 18px; background: var(--surface-2, #f6f8fd); }
-/* Cabeceras de tabla en el mismo tono pizarra que la cabecera del popup:
-   el acento del tema teñía de morado/dorado las tablas del formulario. */
-.rcp-pop .ops-body .data-table thead th { background: #1e293b; background-image: none; color: #f8fafc; }
-.rcp-pop .ops-body .ds-input { background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0);
-  border-radius: 9px; padding: 8px 10px; min-height: 38px; font-size: 13.5px; }
-.rcp-pop .ops-body .ds-input:focus { border-color: var(--accent, #3e7bfa);
-  box-shadow: 0 0 0 3px var(--accent-soft, rgba(62, 123, 250, .12)); }
-.rcp-pop .ops-foot { padding: 11px 18px; background: var(--surface, #fff);
-  box-shadow: 0 -10px 22px -18px rgba(15, 23, 42, .45); }
+.rcp-pop .ops-body { padding: 14px 18px; background: var(--paper, #fdf9f4); }
+/* Cabeceras de tabla en papel: antes eran una banda pizarra que cortaba la
+   hoja en dos y teñía de gris toda la tabla del formulario. */
+.rcp-pop .ops-body .data-table thead th { background: var(--paper-2, #f5ede4); background-image: none;
+  color: var(--paper-ink, #0f172a); border-bottom: 1px solid var(--paper-line, #dcc4a9); }
+.rcp-pop .ops-body .ds-input { background: var(--paper-field, #fffdf9);
+  border: 1px solid var(--paper-line, #dcc4a9);
+  border-radius: 10px; padding: 8px 10px; min-height: 38px; font-size: 13.5px; }
+.rcp-pop .ops-body .ds-input:hover { border-color: var(--paper-line-2, #b08a63); }
+.rcp-pop .ops-body .ds-input:focus { border-color: var(--paper-focus, #5780dd);
+  box-shadow: 0 0 0 3px var(--paper-halo, rgba(216, 168, 120, .28)); }
+.rcp-pop .ops-foot { padding: 11px 18px; background: var(--paper-2, #f5ede4);
+  border-top: 1px solid var(--paper-line, #dcc4a9);
+  box-shadow: 0 -10px 22px -18px color-mix(in srgb, var(--paper-line-2) 45%, transparent); }
 .rcp-pop .btn-ghost, .rcp-pop .btn-ok { min-height: 40px; }
 
 /* — Campo heredado del booking — */
@@ -4878,5 +5008,32 @@ useLiveRefresh(refreshData,
   .rcp-pop .ops-body .rcp-ghost input.ds-input { min-height: 44px; }
   .rcp-ghost-tag { font-size: 9px; padding: 2px 7px; }
   .rcp-ghost-note { font-size: 11.5px; line-height: 1.45; }
+}
+
+/* ── Menú contextual (click derecho / long press) ── */
+.ctx-menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 170px;
+  padding: 6px 0;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border-2, #e2e8f0);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg, 0 20px 44px -30px rgba(15, 23, 42, .55));
+  font-family: var(--font-family-sans, system-ui, -apple-system, sans-serif);
+}
+.ctx-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; font-size: 13px; color: var(--text, #0f172a);
+  cursor: pointer; white-space: nowrap;
+}
+.ctx-item:hover {
+  background: var(--surface-hover, #f1f5f9); color: var(--accent, #2563eb);
+}
+.ctx-icon { font-size: 15px; line-height: 1; }
+
+/* Número de MAWB con menú contextual — pista visual mínima */
+.receipt-list-cell[data-col="mawb"] {
+  cursor: context-menu;
 }
 </style>

@@ -1,8 +1,8 @@
 <template>
   <div class="auth-shell">
     <div class="auth-card">
-      <div v-if="route.query.idle === '1'" class="mb-4 p-3 rounded-xl text-sm" style="background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn)">
-          {{ t('idle.expired') }}
+      <div v-if="route.query.idle === '1' || route.query.expired === '1'" class="mb-4 p-3 rounded-xl text-sm" style="background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn)">
+          {{ route.query.idle === '1' ? t('idle.expired') : t('login.sessionExpired') }}
         </div>
         <template v-if="step === 'credentials'">
         <div class="text-center mb-6">
@@ -31,7 +31,7 @@
                 spellcheck="false"
                 :placeholder="t('login.emailPlaceholder')"
                 class="w-full rounded text-base outline-none transition-all"
-                style="background: var(--bg); color: var(--text)"
+                style="background: var(--paper-field); color: var(--text)"
                 :disabled="loading"
               />
             </div>
@@ -52,7 +52,7 @@
                 autocomplete="current-password"
                 :placeholder="t('login.passwordPlaceholder')"
                 class="w-full rounded text-base outline-none transition-all"
-                style="background: var(--bg); color: var(--text); padding-right: 42px"
+                style="background: var(--paper-field); color: var(--text); padding-right: 42px"
                 :disabled="loading"
                 @keyup="detectCapsLock"
                 @keydown="detectCapsLock"
@@ -149,7 +149,7 @@
               required
               placeholder="000000"
               class="w-full px-3 py-2.5 rounded text-base text-center font-mono tracking-[0.5em] outline-none transition-all border-slate-300"
-              style="background: var(--bg); color: var(--text); font-size: 18px"
+              style="background: var(--paper-field); color: var(--text); font-size: 18px"
               :disabled="loading"
               autofocus
             />
@@ -209,7 +209,7 @@
               required
               :placeholder="t('login.emailPlaceholder')"
               class="w-full px-3 py-2.5 rounded text-base outline-none transition-all border-slate-300"
-              style="background: var(--bg); color: var(--text)"
+              style="background: var(--paper-field); color: var(--text)"
               :disabled="loading"
               autofocus
             />
@@ -276,7 +276,7 @@
               required
               placeholder="000000"
               class="w-full px-3 py-2.5 rounded text-base text-center font-mono tracking-[0.5em] outline-none transition-all border-slate-300"
-              style="background: var(--bg); color: var(--text); font-size: 18px"
+              style="background: var(--paper-field); color: var(--text); font-size: 18px"
               :disabled="loading"
               autofocus
             />
@@ -350,7 +350,7 @@
           <div>
             <label class="block text-sm font-medium mb-1" style="color: var(--text)">{{ t('login.mfaEnroll.secret') }}</label>
             <code class="block w-full px-3 py-2.5 rounded text-base font-mono break-all text-center"
-              style="background: var(--bg); color: var(--text); border: 1px solid var(--border)">{{ enrollSecret }}</code>
+              style="background: var(--paper-field); color: var(--text); border: 1px solid var(--border)">{{ enrollSecret }}</code>
           </div>
 
           <div>
@@ -364,7 +364,7 @@
               required
               placeholder="000000"
               class="w-full px-3 py-2.5 rounded text-base text-center font-mono tracking-[0.5em] outline-none transition-all border-slate-300"
-              style="background: var(--bg); color: var(--text); font-size: 18px"
+              style="background: var(--paper-field); color: var(--text); font-size: 18px"
               :disabled="loading"
               autofocus
             />
@@ -411,7 +411,7 @@
             <select
               v-model="selectedSite"
               class="w-full px-3 py-2.5 rounded text-base outline-none border-slate-300"
-              style="background: var(--bg); color: var(--text)"
+              style="background: var(--paper-field); color: var(--text)"
             >
               <option v-for="site in auth.sites" :key="site.id" :value="site.id">
                 {{ site.name }} ({{ site.code }})
@@ -899,13 +899,14 @@ onMounted(() => {
   padding-left: 34px;
   padding-top: 10px;
   padding-bottom: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--paper-line);
+  background: var(--paper-field);
   font-size: 19px;
 }
 
 .auth-control input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--paper-focus);
+  box-shadow: 0 0 0 3px var(--paper-halo);
 }
 
 .auth-control input:disabled {

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,19 +47,25 @@ public class MawbServiceImpl implements MawbService {
     @Override
     @Transactional(readOnly = true)
     public List<MawbDTO> getAll(UUID airlineId, UUID flightId, MawbStatus status) {
+        // Cada filtro es opcional e independiente: antes las ramas incompletas
+        // devolvían el universo entero (auditoría C-01).
         List<Mawb> results;
-        if (airlineId != null && flightId != null && status != null) {
-            results = mawbRepository.findByAirlineIdAndFlightIdAndStatus(airlineId, flightId, status);
-        } else if (airlineId != null && flightId != null) {
-            results = mawbRepository.findByAirlineIdAndFlightId(airlineId, flightId);
-        } else if (airlineId != null && status != null) {
-            results = mawbRepository.findByAirlineIdAndStatus(airlineId, status);
-        } else if (airlineId != null) {
-            results = mawbRepository.findByAirlineId(airlineId);
+        if (airlineId != null) {
+            results = flightId != null
+                    ? (status != null
+                        ? mawbRepository.findByAirlineIdAndFlightIdAndStatus(airlineId, flightId, status)
+                        : mawbRepository.findByAirlineIdAndFlightId(airlineId, flightId))
+                    : (status != null
+                        ? mawbRepository.findByAirlineIdAndStatus(airlineId, status)
+                        : mawbRepository.findByAirlineId(airlineId));
         } else if (flightId != null) {
-            results = mawbRepository.findByFlightId(flightId);
+            results = status != null
+                    ? mawbRepository.findByFlightIdAndStatus(flightId, status)
+                    : mawbRepository.findByFlightId(flightId);
         } else {
-            results = mawbRepository.findAll();
+            results = status != null
+                    ? mawbRepository.findByStatus(status)
+                    : mawbRepository.findAll();
         }
         return results.stream().map(MawbDTO::fromEntity).collect(Collectors.toList());
     }
@@ -66,20 +73,27 @@ public class MawbServiceImpl implements MawbService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<MawbDTO> getAll(UUID airlineId, UUID flightId, MawbStatus status, int page, int size) {
-        PageRequest pageReq = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
+        // Orden por fecha de creación (auditoría C-02): el UUID es aleatorio, así que
+        // ordenar por id daba páginas sin orden significativo ni estable entre consultas.
+        PageRequest pageReq = PageRequest.of(page, size,
+                Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
         Page<Mawb> results;
-        if (airlineId != null && flightId != null && status != null) {
-            results = mawbRepository.findByAirlineIdAndFlightIdAndStatus(airlineId, flightId, status, pageReq);
-        } else if (airlineId != null && flightId != null) {
-            results = mawbRepository.findByAirlineIdAndFlightId(airlineId, flightId, pageReq);
-        } else if (airlineId != null && status != null) {
-            results = mawbRepository.findByAirlineIdAndStatus(airlineId, status, pageReq);
-        } else if (airlineId != null) {
-            results = mawbRepository.findByAirlineId(airlineId, pageReq);
+        if (airlineId != null) {
+            results = flightId != null
+                    ? (status != null
+                        ? mawbRepository.findByAirlineIdAndFlightIdAndStatus(airlineId, flightId, status, pageReq)
+                        : mawbRepository.findByAirlineIdAndFlightId(airlineId, flightId, pageReq))
+                    : (status != null
+                        ? mawbRepository.findByAirlineIdAndStatus(airlineId, status, pageReq)
+                        : mawbRepository.findByAirlineId(airlineId, pageReq));
         } else if (flightId != null) {
-            results = mawbRepository.findByFlightId(flightId, pageReq);
+            results = status != null
+                    ? mawbRepository.findByFlightIdAndStatus(flightId, status, pageReq)
+                    : mawbRepository.findByFlightId(flightId, pageReq);
         } else {
-            results = mawbRepository.findAll(pageReq);
+            results = status != null
+                    ? mawbRepository.findByStatus(status, pageReq)
+                    : mawbRepository.findAll(pageReq);
         }
         List<MawbDTO> dtoList = results.getContent().stream()
                 .map(MawbDTO::fromEntity).collect(Collectors.toList());
@@ -217,10 +231,11 @@ public class MawbServiceImpl implements MawbService {
     @Override
     @Transactional
     @CacheEvict(value = "mawbs", allEntries = true)
-    public void updateSupportingDocs(UUID id, Map<String, Object> body) {
+    public void updateSupportingDocs(UUID id, Object docs) {
+        List<Object> list = toDocList(docs);
         mawbRepository.findById(id).ifPresent(mawb -> {
             try {
-                String json = objectMapper.writeValueAsString(body);
+                String json = objectMapper.writeValueAsString(list);
                 mawb.setSupportingDocs(json);
                 mawbRepository.save(mawb);
             } catch (JsonProcessingException e) {
@@ -231,6 +246,21 @@ public class MawbServiceImpl implements MawbService {
                 throw e;
             }
         });
+    }
+
+    /**
+     * Normalizes whatever the client sent into the JSON array the UI and the PDF
+     * renderer expect: an array stays as-is, a {@code {docs: [...]}} wrapper is
+     * unwrapped, a single document object becomes a one-element list and null
+     * becomes an empty list.
+     */
+    private static List<Object> toDocList(Object docs) {
+        if (docs == null) return List.of();
+        if (docs instanceof List<?> l) return new ArrayList<>(l);
+        if (docs instanceof Map<?, ?> m && m.get("docs") instanceof List<?> inner) {
+            return new ArrayList<>(inner);
+        }
+        return List.of(docs);
     }
 
     @Override

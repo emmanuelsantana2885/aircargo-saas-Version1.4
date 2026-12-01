@@ -5,6 +5,7 @@ backend/target/
 backend/**/target/
 *.class
 *.jar
+node_modules/
 frontend/node_modules/
 frontend/dist/
 .idea/
@@ -17,6 +18,10 @@ yay/
 AnalyzeRef.java
 frontend/--force
 .bashrc
+
+# Rutas accidentales con "~" literal (de scripts mal escapados)
+~/
+
 
 # Kubernetes secrets viven fuera del repo (../aircargo-deploy-secrets/)
 k8s/secret.yml

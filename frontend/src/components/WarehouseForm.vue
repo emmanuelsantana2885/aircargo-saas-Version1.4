@@ -40,7 +40,7 @@
           <div v-if="field.key === 'awbReportedPieces'" class="mt-1.5 flex items-center gap-1.5 text-[11px] font-mono flex-wrap">
             <span class="text-slate-400 uppercase tracking-wide">Total medido (Paso 2):</span>
             <span class="font-bold" :class="piecesMismatch ? 'text-slate-500' : 'text-slate-700'">{{ totalQty }}</span>
-            <span v-if="piecesMismatch" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-600 uppercase font-bold">
+            <span v-if="piecesMismatch" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 uppercase font-bold">
               <component :is="icons.AlertTriangle" :size="10" :stroke-width="2.5" /> No coincide
             </span>
             <span v-else class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-700 uppercase font-bold">
@@ -73,7 +73,7 @@
           <span class="text-slate-300">/</span>
           <span class="text-slate-400 uppercase tracking-wide">Total:</span>
           <span class="font-bold" :class="piecesMismatch ? 'text-slate-500' : 'text-slate-700'">{{ totalQty }}</span>
-          <span v-if="piecesMismatch" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-600 uppercase font-bold">
+          <span v-if="piecesMismatch" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-slate-700 uppercase font-bold">
             <component :is="icons.AlertTriangle" :size="10" :stroke-width="2.5" /> Revisar
           </span>
         </div>
@@ -163,7 +163,7 @@
 
       <div class="flex items-center gap-2 mt-3">
         <button @click="addGroup"
-          class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border border-slate-300 font-mono uppercase tracking-wider font-bold text-slate-600 hover:bg-slate-50 transition">
+          class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded border border-slate-300 font-mono uppercase tracking-wider font-bold text-slate-700 hover:bg-slate-50 transition">
           <component :is="icons.Plus" :size="12" :stroke-width="2.5" /> Agregar Grupo Dimensional
         </button>
       </div>
@@ -203,7 +203,7 @@
     <!-- Navigation -->
     <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-slate-200">
       <button v-if="currentStep > 1" @click="currentStep--"
-        class="text-xs px-3.5 py-1.5 rounded border border-slate-300 font-mono uppercase tracking-wider font-bold text-slate-600 hover:bg-slate-50 transition">
+        class="text-xs px-3.5 py-1.5 rounded border border-slate-300 font-mono uppercase tracking-wider font-bold text-slate-700 hover:bg-slate-50 transition">
         Anterior
       </button>
       <button v-if="currentStep < 5" @click="currentStep++"
@@ -323,12 +323,7 @@ function calcGroupDim(i) {
   // Volumen en pulgadas³; factor IATA dim = 194 in³/lb (usa pulgadas)
   g.dimWeightLbs = (lInches > 0 && wInches > 0 && hInches > 0 && q > 0) ? (lInches * wInches * hInches / 194) * q : null
 }
-function kgToLbs(v) {
-  return v != null ? v * 2.20462 : null
-}
-function lbsToKg(v) {
-  return v != null ? v / 2.20462 : null
-}
+
 
 function handleSubmit() {
   emit('submit', {

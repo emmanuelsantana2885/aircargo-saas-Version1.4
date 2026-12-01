@@ -17,6 +17,14 @@ public interface MawbRepository extends JpaRepository<Mawb, UUID> {
     List<Mawb> findByFlightId(UUID flightId);
     Page<Mawb> findByFlightId(UUID flightId, Pageable pageable);
 
+    // Filtros acumulativos: antes faltaban `status` suelto y `flightId + status`,
+    // así que pedir "MAWBs RECEIVED" devolvía TODAS las MAWBs (auditoría C-01).
+    List<Mawb> findByStatus(MawbStatus status);
+    Page<Mawb> findByStatus(MawbStatus status, Pageable pageable);
+
+    List<Mawb> findByFlightIdAndStatus(UUID flightId, MawbStatus status);
+    Page<Mawb> findByFlightIdAndStatus(UUID flightId, MawbStatus status, Pageable pageable);
+
     List<Mawb> findByAirlineIdAndStatus(UUID airlineId, MawbStatus status);
     Page<Mawb> findByAirlineIdAndStatus(UUID airlineId, MawbStatus status, Pageable pageable);
 

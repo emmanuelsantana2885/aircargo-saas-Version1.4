@@ -4,6 +4,7 @@ import com.aircargo.bookingservice.dto.BookingAwbUpdateRequest;
 import com.aircargo.bookingservice.dto.BookingDTO;
 import com.aircargo.bookingservice.service.BookingService;
 import com.aircargo.common.audit.AuditService;
+import com.aircargo.common.auth.AirlineScope;
 import com.aircargo.common.auth.UserPrincipal;
 import com.aircargo.common.dto.PageResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,8 +32,9 @@ public class BookingController {
     @GetMapping
     public List<BookingDTO> getAll(
             @RequestParam(required = false) UUID airlineId,
-            @RequestParam(required = false) UUID flightId) {
-        return bookingService.getAll(airlineId, flightId);
+            @RequestParam(required = false) UUID flightId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return bookingService.getAll(AirlineScope.resolveAirlineId(principal, airlineId), flightId);
     }
 
     @GetMapping(params = {"page", "size"})
@@ -40,27 +42,42 @@ public class BookingController {
             @RequestParam(required = false) UUID airlineId,
             @RequestParam(required = false) UUID flightId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return bookingService.getAll(airlineId, flightId, page, size);
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return bookingService.getAll(AirlineScope.resolveAirlineId(principal, airlineId), flightId, page, size);
     }
 
     @GetMapping("/mawb/{mawbId}")
-    public ResponseEntity<BookingDTO> getByMawbId(@PathVariable UUID mawbId) {
+    public ResponseEntity<BookingDTO> getByMawbId(@PathVariable UUID mawbId,
+                                                 @AuthenticationPrincipal UserPrincipal principal) {
         return bookingService.findByMawbId(mawbId)
+                .filter(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/flight/{flightId}")
-    public List<BookingDTO> getByFlight(@PathVariable UUID flightId) {
-        return bookingService.getByFlightId(flightId);
+    public List<BookingDTO> getByFlight(@PathVariable UUID flightId,
+                                        @AuthenticationPrincipal UserPrincipal principal) {
+        return bookingService.getByFlightId(flightId).stream()
+                .filter(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<BookingDTO> getById(@PathVariable UUID id) {
+    public ResponseEntity<BookingDTO> getById(@PathVariable UUID id,
+                                              @AuthenticationPrincipal UserPrincipal principal) {
         return bookingService.getById(id)
+                .filter(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** 404 (no 403) para no revelar la existencia de bookings de otra aerolínea. */
+    private boolean canAccessBooking(UUID id, UserPrincipal principal) {
+        return bookingService.getById(id)
+                .map(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
+                .orElse(false);
     }
 
     @PostMapping
@@ -83,6 +100,9 @@ public class BookingController {
     public ResponseEntity<BookingDTO> update(@PathVariable UUID id, @Valid @RequestBody BookingDTO dto,
                                               @AuthenticationPrincipal UserPrincipal principal,
                                               HttpServletRequest request) {
+        if (!canAccessBooking(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         return bookingService.update(id, dto)
                 .map(updated -> {
                     auditService.log(
@@ -106,6 +126,9 @@ public class BookingController {
         if (request == null || request.getAwbNumber() == null || request.getAwbNumber().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
+        if (!canAccessBooking(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         return bookingService.updateAwb(id, request.getAwbNumber())
                 .map(updated -> {
                     auditService.log(
@@ -125,6 +148,9 @@ public class BookingController {
     public ResponseEntity<Void> delete(@PathVariable UUID id,
                                         @AuthenticationPrincipal UserPrincipal principal,
                                         HttpServletRequest request) {
+        if (!canAccessBooking(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         boolean removed = bookingService.delete(id);
         if (!removed) return ResponseEntity.notFound().build();
         auditService.log(

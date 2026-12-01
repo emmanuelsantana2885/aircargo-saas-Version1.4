@@ -65,37 +65,100 @@ const VUE_MACROS = new Set([
 ])
 
 /**
- * Reemplaza string literals por espacios (conserva offsets).
- * No soporta template literals con ${...} dentro (se descartan a propósito:
- * es un guard conservador, no un parser completo).
+ * Reemplaza literales de string por espacios (conserva offsets) pero CONSERVA
+ * las expresiones `${…}` de los template literals.
+ *
+ * Antes se descartaba el template entero, así que una referencia usada dentro
+ * de `${…}` no se validaba (falso negativo real: un `t` tapado por un
+ * `forEach(t => …)` anidado en CameraCapture.vue llegó a producción).
+ *
+ * Contextos: código normal, dentro de un template (texto literal → espacios) y
+ * dentro de `${…}` (código → se conserva). Las llaves anidadas y los templates
+ * anidados se rastrean con una pila.
  */
-function stripStrings(code) {
+export function stripStrings(code) {
   let out = ''
   let i = 0
-  let quote = null
+  const stack = [{ type: 'code' }]
+  let string = null
+
+  const blank = (ch) => (ch === '\n' ? '\n' : ' ')
+  const top = () => stack[stack.length - 1]
+
   while (i < code.length) {
     const c = code[i]
-    if (quote === null) {
-      if (c === "'" || c === '"' || c === '`') {
-        quote = c
-        out += ' '
-      } else {
-        out += c
+
+    if (string) {
+      if (c === '\\') {
+        out += blank(c) + blank(code[i + 1] ?? ' ')
+        i += 2
+        continue
       }
+      if (c === string) {
+        string = null
+        out += ' '
+        i++
+        continue
+      }
+      out += blank(c)
       i++
       continue
     }
-    if (c === '\\') {
-      out += '  '
-      i += 2
+
+    if (top().type === 'template') {
+      if (c === '\\') {
+        out += '  '
+        i += 2
+        continue
+      }
+      if (c === '`') {
+        stack.pop()
+        out += ' '
+        i++
+        continue
+      }
+      if (c === '$' && code[i + 1] === '{') {
+        out += '${'
+        stack.push({ type: 'expr', depth: 0 })
+        i += 2
+        continue
+      }
+      out += blank(c)
+      i++
       continue
     }
-    if (c === quote) {
-      quote = null
+
+    if (c === "'" || c === '"') {
+      string = c
       out += ' '
-    } else {
-      out += c === '\n' ? '\n' : ' '
+      i++
+      continue
     }
+    if (c === '`') {
+      stack.push({ type: 'template' })
+      out += ' '
+      i++
+      continue
+    }
+    const current = top()
+    if (current.type === 'expr') {
+      if (c === '{') {
+        current.depth++
+        out += c
+        i++
+        continue
+      }
+      if (c === '}') {
+        if (current.depth === 0) {
+          stack.pop()
+          out += '}'
+          i++
+          continue
+        }
+        current.depth--
+      }
+    }
+    out += c
     i++
   }
   return out

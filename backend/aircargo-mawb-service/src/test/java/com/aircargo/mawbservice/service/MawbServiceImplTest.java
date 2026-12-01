@@ -70,7 +70,7 @@ class MawbServiceImplTest {
     void create_respectsDtoStatus_whenProvided() {
         MawbDTO dto = new MawbDTO();
         dto.setAwbNumber("406-00000002");
-        dto.setStatus(MawbStatus.MANIFESTED);
+        dto.setStatus(MawbStatus.LOADED);
 
         Mawb saved = sampleMawb();
         when(mawbRepository.save(any(Mawb.class))).thenReturn(saved);
@@ -79,7 +79,7 @@ class MawbServiceImplTest {
 
         ArgumentCaptor<Mawb> captor = ArgumentCaptor.forClass(Mawb.class);
         verify(mawbRepository).save(captor.capture());
-        assertEquals(MawbStatus.MANIFESTED, captor.getValue().getStatus());
+        assertEquals(MawbStatus.LOADED, captor.getValue().getStatus());
     }
 
     @Test
@@ -100,10 +100,10 @@ class MawbServiceImplTest {
         when(mawbRepository.findById(m.getId())).thenReturn(Optional.of(m));
         when(mawbRepository.save(any(Mawb.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        Optional<MawbDTO> result = service.updateStatus(m.getId(), MawbStatus.DEPARTED);
+        Optional<MawbDTO> result = service.updateStatus(m.getId(), MawbStatus.DISPATCHED);
 
         assertTrue(result.isPresent());
-        assertEquals(MawbStatus.DEPARTED, result.get().getStatus());
+        assertEquals(MawbStatus.DISPATCHED, result.get().getStatus());
     }
 
     @Test
@@ -151,5 +151,61 @@ class MawbServiceImplTest {
 
         assertEquals(1, result.size());
         verify(mawbRepository).findByAirlineId(airlineId);
+    }
+
+    @Test
+    void getAll_statusOnly_filtersByStatus_regressionC01() {
+        when(mawbRepository.findByStatus(MawbStatus.RECEIVED)).thenReturn(List.of(sampleMawb()));
+
+        List<MawbDTO> result = service.getAll(null, null, MawbStatus.RECEIVED);
+
+        assertEquals(1, result.size(), "un filtro de estado solo no puede devolver el universo entero");
+        verify(mawbRepository).findByStatus(MawbStatus.RECEIVED);
+        verify(mawbRepository, never()).findAll();
+    }
+
+    @Test
+    void getAll_flightAndStatus_appliesBothFilters_regressionC01() {
+        UUID flightId = UUID.randomUUID();
+        when(mawbRepository.findByFlightIdAndStatus(flightId, MawbStatus.LOADED)).thenReturn(List.of());
+
+        service.getAll(null, flightId, MawbStatus.LOADED);
+
+        verify(mawbRepository).findByFlightIdAndStatus(flightId, MawbStatus.LOADED);
+        verify(mawbRepository, never()).findByFlightId(flightId);
+    }
+
+    @Test
+    void updateSupportingDocs_acceptsJsonArrayPayload() throws Exception {
+        Mawb existing = sampleMawb();
+        when(mawbRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(mawbRepository.save(any(Mawb.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Object payload = objectMapper.readValue(
+                "[{\"name\":\"foto.jpg\",\"type\":\"image\"}]", Object.class);
+        service.updateSupportingDocs(existing.getId(), payload);
+
+        ArgumentCaptor<Mawb> saved = ArgumentCaptor.forClass(Mawb.class);
+        verify(mawbRepository).save(saved.capture());
+        // Persisted as an array (what the UI and the PDF renderer expect), not as {"0": {...}}.
+        assertEquals("[{\"name\":\"foto.jpg\",\"type\":\"image\"}]", saved.getValue().getSupportingDocs());
+    }
+
+    @Test
+    void updateSupportingDocs_wrapsSingleDocumentAndUnwrapsDocsObject() throws Exception {
+        Mawb existing = sampleMawb();
+        when(mawbRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+        when(mawbRepository.save(any(Mawb.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // Map.of no garantiza orden de iteración, así que la comparación es
+        // semántica (mismo JSON, cualquier orden de claves) y no por string.
+        service.updateSupportingDocs(existing.getId(), java.util.Map.of("name", "a.pdf", "type", "document"));
+        assertEquals(objectMapper.readTree("[{\"name\":\"a.pdf\",\"type\":\"document\"}]"),
+                objectMapper.readTree(existing.getSupportingDocs()));
+
+        service.updateSupportingDocs(existing.getId(),
+                java.util.Map.of("docs", List.of(java.util.Map.of("name", "b.pdf"))));
+        assertEquals(objectMapper.readTree("[{\"name\":\"b.pdf\"}]"),
+                objectMapper.readTree(existing.getSupportingDocs()));
     }
 }

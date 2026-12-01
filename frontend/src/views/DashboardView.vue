@@ -45,14 +45,14 @@
     </div>
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
       <div class="ds-card border-l-emerald-500 flex items-center gap-3">
-        <span class="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><component :is="icons.Scale" :size="16" :stroke-width="2.2" /></span>
+        <span class="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center"><component :is="icons.Scale" :size="16" :stroke-width="2.2" /></span>
         <div class="min-w-0">
           <div class="ds-card-label">{{ t('dashboard.totalNet') }}</div>
           <div class="ds-card-value text-emerald-700 truncate">{{ totalNetAll }} <span class="text-[12px] font-semibold text-tertiary">{{ t('common.lbs') }}</span></div>
         </div>
       </div>
       <div class="ds-card border-l-blue-500 flex items-center gap-3">
-        <span class="shrink-0 w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><component :is="icons.Package" :size="16" :stroke-width="2.2" /></span>
+        <span class="shrink-0 w-8 h-8 rounded-lg bg-blue-50 text-blue-800 flex items-center justify-center"><component :is="icons.Package" :size="16" :stroke-width="2.2" /></span>
         <div class="min-w-0">
           <div class="ds-card-label">{{ t('dashboard.totalUlds') }}</div>
           <div class="ds-card-value text-blue-700">{{ totalUldsCount }} <span class="text-[12px] font-semibold text-tertiary">{{ t('dashboard.uldShort') }}</span></div>
@@ -314,21 +314,21 @@
         </div>
       </div>
       <div class="ds-card border-l-blue-500 flex items-center gap-3">
-        <span class="shrink-0 w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><component :is="icons.Package" :size="16" :stroke-width="2.2" /></span>
+        <span class="shrink-0 w-8 h-8 rounded-lg bg-blue-50 text-blue-800 flex items-center justify-center"><component :is="icons.Package" :size="16" :stroke-width="2.2" /></span>
         <div class="min-w-0">
           <div class="ds-card-label">{{ t('dashboard.wr.summary.receivedPieces') }}</div>
           <div class="ds-card-value text-blue-700">{{ wrSummary.totalReceivedPieces }}</div>
         </div>
       </div>
       <div class="ds-card border-l-emerald-500 flex items-center gap-3">
-        <span class="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><component :is="icons.Scale" :size="16" :stroke-width="2.2" /></span>
+        <span class="shrink-0 w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center"><component :is="icons.Scale" :size="16" :stroke-width="2.2" /></span>
         <div class="min-w-0">
           <div class="ds-card-label">{{ t('dashboard.wr.summary.physicalWeightLbs') }}</div>
           <div class="ds-card-value text-emerald-700">{{ formatNum(wrSummary.totalPhysicalWeightLbs) }}</div>
         </div>
       </div>
       <div class="ds-card border-l-amber-500 flex items-center gap-3">
-        <span class="shrink-0 w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center"><component :is="icons.PlaneDeparture" :size="16" :stroke-width="2.2" /></span>
+        <span class="shrink-0 w-8 h-8 rounded-lg bg-amber-50 text-amber-900 flex items-center justify-center"><component :is="icons.PlaneDeparture" :size="16" :stroke-width="2.2" /></span>
         <div class="min-w-0">
           <div class="ds-card-label">{{ t('dashboard.wr.summary.dispatchedWeightLbs') }}</div>
           <div class="ds-card-value text-amber-700">{{ formatNum(wrSummary.totalDispatchedWeightLbs) }}</div>
@@ -361,7 +361,7 @@
     <section class="ds-table-section">
       <EmptyState v-if="wrLoading && !wrRows.length" :title="t('common.loading')" loading />
       <EmptyState v-else-if="!wrRows.length" :title="t('dashboard.wr.noData')" :icon="icons.Gauge" />
-      <div v-else class="overflow-auto flex-1 min-h-0 scrollbar-none">
+      <div v-else class="table-scroll-wrapper flex-1 min-h-0">
         <table class="data-table data-table--light w-full border-collapse text-[12px] font-mono" style="min-width: 1100px">
           <thead class="bg-surface-hover text-primary sticky top-0 z-10">
             <tr>

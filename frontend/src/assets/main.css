@@ -3,13 +3,17 @@
 @tailwind utilities;
 
 :root {
-  --bg: #eef2fb;
+  /* Fallback estático del tema por defecto (azul). Ya no son los colores
+   * crudos de la paleta: `utils/theme.js` deriva fondo, escala de superficies y
+   * bordes para que las tarjetas blancas se despeguen del fondo (ver
+   * applyTheme). Si se cambian aquí hay que cambiar la misma regla allá. */
+  --bg: #dce0ea;
   --surface: #ffffff;
-  --surface-2: #f6f8fd;
+  --surface-2: #f7f7f8;
   --text: #0f172a;
   --text-2: #475569;
   --text-3: #94a3b8;
-  --muted: #5b6b85;
+  --muted: #52617a;
   --accent: #3e7bfa;
   --accent-strong: #2b5fd9;
   --accent-soft: rgba(62, 123, 250, 0.1);
@@ -17,13 +21,46 @@
   --accent-soft-strong: rgba(62, 123, 250, 0.18);
   --accent-violet: #8b5cf6;
   --accent-cyan: #06b6d4;
-  --border: #dbe4f2;
-  --border-strong: #9fb0cd;
+  --border: #c7d0de;
+  --border-strong: #8e9eb9;
   --border-2: #e2e8f0;
-  --surface-3: #f1f5f9;
+  --surface-3: #eeeff0;
   --text-4: #cbd5e1;
-  --surface-hover: #f1f5f9;
-  --surface-hover-strong: #e2e8f0;
+  --surface-hover: #f1f1f2;
+  --surface-hover-strong: #e7e8ea;
+  /* Filo superior de las tarjetas: en claro no se pinta (la sombra basta) y en
+   * oscuro es lo único que sugiere elevación, porque un shadow negro sobre
+   * fondo casi negro no se ve. */
+  --edge-hi: transparent;
+  /* ── Papel cálido de formularios ───────────────────────────────────────
+   * Lenguaje de las hojas de captura (inspirado en Rare UI, que es React:
+   * aquí se traduce a tokens). No son colores nuevos "de tema": cada valor
+   * mezcla una arena cálida con la superficie del tema activo, así que la
+   * hoja se lee como papel en claro y el tema oscuro solo se templa, nunca
+   * se convierte en un tema distinto. */
+  --paper: color-mix(in srgb, #f4e8d8 22%, var(--surface));
+  --paper-2: color-mix(in srgb, #efe0cd 26%, var(--surface-2));
+  --paper-3: color-mix(in srgb, #e9d6bd 32%, var(--surface-3));
+  --paper-field: color-mix(in srgb, #fffdf9 62%, var(--paper));
+  --paper-line: color-mix(in srgb, #c2a183 42%, var(--border));
+  --paper-line-2: color-mix(in srgb, #b08a63 55%, var(--border-strong));
+  --paper-ink: color-mix(in srgb, #4a3423 18%, var(--text));
+  --paper-muted: color-mix(in srgb, #7d5c40 30%, var(--muted));
+  --paper-focus: color-mix(in srgb, var(--accent) 70%, #b8895f);
+  --paper-halo: color-mix(in srgb, #d8a878 28%, transparent);
+  --paper-glow: color-mix(in srgb, #d8a878 12%, transparent);
+  /* Chips y píldoras: salvia y ámbar apagados en vez del verde/ámbar puros.
+   * Son tokens (no literales) porque en oscuro la tinta tiene que invertirse;
+   * con el hex fijo la píldora quedaba ilegible (2.04:1). */
+  --paper-chip-bg: color-mix(in srgb, #8a6a52 10%, var(--paper));
+  --paper-chip-ink: var(--paper-muted);
+  --paper-chip-line: var(--paper-line);
+  --paper-ok-bg: color-mix(in srgb, #8fa173 14%, var(--paper));
+  --paper-ok-ink: color-mix(in srgb, #46543a 78%, var(--text));
+  --paper-ok-line: color-mix(in srgb, #7d8f63 40%, transparent);
+  --paper-warn-bg: color-mix(in srgb, #b98a2f 16%, var(--paper));
+  --paper-warn-ink: color-mix(in srgb, #7a5b1c 82%, var(--text));
+  --paper-warn-line: color-mix(in srgb, #b98a2f 45%, transparent);
   /* Marca: el morado institucional de la barra lateral y del logo. Vive como
    * token para que el Sidebar deje de llevar el hex hardcodeado y pueda
    * aclararse en dark: el morado profundo sobre fondo casi negro no alcanza
@@ -41,7 +78,7 @@
   --ok-soft: #ecfdf5;
   --info: #2563eb;
   --info-soft: #dbeafe;
-  --bg-grad: linear-gradient(160deg, #f6f8fd, #eef2fb);
+  --bg-grad: linear-gradient(160deg, #f7f7f8, #dce0ea);
   --sidebar-width: 210px;
   --sidebar-width-collapsed: 60px;
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
@@ -299,7 +336,9 @@ input:focus, select:focus, textarea:focus {
     @apply border px-3 py-2 rounded-xl transition-colors duration-150;
     background: var(--surface);
     border-color: var(--border);
-    box-shadow: var(--shadow-xs);
+    /* --edge-hi es el filo superior: en claro es transparente y en oscuro es
+     * lo único que insinúa elevación (un shadow negro sobre negro no existe). */
+    box-shadow: var(--shadow-xs), inset 0 1px 0 var(--edge-hi);
   }
   /* El hover solo afina el borde y la sombra: el translateY(-1px) hacia que
    * toda la retícula "respirara" al mover el raton, que es justo el efecto
@@ -307,7 +346,7 @@ input:focus, select:focus, textarea:focus {
    * --border-strong (--border-str no existe y caia a invalid). */
   .ds-card:hover {
     border-color: var(--border-strong);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--edge-hi);
   }
 
   .ds-card-label {
@@ -334,7 +373,7 @@ input:focus, select:focus, textarea:focus {
     @apply flex-1 min-h-0 border rounded-xl overflow-hidden flex flex-col;
     background: var(--surface);
     border-color: var(--border);
-    box-shadow: var(--shadow-xs), 0 12px 32px -20px color-mix(in srgb, var(--shadow-tint) 18%, transparent);
+    box-shadow: var(--shadow-xs), 0 12px 32px -20px color-mix(in srgb, var(--shadow-tint) 18%, transparent), inset 0 1px 0 var(--edge-hi);
   }
 
   /* ── Table header row (barra oscura sobria + hairline) ── */
@@ -390,18 +429,22 @@ input:focus, select:focus, textarea:focus {
     position: sticky;
     top: 0;
     z-index: 3;
-    background: var(--surface-2);
-    background-image: linear-gradient(140deg,
-      color-mix(in srgb, var(--brand) 88%, #05070f) 0%,
-      color-mix(in srgb, var(--brand) 62%, #05070f) 130%);
-    color: #ffffff;
+    /* Banda de PAPEL, no la barra oscura de marca. Era el elemento más frío de
+     * la app (un degradado casi negro en los 26 temas) y estaba justo encima de
+     * las cifras, así que competía con ellas: la jerarquía la dan la tinta y el
+     * filete inferior, no el contraste de una banda. Al salir de `--brand`, la
+     * cabecera sigue al tema igual que el resto de las superficies (en Papel es
+     * crema; en Tinta, papel oscuro) sin una regla por tema. */
+    background: var(--paper-2);
+    background-image: none;
+    color: var(--paper-ink);
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     padding: 8px 12px;
     text-align: left;
-    border-bottom: 2px solid var(--border);
+    border-bottom: 2px solid var(--paper-line-2);
     white-space: nowrap;
     font-family: var(--font-family-mono);
   }
@@ -534,9 +577,14 @@ input:focus, select:focus, textarea:focus {
     @apply rounded-2xl border w-full p-5 overflow-y-auto;
     max-width: min(560px, 92vw);
     max-height: min(92vh, 92dvh);
-    background: var(--surface);
-    border-color: var(--border);
-    box-shadow: 0 24px 80px -24px color-mix(in srgb, var(--shadow-tint) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+    background:
+      radial-gradient(560px 160px at 10% -100px, var(--paper-glow), transparent 72%),
+      var(--paper);
+    border-color: var(--paper-line);
+    border-radius: 18px;
+    box-shadow: 0 2px 4px color-mix(in srgb, var(--paper-line-2) 18%, transparent),
+      0 28px 64px -28px color-mix(in srgb, #6b4f3a 48%, transparent),
+      inset 0 1px 0 color-mix(in srgb, #ffffff 50%, transparent);
     animation: ds-pop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -586,8 +634,8 @@ input:focus, select:focus, textarea:focus {
   /* ── Form label ───────────────────────────── */
   .ds-label {
     @apply text-[11.5px] font-semibold block mb-1.5;
-    color: var(--text-2);
-    letter-spacing: 0.01em;
+    color: var(--paper-muted);
+    letter-spacing: 0.02em;
   }
 
   /* ── View title (tinta solida) ────────────── */
@@ -726,6 +774,133 @@ input:focus, select:focus, textarea:focus {
     border-color: var(--border);
     box-shadow: var(--shadow-xs);
   }
+
+  /* ── Hoja de captura (patrón compartido de formularios) ───────────────
+   * Gramática de los formularios de captura: la tarjeta-hoja, su cabecera
+   * con rótulo, la píldora de estado, los títulos de bloque, la tarjeta de
+   * métrica y la barra de acciones. Nació en UldsView y se comparte aquí
+   * para que recibo / booking / etiquetas usen el mismo lenguaje.
+   * OJO: `.ds-block-title` NO fija `display`; lo aportan las utilidades
+   * (`hidden md:flex`) para que sigan venciendo en móvil. */
+  .ds-form-sheet {
+    /* El halo sale de la esquina superior izquierda (donde arranca la lectura)
+     * y no de un degradado a todo lo ancho: así la hoja parece iluminada por
+     * un lado y el resto queda plano, que es lo que la hace descansada. */
+    background:
+      radial-gradient(720px 190px at 8% -110px, var(--paper-glow), transparent 70%),
+      var(--paper);
+    border: 1px solid var(--paper-line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--paper-line-2) 22%, transparent),
+      var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent);
+  }
+  .ds-form-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin: -2px -2px 20px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--paper-line);
+    border-radius: 15px 15px 0 0;
+    background: linear-gradient(180deg, var(--paper-2), transparent);
+  }
+  .ds-form-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--paper-ink);
+  }
+  .ds-form-eyebrow::before {
+    content: '';
+    width: 3px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--paper-line-2);
+  }
+  /* Verde salvia en vez de esmeralda: el "ok" puro es el color más saturado
+   * de la hoja y competía con la lectura de los campos. */
+  .ds-form-pill {
+    background: var(--paper-ok-bg);
+    border: 1px solid var(--paper-ok-line);
+    color: var(--paper-ok-ink);
+  }
+  .ds-block-title {
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--paper-muted);
+  }
+  .ds-block-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--paper-line), transparent);
+  }
+  .ds-block-title--rule {
+    border-top: 1px solid var(--paper-line);
+    padding-top: 16px;
+  }
+  .ds-metric {
+    background: var(--paper-2);
+    border: 1px solid var(--paper-line);
+    border-left: 3px solid var(--paper-line-2);
+    box-shadow: var(--shadow-xs);
+  }
+  .ds-metric > span:first-child { color: var(--paper-muted); }
+  .ds-track { background: var(--paper-3); }
+  .ds-form-actions {
+    background: var(--paper-2);
+    border-top: 1px solid var(--paper-line);
+  }
+  .ds-form-sheet .ds-label { margin-bottom: 6px; }
+
+  /* ── Campos dentro de un formulario ────────────────────────────────────
+   * Solo se tocan los campos que viven en una hoja/modal/tarjeta de acceso:
+   * los buscadores y filtros de las barras de herramientas conservan su
+   * estilo. El foco es cálido y sin halo grande, para que al tabular por el
+   * formulario la vista no parpadee en cada campo. */
+  .ds-form-sheet .ds-input,
+  .ds-form-sheet select.ds-input,
+  .ds-modal-panel .ds-input,
+  .ds-modal-panel select,
+  .ds-modal-panel textarea,
+  .auth-card .ds-input,
+  .auth-card select,
+  .auth-card textarea {
+    background: var(--paper-field);
+    border-color: var(--paper-line);
+    border-radius: 10px;
+    box-shadow: inset 0 1px 1px color-mix(in srgb, var(--paper-line-2) 12%, transparent);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .ds-form-sheet .ds-input:hover,
+  .ds-modal-panel .ds-input:hover,
+  .ds-modal-panel select:hover,
+  .auth-card .ds-input:hover {
+    border-color: var(--paper-line-2);
+  }
+  .ds-form-sheet .ds-input:focus,
+  .ds-form-sheet select.ds-input:focus,
+  .ds-modal-panel .ds-input:focus,
+  .ds-modal-panel select:focus,
+  .ds-modal-panel textarea:focus,
+  .auth-card .ds-input:focus,
+  .auth-card select:focus,
+  .auth-card textarea:focus {
+    border-color: var(--paper-focus);
+    box-shadow: 0 0 0 3px var(--paper-halo);
+    outline: none;
+  }
 }
 
 /* ── Utility clases nuevas (glass, glow, motion) ── */
@@ -803,10 +978,12 @@ input:focus, select:focus, textarea:focus {
   .auth-card {
     width: min(100%, 402px);
     padding: clamp(20px, 4vw, 34px);
-    border-radius: 18px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--accent) 7%, transparent),
+    border-radius: 20px;
+    background:
+      radial-gradient(520px 200px at 50% -120px, var(--paper-glow), transparent 70%),
+      var(--paper);
+    border: 1px solid var(--paper-line);
+    box-shadow: var(--shadow-lg), 0 0 0 1px var(--paper-line),
       inset 0 1px 0 rgba(255, 255, 255, 0.6);
     animation: ds-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -1060,9 +1237,12 @@ input:focus, select:focus, textarea:focus {
    ══════════════════════════════════════════════════════════════════ */
 
 :root[data-theme='dark'] {
-  --bg: #0b1220;
-  --surface: #111827;
-  --surface-2: #0f1626;
+  /* Mismos criterios que applyTheme: fondo -45% hacia negro, superficie +7%
+   * hacia la tinta, escala de superficies derivada y bordes visibles, para que
+   * en oscuro se vea dónde empieza cada panel. */
+  --bg: #060a12;
+  --surface: #202735;
+  --surface-2: #121722;
   --text: #e2e8f0;
   --text-2: #cbd5e1;
   --text-3: #64748b;
@@ -1072,12 +1252,38 @@ input:focus, select:focus, textarea:focus {
   --accent-soft: rgba(122, 162, 247, 0.14);
   --accent-violet: #a78bfa;
   --accent-cyan: #2cc5e0;
-  --border: #334155;
-  --border-strong: #64748b;
+  --border: #4f5c6e;
+  --border-strong: #8f9bad;
   --border-2: #29324a;
-  --surface-3: #212b45;
-  --surface-hover: #1e293b;
-  --surface-hover-strong: #334155;
+  --surface-3: #313846;
+  --surface-hover: #2e3542;
+  --surface-hover-strong: #39404d;
+  --edge-hi: rgba(255, 255, 255, 0.06);
+  /* Papel cálido en oscuro: el mismo matiz, una fracción de la dosis. Un
+   * 22 % de arena sobre gris azulado daría una superficie lechosa; 7 % solo
+   * le quita el frío al panel. */
+  --paper: color-mix(in srgb, #f4e8d8 7%, var(--surface));
+  --paper-2: color-mix(in srgb, #efe0cd 6%, var(--surface-2));
+  --paper-3: color-mix(in srgb, #e9d6bd 6%, var(--surface-3));
+  /* El campo se aclara solo un 4 %: con más arena el fondo se acercaba al
+   * gris del texto secundario y el label caía a 3.19:1. */
+  --paper-field: color-mix(in srgb, #f4e8d8 4%, var(--surface));
+  --paper-line: color-mix(in srgb, #c2a183 10%, var(--border));
+  --paper-line-2: color-mix(in srgb, #c2a183 18%, var(--border-strong));
+  --paper-ink: var(--text);
+  --paper-muted: color-mix(in srgb, #c2a183 8%, var(--muted));
+  --paper-focus: color-mix(in srgb, var(--accent) 78%, #d8a878);
+  --paper-halo: color-mix(in srgb, #d8a878 18%, transparent);
+  --paper-glow: color-mix(in srgb, #d8a878 5%, transparent);
+  --paper-chip-bg: color-mix(in srgb, #8a6a52 8%, var(--surface));
+  --paper-chip-ink: var(--paper-muted);
+  --paper-chip-line: var(--paper-line);
+  --paper-ok-bg: color-mix(in srgb, #7d8f63 24%, var(--surface));
+  --paper-ok-ink: color-mix(in srgb, #d9e8c9 90%, var(--text));
+  --paper-ok-line: color-mix(in srgb, #8fa173 42%, transparent);
+  --paper-warn-bg: color-mix(in srgb, #b98a2f 22%, var(--surface));
+  --paper-warn-ink: color-mix(in srgb, #f0cd93 90%, var(--text));
+  --paper-warn-line: color-mix(in srgb, #b98a2f 45%, transparent);
   /* En dark el brand se aclara: #5b46c4 sobre las superficies oscuras
    * (#0f1626 tokyo … #1d0c10 lava) daba ~2.8:1 y fallaba AA para el
    * texto de 13px de .nav-item. #a78bfa alcanza ~6.5:1 en los 6 temas
@@ -1123,18 +1329,21 @@ input:focus, select:focus, textarea:focus {
 :root[data-theme='dark'] .shadow-lift:hover { box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.6); }
 
 /* ── Backgrounds (light surfaces → dark) ──────────────── */
-:root[data-theme='dark'] .bg-white { background-color: #1e293b; }
-:root[data-theme='dark'] .bg-slate-50 { background-color: #1e293b; }
-:root[data-theme='dark'] .bg-slate-100 { background-color: #1e293b; }
-:root[data-theme='dark'] .bg-slate-200 { background-color: #334155; }
+/* Estas tres clases pintan la mayoría de paneles, tablas y tarjetas de las
+ * vistas, así que NO pueden ser hex fijos: con #1e293b a mano el tema elegido
+ * solo se veía en el fondo de página y todos los paneles quedaban iguales. */
+:root[data-theme='dark'] .bg-white { background-color: var(--surface); }
+:root[data-theme='dark'] .bg-slate-50 { background-color: var(--surface-2); }
+:root[data-theme='dark'] .bg-slate-100 { background-color: var(--surface-2); }
+:root[data-theme='dark'] .bg-slate-200 { background-color: var(--surface-3); }
 :root[data-theme='dark'] .bg-slate-300 { background-color: #475569; }
 :root[data-theme='dark'] .bg-slate-400 { background-color: #64748b; }
 :root[data-theme='dark'] .bg-slate-500 { background-color: #64748b; }
 :root[data-theme='dark'] .bg-slate-600 { background-color: #475569; }
 :root[data-theme='dark'] .bg-slate-700 { background-color: #334155; }
-:root[data-theme='dark'] .bg-slate-800 { background-color: #1e293b; }
-:root[data-theme='dark'] .bg-slate-900 { background-color: #0f172a; }
-:root[data-theme='dark'] .bg-slate-950 { background-color: #0f172a; }
+:root[data-theme='dark'] .bg-slate-800 { background-color: var(--surface-3); }
+:root[data-theme='dark'] .bg-slate-900 { background-color: var(--bg); }
+:root[data-theme='dark'] .bg-slate-950 { background-color: var(--bg); }
 :root[data-theme='dark'] .bg-black\/50 { background-color: rgba(0, 0, 0, 0.7); }
 :root[data-theme='dark'] .bg-black\/40 { background-color: rgba(0, 0, 0, 0.6); }
 :root[data-theme='dark'] .bg-green-50 { background-color: rgb(20 83 45 / 0.2); }
@@ -1277,6 +1486,42 @@ input:focus, select:focus, textarea:focus {
   outline-offset: 2px;
 }
 
+/* Anillo de foco sobre las superficies deliberadamente oscuras. El anillo
+ * global usa --accent, y sobre la banda del header y la pizarra de la matriz
+ * (que son oscuras en TODOS los temas, por diseño) un acento arcilla o azul se
+ * pierde: ahí el anillo va en la tinta del propio material, que es la que el
+ * motor garantiza >= 4.5:1 contra ese fondo. */
+.ds-table-header :focus-visible { outline-color: var(--accent-ink); }
+.chalk :focus-visible { outline-color: var(--chalk-ink); }
+
+/* Un control deshabilitado tiene que decirlo también con el cursor: antes solo
+ * se atenuaba y el puntero seguía invitando a pulsarlo. */
+button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+
+/* ── Hover "pegajoso" en táctil ─────────────────────────
+ * En tablet y móvil el navegador fija :hover tras el tap y no lo suelta hasta
+ * el siguiente toque: la tarjeta tocada quedaba con el borde fuerte, la fila
+ * con la barra de acento del hover y los botones con su realce, todo como si
+ * siguiera seleccionado. Aquí se anulan SOLO en dispositivos sin hover (sin
+ * quitarle nada al ratón) y el feedback pasa a :active, que es el gesto real.
+ * Este bloque va sin @layer a propósito: las reglas originales viven en la capa
+ * de componentes, y lo no-capado gana a lo capado sin depender del orden. */
+@media (hover: none) {
+  .ds-card:hover { border-color: var(--border); box-shadow: var(--shadow-xs), inset 0 1px 0 var(--edge-hi); }
+  .ds-list-card:hover { border-color: var(--border); background: var(--surface); }
+  .ds-table-row:hover { background: var(--surface); box-shadow: none; }
+  .ds-btn-primary:hover { box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+  .ds-btn-secondary:hover { border-color: var(--border); background: var(--surface); }
+  .ds-btn-danger:hover { border-color: #fecdd3; background: #fff1f2; }
+}
+
+/* Feedback táctil: donde no hay hover, el estado tiene que existir al pulsar. */
+@media (pointer: coarse) {
+  .ds-card:active, .ds-list-card:active, .ds-table-row:active { background: var(--surface-3); }
+  .ds-card, .ds-list-card, .ds-table-row, .ds-btn-primary, .ds-btn-secondary,
+  .ds-btn-danger, .ds-icon-btn, .ds-tab { -webkit-tap-highlight-color: transparent; }
+}
+
 /* ── Reduced motion: disable decorative animation ─────── */
 @media (prefers-reduced-motion: reduce) {
   .page-enter-active, .page-leave-active { transition: none; }
@@ -1340,34 +1585,45 @@ input:focus, select:focus, textarea:focus {
   background: linear-gradient(180deg, color-mix(in srgb, #2a3a52 22%, var(--chalk-bg)) 0%, var(--chalk-bg) 260px);
 }
 
-/* Variante clara de la pizarra para la matriz MAWB */
+/* Variante de la pizarra que usa la matriz MAWB. Toma sus materiales del TEMA
+ * en vez de un azul fijo: antes era #eef2fb / #dbe4f2 con tinta #0f172a, así que
+ * el tema elegido no llegaba a la superficie más densa de la app y en Papel o
+ * Tinta se veía como un injerto azul. Se conservan las 20 variables (las
+ * consume todo `.chalk`), solo cambia de dónde salen: papel para las bandas y
+ * las columnas congeladas, superficie para las celdas, tinta y filetes del
+ * tema, y los semánticos (ámbar = desvío de piezas, verde = total, vacío) de la
+ * capa de papel, que ya está medida a >= 4.5:1 en claro y en oscuro. */
 .chalk-light {
-  --chalk-bg: #eef2fb;
-  --chalk-cell: #f5f7fb;
-  --chalk-cell-alt: #eef3fa;
-  --chalk-hover: #e0e7f1;
-  --chalk-head: #dbe4f2;
-  --chalk-head-ink: #0f172a;
-  --chalk-frozen: #d0dbf7;
-  --chalk-frozen-alt: #c5d1f0;
-  --chalk-line: #c4cfe8;
-  --chalk-rule: #c4cfe8;
-  --chalk-ink: #0f172a;
-  --chalk-ink-dim: #4a5568;
-  --chalk-amber-bg: #fff3cd;
-  --chalk-amber-ink: #856404;
-  --chalk-green-ink: #1e7d32;
-  --chalk-fly: #dbe4f2;
-  --chalk-fly-on: #c5d1f0;
-  --chalk-fly-hover: #b8c9e8;
-  --chalk-void-bg: #f8fafc;
-  --chalk-void-ink: #94a3b8;
+  --chalk-bg: var(--surface-2);
+  --chalk-cell: var(--surface);
+  --chalk-cell-alt: var(--surface-2);
+  --chalk-hover: var(--surface-3);
+  --chalk-head: var(--paper-2);
+  --chalk-head-ink: var(--paper-ink);
+  --chalk-frozen: var(--surface-3);
+  --chalk-frozen-alt: var(--paper-3);
+  /* El separador de columna es una frontera CON significado (dónde acaba el
+   * bloque congelado), así que va por encima de 3:1 y no en `--border`, que
+   * desaparece sobre papel; `--border-strong` se quedaba en 2.9:1. */
+  --chalk-line: color-mix(in srgb, var(--muted) 72%, var(--surface));
+  --chalk-rule: var(--border);
+  --chalk-ink: var(--text);
+  --chalk-ink-dim: var(--muted);
+  --chalk-amber-bg: var(--paper-warn-bg);
+  --chalk-amber-ink: var(--paper-warn-ink);
+  --chalk-green-ink: var(--paper-ok-ink);
+  --chalk-fly: var(--paper-3);
+  --chalk-fly-on: var(--surface-3);
+  --chalk-fly-hover: var(--surface-hover-strong);
+  --chalk-void-bg: var(--surface-2);
+  --chalk-void-ink: var(--muted);
 
-  background: linear-gradient(180deg, color-mix(in srgb, #ffffff 55%, var(--chalk-bg)) 0%, var(--chalk-bg) 260px);
+  background: var(--surface-2);
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid var(--chalk-frozen);
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border);
+  /* Sin viñeta interior: sobre papel se leía como suciedad en los bordes. */
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
 }
@@ -1380,9 +1636,13 @@ input:focus, select:focus, textarea:focus {
 .chalk-light thead tr {
   color: var(--chalk-head-ink) !important;
 }
+/* El template pinta `bg-slate-800` + `border-slate-500` en los `th`; el
+ * `background`/`color` se ganan con !important, pero el filete quedaba azul
+ * (slate) bajo una banda de papel. Se fijan las CUATRO caras, no solo la
+ * derecha, para que la cabecera no tenga un borde de otro material. */
 .chalk-light thead th {
   background: var(--chalk-head) !important;
-  border-right-color: var(--chalk-line) !important;
+  border-color: var(--chalk-line) !important;
   color: var(--chalk-head-ink) !important;
 }
 .chalk-light .chalk-foot {
@@ -1538,6 +1798,48 @@ input:focus, select:focus, textarea:focus {
   font-weight: 700;
   cursor: pointer;
 }
+/* ── Variante clara (.chalk-light) ─────────────────────
+ * La vista de la matriz usa SOLO `.chalk-light`, así que las reglas de cuerpo
+ * de `.chalk` (zebra, hover, columnas congeladas, tintas semánticas) nunca se
+ * aplicaban y el cuerpo quedaba plano sobre el fondo de la sección. Se replican
+ * sobre los mismos tokens: la zebra es lo que permite seguir una fila de 12+
+ * columnas, y el separador de las congeladas es lo que dice dónde empieza el
+ * scroll. Los `:not()` excluyen las celdas con significado propio para que el
+ * bandeado no pise el resalte de vuelo ni la desviación de piezas. */
+/* El `:not(.fz)` de la base no es cosmético: la base tiene más :not() que la
+ * regla de la columna congelada y, sin excluirlas, ganaría por especificidad y
+ * las congeladas perderían su tinte. */
+.chalk-light tbody td:not(.fly):not(.fly-on):not(.amber):not(.empty):not(.fz):not(.fz2) {
+  background: var(--chalk-cell);
+}
+.chalk-light tbody tr:nth-child(even) td:not(.fly):not(.fly-on):not(.amber):not(.empty):not(.fz):not(.fz2) {
+  background: var(--chalk-cell-alt);
+}
+.chalk-light tbody tr:hover td:not(.fly):not(.fly-on):not(.amber):not(.empty):not(.fz):not(.fz2) {
+  background: var(--chalk-hover);
+}
+.chalk-light tbody td.fz,
+.chalk-light tbody td.fz2 {
+  background: var(--chalk-frozen);
+}
+/* La sombra de scroll es SOLO de `.fz-end`; por eso el separador de 1px se
+ * aplica a las congeladas que no lo son (si no, por especificidad, taparía la
+ * sombra que marca dónde empieza el scroll). */
+.chalk-light tbody td.fz:not(.fz-end),
+.chalk-light tbody td.fz2:not(.fz-end) {
+  box-shadow: 1px 0 0 var(--chalk-line);
+}
+.chalk-light .fz-end {
+  box-shadow: 1px 0 0 var(--chalk-line), 7px 0 11px -6px color-mix(in srgb, var(--paper-ink) 18%, transparent);
+}
+.chalk-light td.ink-warn { color: var(--chalk-amber-ink); }
+.chalk-light .grn { color: var(--chalk-green-ink); }
+/* La columna de vuelo sí tiene color propio (y su versión resaltada): es el eje
+ * que el operador sigue al leer la matriz. Necesita `!important` porque la
+ * banda de papel de la cabecera pisa el fondo de TODOS los `th`. */
+.chalk-light thead th.fly { background: var(--chalk-fly) !important; }
+.chalk-light thead th.fly-on { background: var(--chalk-fly-on) !important; }
+
 .chalk-foot {
   display: flex;
   align-items: center;
@@ -1752,41 +2054,172 @@ input:focus, select:focus, textarea:focus {
   align-items: center;
 }
 
-/* ---------------------------------------------------------------------------
-   ULD pallet-label printing (UldLabelGeneratorModal)
-   The modal is teleported to <body>, so the print rules must be global.
-   Only the label subtree stays visible; everything else is hidden.
---------------------------------------------------------------------------- */
-@media print {
-  @page {
-    margin: 8mm;
-    size: auto;
-  }
 
-  body * {
-    visibility: hidden;
-  }
+/* ══════════════════════════════════════════════════════════════════
+   UI MODE: NEW — scoped visual baseline
+   Activado por html[data-ui-mode="new"] / .ui-new (utils/uiMode.js).
+   No modifica ui-current. Usa tokens existentes para conservar temas,
+   dark mode, densidad y preferencias de apariencia.
+   ══════════════════════════════════════════════════════════════════ */
 
-  .printable-pallet-label,
-  .printable-pallet-label * {
-    visibility: visible;
-  }
+[data-ui-mode="new"] .ds-page,
+[data-ui-mode="new"] .ds-page-flow,
+.ui-new .ds-page,
+.ui-new .ds-page-flow {
+  background-image:
+    radial-gradient(1100px 420px at 18% -10%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 62%),
+    radial-gradient(900px 360px at 92% -18%, color-mix(in srgb, var(--accent-violet, var(--accent)) 4%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 35%, var(--bg)) 0%, var(--bg) 100%);
+  background-size: auto, auto, auto;
+}
 
-  .printable-pallet-label {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100% !important;
-    max-width: 100% !important;
-    box-shadow: none !important;
-    border: 3px solid #000 !important;
-    color: #000 !important;
-    background: #fff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-    page-break-inside: avoid;
-    zoom: 1 !important;
-    transform: none !important;
-    min-height: 0 !important;
-  }
+[data-ui-mode="new"] .ds-card,
+.ui-new .ds-card {
+  border-color: color-mix(in srgb, var(--border) 88%, transparent);
+  border-radius: 14px;
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--edge-hi);
+}
+[data-ui-mode="new"] .ds-card:hover,
+.ui-new .ds-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border-strong));
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--edge-hi);
+}
+
+[data-ui-mode="new"] .ds-table-section,
+.ui-new .ds-table-section {
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--border) 90%, transparent);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--edge-hi);
+}
+
+[data-ui-mode="new"] .ds-table-header,
+.ui-new .ds-table-header {
+  background-image: linear-gradient(135deg,
+    color-mix(in srgb, var(--brand, #0f172a) 92%, #020617) 0%,
+    color-mix(in srgb, var(--brand, #0f172a) 72%, var(--accent) 28%) 100%);
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 color-mix(in srgb, var(--shadow-tint, #0f172a) 20%, transparent);
+}
+
+[data-ui-mode="new"] .ds-table-row,
+.ui-new .ds-table-row {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+[data-ui-mode="new"] .ds-table-row:hover,
+.ui-new .ds-table-row:hover {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  box-shadow: inset 3px 0 0 0 var(--accent);
+}
+
+[data-ui-mode="new"] .table-scroll-wrapper,
+.ui-new .table-scroll-wrapper {
+  border-radius: 0 0 14px 14px;
+  background: var(--surface);
+}
+[data-ui-mode="new"] .data-table thead th,
+.ui-new .data-table thead th {
+  background: color-mix(in srgb, var(--surface-2) 92%, var(--surface));
+  color: var(--text-2);
+  border-bottom-color: color-mix(in srgb, var(--border) 85%, transparent);
+}
+[data-ui-mode="new"] .data-table tbody td,
+.ui-new .data-table tbody td {
+  border-bottom-color: color-mix(in srgb, var(--border) 72%, transparent);
+}
+[data-ui-mode="new"] .data-table tbody tr:hover td,
+.ui-new .data-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+}
+
+[data-ui-mode="new"] .ds-btn-primary,
+.ui-new .ds-btn-primary {
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22), 0 8px 20px -14px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+[data-ui-mode="new"] .ds-btn-primary:hover,
+.ui-new .ds-btn-primary:hover {
+  filter: saturate(1.03) brightness(1.01);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.24), 0 10px 24px -14px color-mix(in srgb, var(--accent) 65%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+[data-ui-mode="new"] .ds-btn-secondary,
+.ui-new .ds-btn-secondary {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 92%, var(--surface-2));
+}
+[data-ui-mode="new"] .ds-btn-secondary:hover,
+.ui-new .ds-btn-secondary:hover {
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border-strong));
+}
+
+[data-ui-mode="new"] .ds-btn-danger,
+.ui-new .ds-btn-danger {
+  border-radius: 10px;
+}
+
+[data-ui-mode="new"] .ds-input,
+[data-ui-mode="new"] .sel,
+.ui-new .ds-input,
+.ui-new .sel {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 96%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--border) 90%, transparent);
+}
+[data-ui-mode="new"] .ds-input:focus,
+[data-ui-mode="new"] .sel:focus,
+.ui-new .ds-input:focus,
+.ui-new .sel:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 1px 2px color-mix(in srgb, var(--shadow-tint, #0f172a) 3%, transparent);
+}
+
+[data-ui-mode="new"] .ds-form-sheet,
+.ui-new .ds-form-sheet {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--paper-line) 85%, var(--border));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--paper-line-2, var(--border)) 18%, transparent), var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent);
+}
+[data-ui-mode="new"] .ds-form-head,
+.ui-new .ds-form-head {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--paper-2) 85%, var(--surface)) 0%, transparent 100%);
+}
+
+[data-ui-mode="new"] .ds-tabs,
+.ui-new .ds-tabs {
+  gap: 2px;
+  padding-bottom: 0;
+}
+[data-ui-mode="new"] .ds-tab,
+.ui-new .ds-tab {
+  border-radius: 10px 10px 0 0;
+  padding-inline: 12px;
+}
+[data-ui-mode="new"] .ds-tab-active,
+.ui-new .ds-tab-active {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+[data-ui-mode="new"] .view-head h2,
+.ui-new .view-head h2 {
+  letter-spacing: -0.02em;
+}
+[data-ui-mode="new"] .card.toolbar.hdr,
+.ui-new .card.toolbar.hdr {
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  background: color-mix(in srgb, var(--surface) 96%, var(--surface-2));
+  box-shadow: var(--shadow-xs);
+}
+
+[data-ui-mode="new"] .ds-modal-panel,
+.ui-new .ds-modal-panel {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: var(--shadow-lg), 0 24px 60px -24px color-mix(in srgb, var(--shadow-tint, #0f172a) 35%, transparent);
+}
+
+[data-ui-mode="new"] .filter-bar .ds-input,
+.ui-new .filter-bar .ds-input {
+  min-height: 38px;
 }

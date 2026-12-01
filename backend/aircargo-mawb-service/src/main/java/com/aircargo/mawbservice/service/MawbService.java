@@ -18,7 +18,12 @@ public interface MawbService {
     MawbDTO create(MawbDTO dto);
     Optional<MawbDTO> update(UUID id, MawbDTO dto);
     Optional<MawbDTO> updateStatus(UUID id, MawbStatus status);
-    void updateSupportingDocs(UUID id, Map<String, Object> body);
+    /**
+     * Replaces the MAWB supporting documents. {@code docs} may be the JSON array
+     * sent by the UI, an object with a {@code docs} array, or a single document
+     * object; it is always persisted as a JSON array.
+     */
+    void updateSupportingDocs(UUID id, Object docs);
     byte[] getSupportingDocsPdf(UUID id);
     boolean delete(UUID id);
 }

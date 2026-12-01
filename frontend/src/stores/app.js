@@ -8,6 +8,7 @@ import { mawbsApi } from '../api/mawbs'
 import { receiptsApi } from '../api/receipts'
 import { uldsApi } from '../api/ulds'
 import { uldAwbsApi } from '../api/uldAwbs'
+import { idempotencyHeaders } from '../utils/idempotency'
 
 import { useToastStore } from '../stores/toast'
 import { extractError } from '../utils/error'
@@ -186,8 +187,12 @@ export const useAppStore = defineStore('app', () => {
     } catch (e) { if (!silent) toast.error(extractError(e)) } finally { endLoad(silent) }
   }
 
-  async function emitReceipt(payload) {
-    const res = await api.post('/warehouse/receipts/emit', payload)
+  async function emitReceipt(payload, idempotencyKey) {
+    // La clave viaja por header: un reintento de la MISMA emisión devuelve el
+    // recibo ya creado en lugar de duplicarlo (eventos y notificaciones incluidos).
+    const res = await api.post('/warehouse/receipts/emit', payload, {
+      headers: idempotencyHeaders(idempotencyKey),
+    })
     return res.data
   }
 

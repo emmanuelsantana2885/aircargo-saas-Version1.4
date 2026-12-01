@@ -3,6 +3,7 @@ package com.aircargo.common.auth;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -26,16 +27,26 @@ public class JwtUtil {
     /** 7 días: TTL del refresh token (público para que auth_session calcule expires_at). */
     public static final long REFRESH_TOKEN_MS = 7 * 24 * 60 * 60 * 1000L;
     private static final long CLEANUP_INTERVAL_MS = 60 * 60 * 1000L;   // 1 hour
+    /**
+     * TTL por defecto de un token service-to-service. Antes era de 365 días con
+     * TODOS los permisos: un token filtrado daba acceso total durante un año.
+     * Los llamados internos lo minan por request (15 min de sobra); el endpoint
+     * administrativo puede subirlo explícitamente con app.jwt.service-token-ms.
+     */
+    public static final long DEFAULT_SERVICE_TOKEN_MS = 15 * 60 * 1000L;
 
     private final SecretKey key;
     private final long expirationMs;
+    private final long serviceTokenMs;
     private final Set<String> revokedTokens = ConcurrentHashMap.newKeySet();
     private volatile long lastCleanupMs = System.currentTimeMillis();
 
+    @Autowired
     public JwtUtil(
             @Value("${app.jwt.secret:}") String secret,
             @Value("${app.jwt.expiration-ms:86400000}") long expirationMs,
-            @Value("${app.jwt.allow-dev-secret:false}") boolean allowDevSecret) {
+            @Value("${app.jwt.allow-dev-secret:false}") boolean allowDevSecret,
+            @Value("${app.jwt.service-token-ms:900000}") long serviceTokenMs) {
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException(
                 "JWT_SECRET environment variable is not set. " +
@@ -53,6 +64,12 @@ public class JwtUtil {
         }
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expirationMs = expirationMs;
+        this.serviceTokenMs = serviceTokenMs > 0 ? serviceTokenMs : DEFAULT_SERVICE_TOKEN_MS;
+    }
+
+    /** Constructor de conveniencia para tests (sin contexto Spring). */
+    public JwtUtil(String secret, long expirationMs, boolean allowDevSecret) {
+        this(secret, expirationMs, allowDevSecret, DEFAULT_SERVICE_TOKEN_MS);
     }
 
     public String generateToken(String userId, String role, String airlineId, String email, String fullName) {
@@ -114,8 +131,6 @@ public class JwtUtil {
                 .compact();
     }
 
-    private static final long SERVICE_TOKEN_MS = 365L * 24 * 60 * 60 * 1000; // 365 days
-
     public String generateServiceToken(String userId, String role, String airlineId, String email, String fullName) {
         Date now = new Date();
         return Jwts.builder()
@@ -129,7 +144,7 @@ public class JwtUtil {
                 // CUALQUIER matcher de permiso del servicio destino.
                 .claim("permissions", Permissions.allCodesAsList())
                 .issuedAt(now)
-                .expiration(new Date(now.getTime() + SERVICE_TOKEN_MS))
+                .expiration(new Date(now.getTime() + serviceTokenMs))
                 .signWith(key)
                 .compact();
     }

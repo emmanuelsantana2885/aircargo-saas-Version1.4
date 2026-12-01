@@ -58,7 +58,8 @@ public final class RolePermissionCatalog {
                 Permissions.CAN_CREATE_RECEIPT,
                 Permissions.CAN_UPDATE_RECEIPT,
                 Permissions.CAN_DELETE_RECEIPT,
-                Permissions.CAN_MANAGE_MAWB_DOCS));
+                Permissions.CAN_MANAGE_MAWB_DOCS,
+                Permissions.CAN_PRINT_LABEL));
 
         OPERATIONS = build(Set.of(
                 Permissions.CAN_READ_DASHBOARD,
@@ -84,7 +85,8 @@ public final class RolePermissionCatalog {
                 Permissions.CAN_CLOSE_LOAD_PLAN,
                 Permissions.CAN_EXPORT_LOAD_PLAN,
                 Permissions.CAN_EXPORT_PALLET_SHEETS,
-                Permissions.CAN_IMPORT_RAMP_MANIFEST));
+                Permissions.CAN_IMPORT_RAMP_MANIFEST,
+                Permissions.CAN_PRINT_LABEL));
 
         TRAFFIC = build(Set.of(
                 Permissions.CAN_READ_DASHBOARD,
@@ -111,7 +113,8 @@ public final class RolePermissionCatalog {
                 Permissions.CAN_CLOSE_LOAD_PLAN,
                 Permissions.CAN_EXPORT_LOAD_PLAN,
                 Permissions.CAN_EXPORT_PALLET_SHEETS,
-                Permissions.CAN_IMPORT_RAMP_MANIFEST));
+                Permissions.CAN_IMPORT_RAMP_MANIFEST,
+                Permissions.CAN_PRINT_LABEL));
 
         LOAD_PLANNER = build(Set.of(
                 Permissions.CAN_READ_DASHBOARD,
@@ -134,7 +137,8 @@ public final class RolePermissionCatalog {
                 Permissions.CAN_CLOSE_LOAD_PLAN,
                 Permissions.CAN_EXPORT_LOAD_PLAN,
                 Permissions.CAN_EXPORT_PALLET_SHEETS,
-                Permissions.CAN_IMPORT_RAMP_MANIFEST));
+                Permissions.CAN_IMPORT_RAMP_MANIFEST,
+                Permissions.CAN_PRINT_LABEL));
 
         BI_USER = build(Set.of(
                 Permissions.CAN_READ_DASHBOARD,

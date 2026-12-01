@@ -1,6 +1,6 @@
 <template>
   <div class="responsive-table" :class="{ 'mobile-cards': isMobile }">
-    <div v-if="!isMobile" class="table-scroll-wrapper">
+    <div v-if="!isMobile" class="table-scroll-wrapper" style="max-height: 420px;">
       <table class="data-table">
         <thead>
           <tr>

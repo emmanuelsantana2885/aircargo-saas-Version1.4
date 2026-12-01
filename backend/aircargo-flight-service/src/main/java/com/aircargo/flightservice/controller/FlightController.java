@@ -1,5 +1,6 @@
 package com.aircargo.flightservice.controller;
 
+import com.aircargo.common.auth.AirlineScope;
 import com.aircargo.common.auth.UserPrincipal;
 import com.aircargo.common.dto.PageResponse;
 import com.aircargo.flightservice.dto.FlightDTO;
@@ -38,8 +39,10 @@ public class FlightController {
             @RequestParam(required = false) FlightStatus status,
             @RequestParam(required = false) String flightNumber,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "50") int size) {
-        return flightService.getAll(airlineId, date, status, flightNumber, page, size);
+            @RequestParam(defaultValue = "50") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return flightService.getAll(AirlineScope.resolveAirlineId(principal, airlineId),
+                date, status, flightNumber, page, size);
     }
 
     @GetMapping("/list")
@@ -48,15 +51,26 @@ public class FlightController {
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) FlightStatus status,
-            @RequestParam(required = false) String flightNumber) {
-        return flightService.getAll(airlineId, date, status, flightNumber);
+            @RequestParam(required = false) String flightNumber,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return flightService.getAll(AirlineScope.resolveAirlineId(principal, airlineId),
+                date, status, flightNumber);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<FlightDTO> getById(@PathVariable UUID id) {
+    public ResponseEntity<FlightDTO> getById(@PathVariable UUID id,
+                                             @AuthenticationPrincipal UserPrincipal principal) {
         return flightService.getById(id)
+                .filter(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** 404 (no 403) para no revelar la existencia de vuelos de otra aerolínea. */
+    private boolean canAccessFlight(UUID id, UserPrincipal principal) {
+        return flightService.getById(id)
+                .map(dto -> AirlineScope.canAccess(principal, dto.getAirlineId()))
+                .orElse(false);
     }
 
     @PostMapping
@@ -77,6 +91,9 @@ public class FlightController {
     public ResponseEntity<FlightDTO> update(@PathVariable UUID id, @Valid @RequestBody FlightDTO dto,
                                               @AuthenticationPrincipal UserPrincipal principal,
                                               HttpServletRequest request) {
+        if (!canAccessFlight(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         return flightService.update(id, dto)
                 .map(updated -> {
                     if (principal != null) {
@@ -101,6 +118,9 @@ public class FlightController {
             throw new org.springframework.http.converter.HttpMessageNotReadableException(
                     "Unknown flight status: " + rawStatus);
         }
+        if (!canAccessFlight(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         return flightService.updateStatus(id, status)
                 .map(updated -> {
                     if (principal != null) {
@@ -118,6 +138,9 @@ public class FlightController {
     public ResponseEntity<Void> delete(@PathVariable UUID id,
                                         @AuthenticationPrincipal UserPrincipal principal,
                                         HttpServletRequest request) {
+        if (!canAccessFlight(id, principal)) {
+            return ResponseEntity.notFound().build();
+        }
         boolean removed = flightService.delete(id);
         if (!removed) return ResponseEntity.notFound().build();
         if (principal != null) {

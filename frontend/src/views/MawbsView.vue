@@ -1,20 +1,23 @@
 <template>
   <div class="ds-page">
 
-    <!-- Tabs -->
-    <div class="mwb-tabs">
-      <button @click="activeTab = 'matriz'" class="mwb-tab" :class="{ on: activeTab === 'matriz' }">
-        <i class="pi pi-th-large"></i> {{ t('mawbs.tabs.matrix') }}
+    <!-- Tabs: mismo patrón ds-tabs que el resto de vistas (mwb-tab no tenía CSS) -->
+    <div class="ds-tabs mb-2" role="tablist">
+      <button @click="activeTab = 'matriz'" role="tab" :aria-selected="activeTab === 'matriz'"
+        class="ds-tab inline-flex items-center gap-1.5" :class="activeTab === 'matriz' ? 'ds-tab-active' : ''">
+        <component :is="icons.ThLarge" :size="14" :stroke-width="2" /> {{ t('mawbs.tabs.matrix') }}
       </button>
-      <button @click="activeTab = 'estados'" class="mwb-tab" :class="{ on: activeTab === 'estados' }">
-        <i class="pi pi-list"></i> {{ t('mawbs.tabs.states') }}
+      <button @click="activeTab = 'estados'" role="tab" :aria-selected="activeTab === 'estados'"
+        class="ds-tab inline-flex items-center gap-1.5" :class="activeTab === 'estados' ? 'ds-tab-active' : ''">
+        <component :is="icons.ClipboardList" :size="14" :stroke-width="2" /> {{ t('mawbs.tabs.states') }}
       </button>
-      <button @click="activeTab = 'lbs-vuelo'" class="mwb-tab" :class="{ on: activeTab === 'lbs-vuelo' }">
-        <i class="pi pi-scale"></i> {{ t('mawbs.tabs.lbsPerFlight') }}
+      <button @click="activeTab = 'lbs-vuelo'" role="tab" :aria-selected="activeTab === 'lbs-vuelo'"
+        class="ds-tab inline-flex items-center gap-1.5" :class="activeTab === 'lbs-vuelo' ? 'ds-tab-active' : ''">
+        <component :is="icons.Scale" :size="14" :stroke-width="2" /> {{ t('mawbs.tabs.lbsPerFlight') }}
       </button>
     </div>
 
-    <header v-if="activeTab === 'matriz'" class="card toolbar hdr">
+    <header v-if="activeTab === 'matriz'" class="card toolbar hdr flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-end gap-3 min-w-0">
         <div>
           <h1 class="ds-title">{{ t('mawbs.title') }}</h1>
@@ -28,14 +31,20 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <span class="badge gy">{{ filteredRows.length }} / {{ matrixRows.length }} MAWBs · {{ flightColumns.length }} vuelos</span>
-        <button @click="exportCSV" class="button ghost">
-          <i class="pi pi-download"></i> {{ t('mawbs.exportCsv') }}
+        <span class="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-strong bg-surface-hover px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-secondary tabular-nums">
+          <span class="text-primary">{{ filteredRows.length }}</span> / {{ matrixRows.length }} MAWBs
+          <span class="text-tertiary">·</span>
+          {{ flightColumns.length }} {{ t('mawbs.dataStatus.flights') }}
+        </span>
+        <!-- En móvil los botones quedan solo con icono: con las etiquetas el
+             toolbar ocupaba cuatro filas y empujaba la matriz fuera de vista. -->
+        <button @click="exportCSV" class="button ghost" :title="t('mawbs.exportCsv')">
+          <component :is="icons.Download" :size="14" :stroke-width="2" /> <span class="hidden sm:inline">{{ t('mawbs.exportCsv') }}</span>
         </button>
         <div class="relative" data-popup>
           <button @click="showColsMenu = !showColsMenu" class="button ghost" :title="t('mawbs.columnsTooltip')">
-            <i class="pi pi-table"></i> {{ t('mawbs.columnsButton') }}
-            <span v-if="hiddenCount" class="ml-1 px-1.5 rounded-full bg-slate-700 text-white text-[10px] font-bold tabular-nums">
+            <component :is="icons.LayoutGrid" :size="14" :stroke-width="2" /> <span class="hidden sm:inline">{{ t('mawbs.columnsButton') }}</span>
+            <span v-if="hiddenCount" class="ml-1 px-1.5 rounded-full bg-[var(--paper-ink)] text-[var(--paper)] text-[10px] font-bold tabular-nums">
               {{ hiddenCount }}
             </span>
           </button>
@@ -46,19 +55,20 @@
             <button v-for="c in MATRIX_COLUMNS" :key="c.key" @click="toggleCol(c.key)"
               :disabled="c.required" class="w-full text-left px-3 py-1.5 text-[13px] font-mono transition-colors flex items-center gap-2"
               :class="c.required ? 'text-tertiary cursor-not-allowed' : (colVisible(c.key) ? 'text-primary hover:bg-surface-hover' : 'text-secondary hover:bg-surface-hover')">
-              <i class="pi text-[11px]" :class="colVisible(c.key) ? 'pi-check-square text-primary' : 'pi-stop text-tertiary'"></i>
+              <component :is="colVisible(c.key) ? icons.Check : icons.Minus" :size="12" :stroke-width="2.5"
+                :class="colVisible(c.key) ? 'text-primary' : 'text-tertiary'" />
               <span class="flex-1 truncate">{{ t(c.labelKey) }}</span>
-              <i v-if="c.required" class="pi pi-lock text-[9px] text-tertiary" :title="t('mawbs.columnRequired')"></i>
+              <component :is="icons.Lock" v-if="c.required" :size="11" :stroke-width="2" class="text-tertiary" :title="t('mawbs.columnRequired')" />
             </button>
             <button v-if="hiddenCount" @click="showAllCols" class="w-full text-left px-3 py-1.5 text-[12px] font-mono text-primary hover:bg-surface-hover border-t border-strong mt-1 pt-2">
               {{ t('mawbs.columnsShowAll') }}
             </button>
           </div>
         </div>
-        <div class="vdiv"></div>
+        <div class="vdiv hidden sm:block"></div>
         <div class="relative" data-popup>
           <button @click="showPeriodMenu = !showPeriodMenu" class="button ghost" :title="t('mawbs.timelinePeriod')">
-            <i class="pi pi-calendar"></i> {{ periodLabel }}
+            <component :is="icons.CalendarEvent" :size="14" :stroke-width="2" /> <span class="hidden sm:inline">{{ periodLabel }}</span>
           </button>
           <div v-if="showPeriodMenu" class="absolute top-full left-0 mt-1 bg-surface border border-strong rounded-lg shadow-xl z-50 py-1 min-w-[150px]">
             <button v-for="p in periodOptions" :key="p.value" @click="setTimelinePeriod(p.value)"
@@ -68,7 +78,7 @@
             </button>
           </div>
         </div>
-        <div class="flex min-w-0 items-center overflow-x-auto scrollbar-none" style="max-width:480px">
+        <div class="flex w-full basis-full min-w-0 items-center overflow-x-auto scrollbar-none sm:w-auto sm:basis-auto" style="max-width:480px">
           <div v-if="timelineSegments.length" class="relative w-full py-1 select-none" style="min-width: 0;">
             <div class="relative h-6 flex items-center mx-1">
               <div class="absolute left-0 right-0 h-1.5 bg-surface-hover rounded-full"></div>
@@ -111,14 +121,16 @@
           <option value="">{{ t('mawbs.allFlights') }}</option><option v-for="flight in store.flights" :key="flight.id" :value="flight.id">
             {{ airlineCodeById(flight.airlineId) }}-{{ flight.flightNumber }} ({{ flight.origin }}→{{ flight.destination }}) · {{ fmtFlightDate(flight.flightDate) }}</option>
         </select>
-        <button @click="toggleHidePast" class="button ghost" :title="t('mawbs.hidePast')">
-          <i class="pi pi-filter"></i> {{ hidePastDates ? t('mawbs.future') : t('mawbs.past') }}
+        <button @click="toggleHidePast" class="button ghost"
+          :class="{ 'ring-1 ring-inset ring-slate-400': hidePastDates }" :title="t('mawbs.hidePast')">
+          <component :is="hidePastDates ? icons.EyeOff : icons.Eye" :size="14" :stroke-width="2" />
+          <span class="hidden sm:inline">{{ hidePastDates ? t('mawbs.future') : t('mawbs.past') }}</span>
         </button>
         <button @click="showZeroDispatch = !showZeroDispatch" class="button ghost"
           :class="{ 'ring-1 ring-inset ring-slate-400': !showZeroDispatch }"
           :title="t('mawbs.zeroDispatchTooltip')">
-          <i class="pi" :class="showZeroDispatch ? 'pi-eye' : 'pi-eye-slash'"></i>
-          {{ showZeroDispatch ? t('mawbs.showZeroDispatch') : t('mawbs.hideZeroDispatch') }}
+          <component :is="showZeroDispatch ? icons.Eye : icons.EyeOff" :size="14" :stroke-width="2" />
+          <span class="hidden sm:inline">{{ showZeroDispatch ? t('mawbs.showZeroDispatch') : t('mawbs.hideZeroDispatch') }}</span>
         </button>
       </div>
     </header>
@@ -127,12 +139,12 @@
     <header v-if="activeTab === 'estados'" class="flex flex-wrap justify-between items-end gap-2 border-b border-strong pb-3 shrink-0">
       <div class="flex items-end gap-3">
         <div>
-          <h1 class="text-[15px] font-bold tracking-tight text-primary uppercase font-mono">{{ t('mawbs.states.title') }}</h1>
-          <p class="text-[13px] font-mono text-tertiary mt-0.5 uppercase tracking-widest font-bold">{{ t('mawbs.states.subtitle') }}</p>
+          <h1 class="ds-title">{{ t('mawbs.states.title') }}</h1>
+          <p class="ds-subtitle text-secondary mt-0.5">{{ t('mawbs.states.subtitle') }}</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="flex items-center gap-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1">
           <button v-for="s in statusOptions" :key="s.value"
             @click="toggleStatusFilter(s.value)"
             class="px-2.5 py-1 rounded text-[12px] font-mono font-bold transition-all border">
@@ -146,7 +158,7 @@
     <!-- SDD §10: chips resumen + interruptor "Only discrepancies" -->
     <div v-if="activeTab === 'estados'" class="flex items-center gap-2 mb-1.5 px-1 overflow-x-auto scrollbar-none shrink-0">
       <button type="button" :class="{ 'bg-slate-100 text-slate-900 border-slate-950': !discrepanciesOnly }" class="px-3 py-1.5 rounded text-[12px] font-mono font-bold border border-strong transition-colors" @click="discrepanciesOnly = false">{{ t('mawbs.states.chipTotal', { n: estadosFilteredRows.length }) }}</button>
-      <button type="button" :class="{ 'bg-emerald-50 text-emerald-900 border-emerald-600': estadosStatusFilter.includes('MANIFESTED') && !discrepanciesOnly }" class="px-3 py-1.5 rounded text-[12px] font-mono font-bold border border-strong transition-colors" @click="toggleStatusFilter('MANIFESTED')">{{ t('mawbs.states.chipComplete') }}</button>
+      <button type="button" :class="{ 'bg-emerald-50 text-emerald-900 border-emerald-600': estadosStatusFilter.includes('LOADED') && !discrepanciesOnly }" class="px-3 py-1.5 rounded text-[12px] font-mono font-bold border border-strong transition-colors" @click="toggleStatusFilter('LOADED')">{{ t('mawbs.states.chipComplete') }}</button>
       <button type="button" :class="{ 'bg-amber-50 text-amber-900 border-amber-500': estadosStatusFilter.includes('RECEIVED') && !discrepanciesOnly }" class="px-3 py-1.5 rounded text-[12px] font-mono font-bold border border-strong transition-colors" @click="toggleStatusFilter('RECEIVED')">{{ t('mawbs.states.chipPartial') }}</button>
       <button type="button" :class="{ 'bg-red-50 text-red-900 border-red-500': estadosStatusFilter.includes('PENDIENTE') || estadosStatusFilter.includes('BOOKED') }" class="px-3 py-1.5 rounded text-[12px] font-mono font-bold border border-strong transition-colors" @click="toggleStatusFilter('BOOKED')">{{ t('mawbs.states.chipMissing') }}</button>
       <button type="button" class="ml-auto px-3 py-1.5 rounded text-[12px] font-mono font-bold border border-strong bg-surface hover:bg-surface-hover transition-colors" @click="discrepanciesOnly = !discrepanciesOnly">
@@ -158,7 +170,7 @@
     <div v-if="activeTab === 'matriz'" class="flex items-center gap-2 my-2 shrink-0 px-1 overflow-x-auto scrollbar-none">
       <div v-for="(s, si) in dataStatus" :key="si"
         class="shrink-0 flex items-center gap-2 pl-2 pr-3 py-1 rounded-full border border-strong shadow-sm whitespace-nowrap bg-surface">
-        <span class="w-2.5 h-2.5 rounded-full ring-2 ring-white shadow-sm" :class="s.dotClass" :style="s.dotStyle"></span>
+        <span class="w-2.5 h-2.5 rounded-full ring-2 ring-[color:var(--surface)] shadow-sm" :class="s.dotClass" :style="s.dotStyle"></span>
         <span class="text-[10px] font-bold uppercase tracking-wider text-secondary">{{ s.label }}</span>
         <span class="text-[15px] font-bold text-primary tabular-nums leading-none">{{ s.value }}</span>
       </div>
@@ -169,12 +181,12 @@
         <EmptyState v-if="loadingMatrix" :title="t('mawbs.buildingMatrix')" loading />
         <EmptyState v-else-if="!filteredRows.length" :title="t('mawbs.noResults')" :hint="t('mawbs.noResultsHint')" :icon="icons.LayoutGrid" />
         <template v-else>
-          <div ref="scrollContainer" class="overflow-auto scrollbar-none flex-1 min-h-0" @scroll="onScroll">
+          <div ref="scrollContainer" class="table-scroll-wrapper flex-1 min-h-0" @scroll="onScroll">
             <table class="w-full border-collapse text-[13px] font-mono" :style="{ minWidth: matrixMinWidth + 'px' }">
               <thead class="sticky top-0 z-20">
                 <tr class="text-white text-[11px] font-bold uppercase tracking-wider">
                   <th v-if="colVisible('mawb')" :class="{ 'fz-end': frozenEnd === 'mawb' }" :style="[{ left: stickyOffsets[0] + 'px', zIndex: 30 }, colStyle(0)]"
-                    class="sticky bg-slate-800 text-left px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative fz">{{ t('mawbs.columns.mawb') }}
+                    class="sticky text-left px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative fz">{{ t('mawbs.columns.mawb') }}
                     <span @click="hf.toggleHeaderFilter('mz_awb')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_awb ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar MAWB">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_awb'" class="absolute top-full left-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[160px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_awb', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold" :class="!hf.columnFilters.mz_awb ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -185,7 +197,7 @@
                     </div>
                   </th>
                   <th v-if="colVisible('parties')" :class="{ 'fz-end': frozenEnd === 'parties' }" :style="[{ left: stickyOffsets[1] + 'px', zIndex: 30 }, colStyle(1)]"
-                    class="sticky bg-slate-800 text-left px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative fz2">{{ t('mawbs.columns.shipperConsignee') }}
+                    class="sticky text-left px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative fz2">{{ t('mawbs.columns.shipperConsignee') }}
                     <span @click="hf.toggleHeaderFilter('mz_shipper')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_shipper ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_shipper'" class="absolute top-full left-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[200px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_shipper', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold" :class="!hf.columnFilters.mz_shipper ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -196,7 +208,7 @@
                     </div>
                   </th>
 <th v-if="colVisible('reserved')" :style="[{ left: stickyOffsets[2] + 'px', zIndex: 30 }, colStyle(2)]"
-                    class="sticky bg-slate-800 text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">{{ t('mawbs.columns.pcsReserved') }}
+                    class="sticky text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">{{ t('mawbs.columns.pcsReserved') }}
                     <span @click="hf.toggleHeaderFilter('mz_pcsRes')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_pcsRes ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_pcsRes'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_pcsRes', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.mz_pcsRes ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -207,7 +219,7 @@
                     </div>
                   </th>
                   <th v-if="colVisible('received')" :style="[{ left: stickyOffsets[3] + 'px', zIndex: 30 }, colStyle(3)]"
-                    class="sticky bg-slate-800 text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">{{ t('mawbs.columns.pcsReceived') }}
+                    class="sticky text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">{{ t('mawbs.columns.pcsReceived') }}
                     <span @click="hf.toggleHeaderFilter('mz_pcsRec')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_pcsRec ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_pcsRec'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_pcsRec', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.mz_pcsRec ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -218,7 +230,7 @@
                     </div>
                   </th>
                   <th v-if="colVisible('kg')" :style="[{ left: stickyOffsets[4] + 'px', zIndex: 30 }, colStyle(4)]"
-                    class="sticky bg-slate-800 text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 relative">{{ t('mawbs.columns.kg') }}
+                    class="sticky text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] relative">{{ t('mawbs.columns.kg') }}
                     <span @click="hf.toggleHeaderFilter('mz_kg')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_kg ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_kg'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_kg', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.mz_kg ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -229,7 +241,7 @@
                     </div>
                   </th>
                   <th v-if="colVisible('lbs')" :style="[{ left: stickyOffsets[5] + 'px', zIndex: 30 }, colStyle(5)]"
-                    class="sticky bg-slate-800 text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 relative">{{ t('mawbs.columns.lbs') }}
+                    class="sticky text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] relative">{{ t('mawbs.columns.lbs') }}
                     <span @click="hf.toggleHeaderFilter('mz_lbs')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_lbs ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_lbs'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_lbs', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.mz_lbs ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -240,7 +252,7 @@
                     </div>
                   </th>
                   <th v-if="colVisible('dispatched')" :style="[{ left: stickyOffsets[6] + 'px', zIndex: 30 }, colStyle(6)]"
-                    class="sticky bg-slate-800 text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">{{ t('mawbs.columns.pcsDispatched') }}
+                    class="sticky text-right px-2 py-2 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">{{ t('mawbs.columns.pcsDispatched') }}
                     <span @click="hf.toggleHeaderFilter('mz_pcsDisp')" class="cursor-pointer select-none ml-1" :class="hf.columnFilters.mz_pcsDisp ? 'text-amber-300' : 'hover:text-white/80'" title="Filtrar">&#9660;</span>
                     <div v-if="hf.headerFilterOpen === 'mz_pcsDisp'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('mz_pcsDisp', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.mz_pcsDisp ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -252,7 +264,7 @@
                   </th>
                   <th v-for="(f, fi) in flightColumns" :key="f.id"
                     :style="colStyle(7 + fi)"
-                    class="px-2 py-2 text-center font-bold border-x border-slate-500/40 cursor-pointer transition-colors relative fly"
+                    class="px-2 py-2 text-center font-bold border-x border-[var(--chalk-line)] cursor-pointer transition-colors relative fly"
                     :class="[highlightFlightId === f.id ? 'fly-on' : '']"
                     @mouseenter="hoverFlightCol = f.id" @mouseleave="hoverFlightCol = null"
                     @click="scrollToFlight(f.id)">
@@ -270,23 +282,28 @@
                 class="transition-colors"
                 :class="[rowBgClass(row), hoverFlightCol ? 'group' : '']">
                 <td v-if="colVisible('mawb')" :style="[{ left: stickyOffsets[0] + 'px', zIndex: 10 }, colStyle(0)]"
-                  class="sticky px-2 py-2 border-r border-slate-500 cursor-pointer transition-colors duration-150 whitespace-nowrap fz"
+                  class="sticky px-2 py-2 border-r border-[var(--chalk-line)] cursor-pointer transition-colors duration-150 whitespace-nowrap fz"
                   :class="[mawbStatusChalkLightCell(row), { 'fz-end': frozenEnd === 'mawb' }]"
                   :title="statusTitle(row)"
                   @click="openInfoPanel(row)">
-                  <div class="flex flex-col leading-tight">
+                  <div class="flex flex-col leading-tight gap-0.5">
                     <span :class="[mawbNumberTextClass(row), 'underline decoration-dotted underline-offset-2 truncate text-[12px]']">{{ row.awbNumber || '—' }}</span>
                     <span class="text-[11px] font-normal opacity-90 mt-0.5">
                       <template v-if="row.status === 'BOOKED'">{{ t('mawbs.rowStatus.BOOKED') }}</template>
                       <template v-else-if="row.status === 'RECEIVED'">{{ t('mawbs.rowStatus.RECEIVED') }}</template>
-                      <template v-else-if="row.status === 'MANIFESTED'">{{ t('mawbs.rowStatus.MANIFESTED') }}</template>
-                      <template v-else-if="row.status === 'DEPARTED'">{{ t('mawbs.rowStatus.DEPARTED') }}</template>
+                      <template v-else-if="row.status === 'LOADED'">{{ t('mawbs.rowStatus.LOADED') }}</template>
+                      <template v-else-if="row.status === 'DISPATCHED'">{{ t('mawbs.rowStatus.DISPATCHED') }}</template>
+                      <template v-else-if="row.status === 'PARTIAL_DISPATCHED'">{{ t('mawbs.rowStatus.PARTIAL_DISPATCHED') }}</template>
                       <template v-else>{{ row.status || '' }}</template>
+                    </span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border mt-0.5"
+                      :class="isMawbReceived(row) ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-amber-100 text-amber-700 border-amber-200'">
+                      {{ isMawbReceived(row) ? t('mawbs.receivedLabel') : t('mawbs.pendingLabel') }}
                     </span>
                   </div>
                 </td>
                 <td v-if="colVisible('parties')" :class="{ 'fz-end': frozenEnd === 'parties' }" :style="[{ left: stickyOffsets[1] + 'px', zIndex: 10 }, colStyle(1)]"
-                  class="sticky px-2 py-2 border-r border-slate-500 whitespace-nowrap fz2"
+                  class="sticky px-2 py-2 border-r border-[var(--chalk-line)] whitespace-nowrap fz2"
                   :title="(row.shipperName || '?') + ' / ' + (row.consigneeName || '?')">
                   <div class="flex flex-col leading-tight">
                     <span class="truncate text-[12px]">{{ row.shipperName || '—' }}</span>
@@ -294,31 +311,31 @@
                   </div>
                 </td>
                 <td v-if="colVisible('reserved')" :style="[{ left: stickyOffsets[2] + 'px', zIndex: 10 }, colStyle(2)]"
-                  class="sticky px-2 py-2 text-right border-r border-slate-500 whitespace-nowrap"
+                  class="sticky px-2 py-2 text-right border-r border-[var(--chalk-line)] whitespace-nowrap"
                   :class="row.pieceDiff !== 0 ? 'ink-warn' : ''">
                   {{ row.reservedPieces || '—' }}
                   <span v-if="row.pieceDiff > 0" class="text-[11px] ml-0.5" :title="t('mawbs.tooltip.exceedsReserved')">&#9650;</span>
                   <span v-else-if="row.pieceDiff < 0" class="text-[11px] ml-0.5" :title="t('mawbs.tooltip.belowReserved')">&#9660;</span>
                 </td>
                 <td v-if="colVisible('received')" :style="[{ left: stickyOffsets[3] + 'px', zIndex: 10 }, colStyle(3)]"
-                  class="sticky px-2 py-2 text-right border-r border-slate-500 whitespace-nowrap"
+                  class="sticky px-2 py-2 text-right border-r border-[var(--chalk-line)] whitespace-nowrap"
                   :class="row.pieceDiff !== 0 ? 'ink-warn' : ''">
                   {{ row.receivedPieces || '—' }}
                   <span v-if="row.receivedPieces > 0 && row.pieceDiff !== 0" class="text-[11px]">&#9888;</span>
                 </td>
                 <td v-if="colVisible('kg')" :style="[{ left: stickyOffsets[4] + 'px', zIndex: 10 }, colStyle(4)]"
-                  class="sticky px-2 py-2 text-right border-r border-slate-500">{{ row.totalWeightKg ? Number(row.totalWeightKg).toLocaleString() : '—' }}</td>
+                  class="sticky px-2 py-2 text-right border-r border-[var(--chalk-line)]">{{ row.totalWeightKg ? Number(row.totalWeightKg).toLocaleString() : '—' }}</td>
                 <td v-if="colVisible('lbs')" :style="[{ left: stickyOffsets[5] + 'px', zIndex: 10 }, colStyle(5)]"
-                  class="sticky px-2 py-2 text-right border-r border-slate-500 font-semibold ink-warn">{{ row.physicalWeightLbs != null ? Number(row.physicalWeightLbs).toLocaleString('en-US', { maximumFractionDigits: 1 }) : '—' }}</td>
+                  class="sticky px-2 py-2 text-right border-r border-[var(--chalk-line)] font-semibold ink-warn">{{ row.physicalWeightLbs != null ? Number(row.physicalWeightLbs).toLocaleString('en-US', { maximumFractionDigits: 1 }) : '—' }}</td>
                 <td v-if="colVisible('dispatched')" :style="[{ left: stickyOffsets[6] + 'px', zIndex: 10 }, colStyle(6)]"
-                  class="sticky px-2 py-2 text-right border-r border-slate-500"
+                  class="sticky px-2 py-2 text-right border-r border-[var(--chalk-line)]"
                   :class="row.hasDispatchedExcess ? 'ink-warn' : ''">
                   {{ row.pcsDispatched || '—' }}
                   <span v-if="row.hasDispatchedExcess" class="text-[11px] ml-0.5" :title="t('mawbs.tooltip.exceedsReceived')">&#9888;</span>
                 </td>
                 <td v-for="(f, fi) in flightColumns" :key="f.id"
                   :style="colStyle(7 + fi)"
-                  class="px-2 py-2 text-center border-x border-slate-500 transition-all duration-200"
+                  class="px-2 py-2 text-center border-x border-[var(--chalk-line)] transition-all duration-200"
                   :class="cellClasses(row, f)"
                   :title="uldTooltip(row, f)">
                   <span v-if="getPieces(row, f)" class="relative text-[12px]">
@@ -359,7 +376,11 @@
       <aside v-if="infoPanel.show" class="hidden md:flex w-72 shrink-0 border border-strong rounded bg-surface flex-col overflow-hidden">
         <div class="flex items-center justify-between px-3 py-2 border-b border-strong bg-surface-hover shrink-0">
           <span class="text-[12px] font-mono font-bold uppercase tracking-widest text-primary">{{ t('mawbs.infoPanel.title') }}</span>
-          <button @click="closeInfoPanel" class="text-secondary hover:text-primary transition text-sm" :aria-label="t('common.close')">✕</button>
+          <button @click="closeInfoPanel"
+            class="inline-flex items-center justify-center w-6 h-6 rounded text-secondary hover:text-primary hover:bg-surface transition"
+            :aria-label="t('common.close')">
+            <component :is="icons.Close" :size="14" :stroke-width="2" />
+          </button>
         </div>
         <div class="overflow-y-auto flex-1 p-3 space-y-2.5 text-[12px] font-mono text-primary">
           <template v-if="infoPanel.row">
@@ -450,7 +471,7 @@
               :class="cell.active ? 'bg-slate-950' : 'bg-surface-hover'"
               :title="cell.label"></div>
           </div>
-          <div class="absolute inset-0 border-2 border-slate-500/30 rounded-lg pointer-events-none" :style="miniMapViewportStyle"></div>
+          <div class="absolute inset-0 border-2 border-[var(--chalk-line)]/30 rounded-lg pointer-events-none" :style="miniMapViewportStyle"></div>
         </div>
       </transition>
     </teleport>
@@ -466,53 +487,53 @@
     <template v-if="activeTab === 'estados'">
       <div class="flex-1 min-h-0 flex gap-2 mb-1.5 mt-2">
         <section class="ds-table-section">
-          <div class="overflow-auto flex-1 bg-surface-hover/40">
+          <div class="table-scroll-wrapper flex-1 bg-surface-hover/40">
             <table class="data-table w-full border-collapse text-[13px] font-mono" style="min-width: 1100px">
               <thead>
                 <tr>
-                  <th class="text-left px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-left px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_awb')" class="cursor-pointer select-none" :class="hf.columnFilters.es_awb ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.mawb') }} <span class="text-[10px]" :class="hf.columnFilters.es_awb ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_awb'" class="absolute top-full left-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[160px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_awb', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold" :class="!hf.columnFilters.es_awb ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
                       <div v-for="v in estadosUniq.awb" :key="v" @click="hf.setColumnFilter('es_awb', v)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover truncate" :class="hf.columnFilters.es_awb === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
                     </div>
                   </th>
-                  <th class="text-left px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-left px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_shipper')" class="cursor-pointer select-none" :class="hf.columnFilters.es_shipper ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.shipperConsignee') }} <span class="text-[10px]" :class="hf.columnFilters.es_shipper ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_shipper'" class="absolute top-full left-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[200px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_shipper', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold" :class="!hf.columnFilters.es_shipper ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
                       <div v-for="v in estadosUniq.shipper" :key="v" @click="hf.setColumnFilter('es_shipper', v)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover truncate" :class="hf.columnFilters.es_shipper === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
                     </div>
                   </th>
-                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_pcsRes')" class="cursor-pointer select-none" :class="hf.columnFilters.es_pcsRes ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.pcsReserved') }} <span class="text-[10px]" :class="hf.columnFilters.es_pcsRes ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_pcsRes'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_pcsRes', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.es_pcsRes ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
                       <div v-for="v in estadosUniq.pcsRes" :key="v" @click="hf.setColumnFilter('es_pcsRes', v)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="hf.columnFilters.es_pcsRes === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
                     </div>
                   </th>
-                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_pcsRec')" class="cursor-pointer select-none" :class="hf.columnFilters.es_pcsRec ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.pcsReceived') }} <span class="text-[10px]" :class="hf.columnFilters.es_pcsRec ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_pcsRec'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_pcsRec', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.es_pcsRec ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
                       <div v-for="v in estadosUniq.pcsRec" :key="v" @click="hf.setColumnFilter('es_pcsRec', v)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="hf.columnFilters.es_pcsRec === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
                     </div>
                   </th>
-                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_kg')" class="cursor-pointer select-none" :class="hf.columnFilters.es_kg ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.kg') }} <span class="text-[10px]" :class="hf.columnFilters.es_kg ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_kg'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_kg', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.es_kg ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
                       <div v-for="v in estadosUniq.kg" :key="v" @click="hf.setColumnFilter('es_kg', v)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="hf.columnFilters.es_kg === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
                     </div>
                   </th>
-                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_lbs')" class="cursor-pointer select-none" :class="hf.columnFilters.es_lbs ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.lbs') }} <span class="text-[10px]" :class="hf.columnFilters.es_lbs ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_lbs'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_lbs', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.es_lbs ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
                       <div v-for="v in estadosUniq.lbs" :key="v" @click="hf.setColumnFilter('es_lbs', v)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="hf.columnFilters.es_lbs === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
                     </div>
                   </th>
-                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-slate-500 whitespace-nowrap relative">
+                  <th class="text-right px-3 py-2.5 font-bold uppercase tracking-wider border-r border-[var(--chalk-line)] whitespace-nowrap relative">
                     <span @click="hf.toggleHeaderFilter('es_pcsDisp')" class="cursor-pointer select-none" :class="hf.columnFilters.es_pcsDisp ? 'text-amber-300' : 'hover:text-white/80'">{{ t('mawbs.columns.pcsDispatched') }} <span class="text-[10px]" :class="hf.columnFilters.es_pcsDisp ? 'opacity-100' : 'opacity-40'">&#9660;</span></span>
                     <div v-if="hf.headerFilterOpen === 'es_pcsDisp'" class="absolute top-full right-0 mt-1 bg-surface border border-strong rounded shadow-lg z-50 min-w-[120px] max-h-[220px] overflow-y-auto text-[13px] text-primary font-normal normal-case font-sans">
                       <div @click="hf.setColumnFilter('es_pcsDisp', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!hf.columnFilters.es_pcsDisp ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
@@ -650,7 +671,7 @@
 
       <!-- Data Table -->
       <section class="ds-table-section flex-1 min-h-0">
-        <div class="overflow-auto flex-1 min-h-0 scrollbar-none bg-surface-hover/40" style="max-height:60vh">
+        <div class="table-scroll-wrapper flex-1 min-h-0 bg-surface-hover/40" style="max-height:60vh">
           <table class="data-table data-table--light w-full border-collapse text-[12px] font-mono" style="min-width: 1100px">
             <thead>
               <tr>
@@ -1009,7 +1030,18 @@ const flightColumns = shallowRef([])
  * `left` de las columnas congeladas dependen del ancho de lo visible. */
 const HIDDEN_COLS_KEY = 'aircargo_mawbs_hidden_cols'
 const hiddenCols = ref(normalizeHidden(readHiddenCols()))
-const frozenEnd = computed(() => frozenEndKey(hiddenCols.value))
+/* En un teléfono el bloque de columnas congeladas (~820 px: 180+200+5×90)
+ * es más ancho que el viewport, así que tapa TODAS las columnas de vuelo y
+ * no hay scroll que las alcance. En pantalla angosta solo MAWB queda pegada
+ * (el resto pierde el `left` por CSS): así el scroll horizontal sí muestra
+ * los vuelos, que es el dato que se viene a leer aquí. */
+const narrowMedia = typeof window !== 'undefined' && window.matchMedia
+  ? window.matchMedia('(max-width: 767px)')
+  : null
+const isNarrow = ref(narrowMedia ? narrowMedia.matches : false)
+function onNarrowChange(e) { isNarrow.value = e.matches }
+
+const frozenEnd = computed(() => (isNarrow.value ? 'mawb' : frozenEndKey(hiddenCols.value)))
 const hiddenCount = computed(() => hiddenCols.value.size)
 
 function readHiddenCols() {
@@ -1341,18 +1373,18 @@ function computeStickyOffsets() {
 
 // ── Estados tab ──
 const statusOptions = computed(() => {
-  const counts = { BOOKED: 0, RECEIVED: 0, MANIFESTED: 0, DEPARTED: 0 }
+  const counts = { BOOKED: 0, RECEIVED: 0, LOADED: 0, DISPATCHED: 0, PARTIAL_DISPATCHED: 0 }
   for (const r of matrixRows.value) {
     const s = r.status || 'BOOKED'
     if (counts[s] !== undefined) counts[s]++
   }
-  const labels = { BOOKED: t('mawbs.rowStatus.BOOKED'), RECEIVED: t('mawbs.rowStatus.RECEIVED'), MANIFESTED: t('mawbs.rowStatus.MANIFESTED'), DEPARTED: t('mawbs.rowStatus.DEPARTED') }
+  const labels = { BOOKED: t('mawbs.rowStatus.BOOKED'), RECEIVED: t('mawbs.rowStatus.RECEIVED'), LOADED: t('mawbs.rowStatus.LOADED'), DISPATCHED: t('mawbs.rowStatus.DISPATCHED'), PARTIAL_DISPATCHED: t('mawbs.rowStatus.PARTIAL_DISPATCHED') }
   return Object.entries(counts).map(([value, count]) => ({
     value, label: labels[value] || value, count, dotClass: mawbStatusDot(value)
   }))
 })
 
-const estadosStatusFilter = ref(['BOOKED', 'RECEIVED', 'MANIFESTED', 'DEPARTED'])
+const estadosStatusFilter = ref(['BOOKED', 'RECEIVED', 'LOADED', 'DISPATCHED', 'PARTIAL_DISPATCHED'])
 
 // SDD §10: filtra solo MAWBs con discrepancia (recibido ≠ reservado)
 const discrepanciesOnly = ref(false)
@@ -1424,8 +1456,9 @@ function mawbStatusDotClass(status) {
 function estadosLabel(status) {
   if (!status || status === 'BOOKED') return t('mawbs.rowStatus.BOOKED')
   if (status === 'RECEIVED') return t('mawbs.rowStatus.RECEIVED')
-  if (status === 'MANIFESTED') return t('mawbs.rowStatus.MANIFESTED')
-  if (status === 'DEPARTED') return t('mawbs.rowStatus.DEPARTED')
+  if (status === 'LOADED') return t('mawbs.rowStatus.LOADED')
+  if (status === 'DISPATCHED') return t('mawbs.rowStatus.DISPATCHED')
+  if (status === 'PARTIAL_DISPATCHED') return t('mawbs.rowStatus.PARTIAL_DISPATCHED')
   return status || '—'
 }
 
@@ -1632,8 +1665,9 @@ function mawbNumberTextClass(row) {
   const colors = {
     BOOKED: 'text-primary',
     RECEIVED: 'text-amber-700',
-    MANIFESTED: 'text-emerald-700',
-    DEPARTED: 'text-blue-700',
+    LOADED: 'text-emerald-700',
+    DISPATCHED: 'text-blue-700',
+    PARTIAL_DISPATCHED: 'text-orange-700',
     ARRIVED: 'text-blue-700',
   }
   return colors[status?.toUpperCase()] || 'text-primary'
@@ -1656,8 +1690,9 @@ function statusTitle(row) {
   const s = row.status
   if (!s || s === 'BOOKED') return t('mawbs.tooltip.goReceiptBooked')
   if (s === 'RECEIVED') return t('mawbs.tooltip.goReceiptReceived')
-  if (s === 'MANIFESTED') return t('mawbs.tooltip.goReceiptManifested')
-  if (s === 'DEPARTED') return t('mawbs.tooltip.goReceiptDeparted')
+  if (s === 'LOADED') return t('mawbs.tooltip.goReceiptLoaded')
+  if (s === 'DISPATCHED') return t('mawbs.tooltip.goReceiptDispatched')
+  if (s === 'PARTIAL_DISPATCHED') return t('mawbs.tooltip.goReceiptPartialDispatched')
   return t('mawbs.tooltip.goReceipt')
 }
 
@@ -1684,6 +1719,10 @@ function goToReceipt(row) {
 function receiptForMawb(row) {
   if (!row || !store.receipts) return null
   return store.receipts.find(r => r.mawbId === row.mawbId) || null
+}
+
+function isMawbReceived(row) {
+  return Boolean(receiptForMawb(row))
 }
 
 function downloadReceiptXlsx(row) {
@@ -1781,20 +1820,22 @@ const dataStatus = computed(() => {
   const totalReceived = rows.reduce((s, r) => s + (r.receivedPieces || 0), 0)
   const totalDisp = rows.reduce((s, r) => s + (r.pcsDispatched || 0), 0)
   const tracked = rows.reduce((s, r) => s + Object.values(r.cells).reduce((a, b) => a + b, 0), 0)
-  const departed = rows.filter(r => r.status === 'DEPARTED').length
+  const departed = rows.filter(r => r.status === 'DISPATCHED').length
   const overDisp = rows.filter(r => r.hasDispatchedExcess).length
   const diffCount = rows.filter(r => r.pieceDiff !== 0).length
   const flightsActive = store.flights.length
   const mawbsTotal = rows.length
   return [
-    { label: t('mawbs.dataStatus.mawbs'), value: `${mawbsTotal}`, dotClass: 'bg-slate-950', dotStyle: {} },
-    { label: t('mawbs.dataStatus.flights'), value: `${flightsActive}`, dotClass: 'bg-surface-hover0', dotStyle: {} },
-    { label: t('mawbs.dataStatus.pzs'), value: `${tracked}`, dotClass: 'bg-slate-400', dotStyle: {} },
+    // `bg-surface-hover0` era una clase inexistente (typo de un reemplazo masivo):
+    // esos puntos no se pintaban. Ahora cada indicador tiene un color semántico.
+    { label: t('mawbs.dataStatus.mawbs'), value: `${mawbsTotal}`, dotClass: 'bg-slate-700', dotStyle: {} },
+    { label: t('mawbs.dataStatus.flights'), value: `${flightsActive}`, dotClass: 'bg-sky-500', dotStyle: {} },
+    { label: t('mawbs.dataStatus.pzs'), value: `${tracked}`, dotClass: 'bg-indigo-500', dotStyle: {} },
     { label: t('mawbs.dataStatus.res'), value: `${totalReserved}`, dotClass: 'bg-slate-400', dotStyle: {} },
-    { label: t('mawbs.dataStatus.rec'), value: `${totalReceived}`, dotClass: 'bg-surface-hover0', dotStyle: {} },
-    { label: t('mawbs.dataStatus.desp'), value: `${totalDisp}`, dotClass: overDisp ? 'bg-slate-400' : 'bg-surface-hover0', dotStyle: {} },
-    { label: t('mawbs.dataStatus.departed'), value: `${departed}`, dotClass: 'bg-slate-400', dotStyle: {} },
-    { label: t('mawbs.dataStatus.diff'), value: `${diffCount}`, dotClass: diffCount ? 'bg-surface-hover0' : 'bg-slate-300', dotStyle: {} },
+    { label: t('mawbs.dataStatus.rec'), value: `${totalReceived}`, dotClass: 'bg-emerald-500', dotStyle: {} },
+    { label: t('mawbs.dataStatus.desp'), value: `${totalDisp}`, dotClass: overDisp ? 'bg-amber-500' : 'bg-blue-500', dotStyle: {} },
+    { label: t('mawbs.dataStatus.departed'), value: `${departed}`, dotClass: 'bg-violet-500', dotStyle: {} },
+    { label: t('mawbs.dataStatus.diff'), value: `${diffCount}`, dotClass: diffCount ? 'bg-rose-500' : 'bg-slate-300', dotStyle: {} },
   ]
 })
 
@@ -1833,6 +1874,7 @@ async function onFlightChange() {
 onMounted(async () => {
   document.addEventListener('pointerdown', onDocPointerDown)
   window.addEventListener('resize', closeColsMenu)
+  if (narrowMedia) narrowMedia.addEventListener('change', onNarrowChange)
   await loadCommodities()
   if (!store.airlines.length) await store.loadAirlines()
   if (!store.flights.length) await store.loadFlights()
@@ -1865,10 +1907,24 @@ onUnmounted(() => {
   document.removeEventListener('pointerup', stopColResize)
   document.removeEventListener('pointerdown', onDocPointerDown)
   window.removeEventListener('resize', closeColsMenu)
+  if (narrowMedia) narrowMedia.removeEventListener('change', onNarrowChange)
 })
 </script>
 
 <style scoped>
+/* Móvil: las columnas fijas suman ~820 px (180 + 200 + 5×90), más que el
+   viewport, así que tapan TODAS las columnas de vuelo y no las alcanza el
+   scroll. Solo MAWB (la identidad de la fila) sigue congelada; las demás
+   conservan `position: sticky` (la cabecera debe seguir clavada al bajar)
+   pero pierden el desplazamiento horizontal: con `left: auto` se quedan en su
+   sitio natural y entran en el scroll. */
+@media (max-width: 767px) {
+  th.sticky:not(.fz),
+  td.sticky:not(.fz) { left: auto !important; }
+  /* El pie resumido tiene dos bloques largos: sin wrap el segundo se corta. */
+  .chalk-foot { flex-wrap: wrap; gap: 4px 10px; }
+}
+
 .lp-scroll-x::-webkit-scrollbar { height: 8px; display: block; }
 .lp-scroll-x::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 4px; }
 .lp-scroll-x::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }

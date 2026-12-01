@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -66,6 +67,21 @@ public class GlobalExceptionHandler {
                                                                       HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
                 body(HttpStatus.NOT_FOUND, "Not Found", ex.getMessage(), request));
+    }
+
+    /**
+     * Bloqueo optimista (Fase 2): el registro cambió entre la lectura y la escritura.
+     * 409 — no 500 — para que el cliente recargue y reintente sobre el estado real.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> handleOptimisticLock(OptimisticLockingFailureException ex,
+                                                                    HttpServletRequest request) {
+        log.warn("Conflicto de concurrencia en {} {}: {}", request.getMethod(), request.getRequestURI(),
+                ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                body(HttpStatus.CONFLICT, "Conflict",
+                        "El registro cambió mientras lo editabas. Recarga y vuelve a intentarlo.",
+                        request));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

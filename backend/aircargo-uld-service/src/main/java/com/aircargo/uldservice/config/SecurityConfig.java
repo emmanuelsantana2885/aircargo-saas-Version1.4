@@ -36,22 +36,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/uld-type-config/**", "/api/uld-type-catalog/**").hasAuthority(Permissions.CAN_MANAGE_ULD_TYPE)
                 .requestMatchers(HttpMethod.PUT, "/api/uld-type-config/**", "/api/uld-type-catalog/**").hasAuthority(Permissions.CAN_MANAGE_ULD_TYPE)
                 .requestMatchers(HttpMethod.DELETE, "/api/uld-type-config/**", "/api/uld-type-catalog/**").hasAuthority(Permissions.CAN_MANAGE_ULD_TYPE)
+                .requestMatchers(HttpMethod.POST, "/api/ulds/labels").hasAuthority(Permissions.CAN_PRINT_LABEL)
                 .requestMatchers("/api/ulds/**", "/api/uld-awbs/**", "/api/scan/**").hasAnyAuthority(Permissions.CAN_CREATE_ULD, Permissions.CAN_UPDATE_ULD, Permissions.CAN_DELETE_ULD, Permissions.CAN_SCAN_ULD)
                 .anyRequest().authenticated()
             )
             .exceptionHandling(eh -> eh.authenticationEntryPoint(
-                new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED)))
+                new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED)).accessDeniedHandler((req, res, ex) -> res.setStatus(403)))
             .addFilterBefore(new JwtAuthFilter(jwtUtil, jdbcTemplate, redisTemplate), UsernamePasswordAuthenticationFilter.class);
-        return http.build();
-    }
-
-    @Bean
-    @Profile("test")
-    public SecurityFilterChain testFilterChain(HttpSecurity http) throws Exception {
-        http
-            .cors(cors -> cors.disable())
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         return http.build();
     }
 

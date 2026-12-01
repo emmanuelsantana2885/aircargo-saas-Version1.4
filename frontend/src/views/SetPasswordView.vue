@@ -14,7 +14,7 @@
       </div>
 
       <form @submit.prevent="handleSetPassword" class="space-y-4">
-        <div v-if="tokenValid === false" class="p-3 rounded-xl text-[13px] bg-red-50 border border-red-200 text-red-700">
+        <div v-if="tokenValid === false" class="p-3 rounded-xl text-[13px] bg-red-50 border border-red-200 text-red-800">
           {{ t('setPassword.error.badLink') }}
         </div>
 
@@ -26,7 +26,7 @@
             required
             readonly
             class="w-full px-3 py-2.5 rounded-xl text-sm outline-none opacity-70"
-            style="background: var(--bg); color: var(--text); border: 1px solid var(--border)"
+            style="background: var(--paper-field); color: var(--text); border: 1px solid var(--paper-line)"
           />
         </div>
 
@@ -38,7 +38,7 @@
             required
             placeholder="••••••••"
             class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all"
-            style="background: var(--bg); color: var(--text); border: 1px solid var(--border)"
+            style="background: var(--paper-field); color: var(--text); border: 1px solid var(--paper-line)"
             :disabled="saving"
           />
         </div>
@@ -52,7 +52,7 @@
             minlength="12"
             :placeholder="t('setPassword.placeholder')"
             class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all"
-            style="background: var(--bg); color: var(--text); border: 1px solid var(--border)"
+            style="background: var(--paper-field); color: var(--text); border: 1px solid var(--paper-line)"
             :disabled="saving"
           />
           <ul v-if="newPassword" class="mt-2 space-y-1">
@@ -77,7 +77,7 @@
             minlength="12"
             :placeholder="t('setPassword.confirmPlaceholder')"
             class="w-full px-3 py-2.5 rounded-xl text-sm outline-none transition-all"
-            style="background: var(--bg); color: var(--text); border: 1px solid var(--border)"
+            style="background: var(--paper-field); color: var(--text); border: 1px solid var(--paper-line)"
             :disabled="saving"
           />
         </div>

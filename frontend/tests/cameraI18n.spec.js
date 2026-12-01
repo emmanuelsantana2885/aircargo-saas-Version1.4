@@ -77,18 +77,45 @@ describe('EvidenceCaptureModal i18n', () => {
     i18n.global.locale.value = 'es'
   })
 
-  it('ofrece siempre la via nativa "Tomar foto" aunque no haya camara en vivo', async () => {
-    // Sin mediaDevices getUserMedia emula HTTP sin contexto seguro: la via
-    // nativa (input[capture]) debe seguir presente y el aviso explicar el caso.
+  it('en escritorio sin HTTPS oculta "Tomar foto" (capture abre el selector) y explica el motivo', async () => {
+    // Sin mediaDevices getUserMedia emula HTTP sin contexto seguro. El user-agent
+    // por defecto de happy-dom es de escritorio: ahi `capture` es ignorado y el
+    // boton duplicaria a "Elegir imagen", asi que solo queda la via de archivo.
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
       configurable: true, writable: true, value: undefined,
     })
     const w = mount(EvidenceCaptureModal, { props: { show: true }, global: { plugins: [i18n] } })
     await w.vm.$nextTick()
     const body = document.body.textContent
-    expect(body).toContain('Tomar foto')
+    // El aviso si menciona "Tomar foto" en su explicacion; lo que no debe existir
+    // es el BOTON (en escritorio duplicaria a "Elegir imagen").
+    const takePhotoBtn = [...document.body.querySelectorAll('button')]
+      .find((b) => (b.textContent || '').includes('Tomar foto'))
+    expect(takePhotoBtn).toBeUndefined()
     expect(body).toContain('Elegir imagen')
+    expect(body).toContain('Este sitio no usa HTTPS')
     w.unmount()
+  })
+
+  it('en movil sin HTTPS si ofrece "Tomar foto" (capture abre la camara)', async () => {
+    Object.defineProperty(globalThis.navigator, 'mediaDevices', {
+      configurable: true, writable: true, value: undefined,
+    })
+    const ua = Object.getOwnPropertyDescriptor(globalThis.navigator, 'userAgent')
+    Object.defineProperty(globalThis.navigator, 'userAgent', {
+      configurable: true,
+      get: () => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36',
+    })
+    const w = mount(EvidenceCaptureModal, { props: { show: true }, global: { plugins: [i18n] } })
+    await w.vm.$nextTick()
+    const body = document.body.textContent
+    const takePhotoBtn = [...document.body.querySelectorAll('button')]
+      .find((b) => (b.textContent || '').includes('Tomar foto'))
+    expect(takePhotoBtn).toBeDefined()
+    expect(body).toContain('Elegir imagen')
+    expect(body).toContain('HTTPS')
+    w.unmount()
+    if (ua) Object.defineProperty(globalThis.navigator, 'userAgent', ua)
   })
 
   it('el overlay se monta con el z-index recibido (debe superar al modal huesped)', async () => {
@@ -97,8 +124,10 @@ describe('EvidenceCaptureModal i18n', () => {
       global: { plugins: [i18n] },
     })
     await w.vm.$nextTick()
-    const overlay = document.body.querySelector('.fixed.inset-0')
-    expect(overlay).not.toBeNull()
+    // Puede haber overlays de tests previos sin desmontar: tomamos el ultimo.
+    const overlays = document.body.querySelectorAll('.fixed.inset-0')
+    const overlay = overlays[overlays.length - 1]
+    expect(overlay).not.toBeUndefined()
     expect(overlay.style.zIndex).toBe('95')
     w.unmount()
   })

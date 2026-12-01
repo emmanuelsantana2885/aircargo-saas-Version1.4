@@ -13,6 +13,17 @@
 
     <!-- ────────────── TAB: CONNECTED USERS ────────────── -->
     <template v-if="activeTab === 'connected'">
+      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="relative min-w-[220px] max-w-xs flex-1">
+            <input v-model="connectedSearch" :placeholder="t('users.searchConnected')" class="ds-input !py-1.5 pr-8">
+            <button v-if="connectedSearch" type="button" @click="connectedSearch = ''"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-tertiary hover:text-primary text-xs" :aria-label="t('common.clearFilters')">&times;</button>
+          </div>
+          <button v-if="connectedSearch" type="button" @click="connectedSearch = ''" class="ds-btn-secondary !px-3 !py-1.5 !text-[12px]">{{ t('common.clearFilters') }}</button>
+        </div>
+        <span class="ds-label text-tertiary">{{ t('users.connectedCount', { n: filteredConnected.length, total: connected.length }) }}</span>
+      </div>
       <div class="ds-table-section">
         <div class="table-scroll-wrapper flex-1 min-h-0 overflow-y-auto">
         <table class="data-table w-full" style="min-width: 700px">
@@ -27,7 +38,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="u in connected" :key="u.userId"
+            <tr v-for="u in filteredConnected" :key="u.userId"
               class="border-b border-default transition-colors hover:bg-accent-soft">
               <td><span class="w-1.5 h-1.5 rounded-full inline-block" :style="{ background: 'var(--ok)' }"></span></td>
               <td class="font-medium text-primary">{{ u.fullName || u.email }}</td>
@@ -36,8 +47,8 @@
               <td class="text-[12px] text-secondary">{{ formatDate(u.lastHeartbeat) }}</td>
               <td class="text-[12px] text-secondary">{{ formatDate(u.lastLogin) }}</td>
             </tr>
-            <tr v-if="connected.length === 0">
-              <td colspan="6" class="px-4 py-8 text-center text-sm italic text-tertiary">{{ t('users.noConnected') }}</td>
+            <tr v-if="filteredConnected.length === 0">
+              <td colspan="6" class="px-4 py-8 text-center text-sm italic text-tertiary">{{ connected.length === 0 ? t('users.noConnected') : t('users.noConnectedFiltered') }}</td>
             </tr>
           </tbody>
         </table>
@@ -105,23 +116,23 @@
           <span class="w-1.5 h-1.5 rounded-full" :style="{ background: showConnectedOnly ? 'var(--text)' : 'var(--text-3)' }"></span>
           {{ showConnectedOnly ? t('users.tabs.connected') : t('common.all') }}
         </button>
-        <span v-if="roleUsers.length" class="ds-stat">{{ roleUsers.length }} usuario(s)</span>
+        <span v-if="roleUsers.length" class="ds-stat">{{ t('users.roleUsersCount', { n: roleUsers.length }) }}</span>
       </div>
 
       <div v-if="selectedRole" class="space-y-5">
         <!-- Users by role -->
         <div class="ds-table-section">
           <div class="ds-section-header px-4 py-2">
-            <span class="ds-label">{{ showConnectedOnly ? 'Connected users with role' : 'All users with role' }} {{ roleLabel(selectedRole) }}</span>
+            <span class="ds-label">{{ showConnectedOnly ? t('users.connectedUsersWithRole') : t('users.allUsersWithRole') }} {{ roleLabel(selectedRole) }}</span>
           </div>
           <div class="table-scroll-wrapper flex-1 min-h-0">
           <table class="data-table w-full" style="min-width: 700px">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>Email</th>
-                <th>Último Login</th>
-                <th class="text-center" style="width: 100px">Transacciones</th>
+                <th>{{ t('users.table.name') }}</th>
+                <th>{{ t('users.table.email') }}</th>
+                <th>{{ t('users.table.lastLogin') }}</th>
+                <th class="text-center" style="width: 100px">{{ t('users.transactions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -137,13 +148,13 @@
                 <td class="text-[12px]" :class="dateColor(u)">{{ formatDate(u.lastLogin || u.lastHeartbeat) }}</td>
                 <td class="text-center">
                   <span v-if="isSelected(u)" class="text-[12px] font-medium px-2 py-0.5 rounded bg-accent text-text">
-                    {{ userAuditLogs.length }} eventos
+                    {{ t('users.events', { n: userAuditLogs.length }) }}
                   </span>
-                  <span v-else class="text-[12px] hover:text-accent transition-colors text-tertiary">Ver</span>
+                  <span v-else class="text-[12px] hover:text-accent transition-colors text-tertiary">{{ t('users.viewTransactions') }}</span>
                 </td>
               </tr>
               <tr v-if="!roleUsers.length">
-                <td colspan="4" class="px-4 py-8 text-center text-sm italic text-tertiary">No hay usuarios con este rol</td>
+                <td colspan="4" class="px-4 py-8 text-center text-sm italic text-tertiary">{{ t('users.noUsersInRole') }}</td>
               </tr>
             </tbody>
           </table>
@@ -153,14 +164,14 @@
         <!-- User audit transactions -->
         <div v-if="selectedUserId" class="ds-table-section">
           <div class="ds-section-header px-4 py-2">
-            <span class="ds-label">Transacciones de {{ selectedUserFullName }}</span>
-            <span class="ds-stat">{{ userAuditLogs.length }} registros</span>
+            <span class="ds-label">{{ t('users.userTransactions', { name: selectedUserFullName }) }}</span>
+            <span class="ds-stat">{{ t('users.records', { n: userAuditLogs.length }) }}</span>
           </div>
-          <div class="overflow-x-auto flex-1 min-h-0">
+          <div class="table-scroll-wrapper flex-1 min-h-0" style="max-height: 360px;">
             <table class="data-table w-full" style="min-width: 900px">
               <thead>
                 <tr>
-                  <th style="width: 90px"># Transacción</th>
+                  <th style="width: 90px">{{ t('users.audit.id') }}</th>
                   <th style="width: 130px">{{ t('users.audit.date') }}</th>
                   <th>{{ t('users.audit.action') }}</th>
                   <th>{{ t('users.audit.entity') }}</th>
@@ -180,7 +191,7 @@
                   <td class="max-w-[200px] truncate text-[12px] text-secondary">{{ log.details || '—' }}</td>
                 </tr>
                 <tr v-if="!userAuditLogs.length">
-                  <td colspan="6" class="px-4 py-8 text-center text-sm italic text-tertiary">{{ t('users.audit.empty') }} para este usuario</td>
+                  <td colspan="6" class="px-4 py-8 text-center text-sm italic text-tertiary">{{ t('users.noUserAudit') }}</td>
                 </tr>
               </tbody>
             </table>
@@ -190,10 +201,10 @@
         <!-- Role permission grid -->
         <div v-if="selectedRoleData" class="ds-table-section">
           <div class="ds-section-header px-4 py-2">
-            <span class="ds-label">Permisos del rol {{ roleLabel(selectedRole) }}</span>
+            <span class="ds-label">{{ t('users.rolePermissions', { role: roleLabel(selectedRole) }) }}</span>
             <div class="flex gap-2">
-              <button @click="toggleAllViews(true)" class="ds-btn-secondary !px-2 !py-1 !text-[11px]">Select All</button>
-              <button @click="toggleAllViews(false)" class="ds-btn-secondary !px-2 !py-1 !text-[11px]">Deselect All</button>
+              <button @click="toggleAllViews(true)" class="ds-btn-secondary !px-2 !py-1 !text-[11px]">{{ t('users.selectAll') }}</button>
+              <button @click="toggleAllViews(false)" class="ds-btn-secondary !px-2 !py-1 !text-[11px]">{{ t('users.deselectAll') }}</button>
               <button @click="saveRolePermissions"
                 class="px-3 py-1 rounded text-[11px] font-bold transition-all"
                 :style="hasChanges
@@ -218,7 +229,7 @@
                     :style="localPerms[v.viewCode]
                       ? { background: 'var(--accent)', borderColor: 'var(--accent)' }
                       : { background: 'var(--surface)', borderColor: 'var(--border-strong)' }"
-                    :aria-label="v.viewName + ': ' + (localPerms[v.viewCode] ? 'AUTHORIZED' : 'RESTRICTED')">
+                    :aria-label="v.viewName + ': ' + (localPerms[v.viewCode] ? t('users.authorized') : t('users.restricted'))">
                     <span class="w-[11px] h-[11px] rounded-sm absolute transition-all"
                       :style="localPerms[v.viewCode]
                         ? { background: 'var(--text)', left: '11px' }
@@ -231,7 +242,7 @@
                 </div>
                 <div class="text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0"
                   :style="localPerms[v.viewCode] ? { background: 'var(--ok-soft)', color: 'var(--ok)' } : { background: 'var(--surface-hover)', color: 'var(--text-2)' }">
-                  {{ localPerms[v.viewCode] ? 'AUTHORIZED' : 'RESTRICTED' }}
+                  {{ localPerms[v.viewCode] ? t('users.authorized') : t('users.restricted') }}
                 </div>
               </div>
             </div>
@@ -241,24 +252,24 @@
 
       <!-- No role selected -->
       <div v-if="!selectedRole" class="flex items-center justify-center h-64 text-sm italic text-tertiary">
-        Selecciona un rol del menú desplegable para administrar permisos y ver usuarios.
+        {{ t('users.noRoleSelected') }}
       </div>
 
       <!-- ── View Master Data: mini table ── -->
       <div class="mt-6 ds-table-section">
         <div class="ds-section-header px-4 py-2">
-          <span class="ds-label">Catálogo de Transacciones</span>
-          <button @click="openViewEditor(null)" class="ds-btn-primary !px-3 !py-1.5 !text-[12px]">+ Nueva Transacción</button>
+          <span class="ds-label">{{ t('users.catalog') }}</span>
+          <button @click="openViewEditor(null)" class="ds-btn-primary !px-3 !py-1.5 !text-[12px]">{{ t('users.newTransaction') }}</button>
         </div>
         <div class="table-scroll-wrapper flex-1 min-h-0">
         <table class="data-table w-full" style="min-width: 800px">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Nombre</th>
-              <th>Categoría</th>
-              <th>Descripción</th>
-              <th class="text-center" style="width: 100px">Acciones</th>
+              <th>{{ t('users.code') }}</th>
+              <th>{{ t('users.name') }}</th>
+              <th>{{ t('users.category') }}</th>
+              <th>{{ t('users.description') }}</th>
+              <th class="text-center" style="width: 100px">{{ t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -284,29 +295,29 @@
       <div v-if="showViewEditor" class="ds-modal-backdrop">
         <div class="ds-modal-panel max-w-md">
           <div class="ds-modal-header">
-            <h2 class="ds-modal-title">{{ editingView ? 'Editar Transacción' : 'Nueva Transacción' }}</h2>
+            <h2 class="ds-modal-title">{{ editingView ? t('users.editTransaction') : t('users.newTransaction') }}</h2>
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código *</label>
-              <input v-model="viewForm.code" maxlength="50" placeholder="NUEVA_VISTA" class="ds-input font-mono">
+              <label class="ds-label block mb-0.5">{{ t('users.code') }} *</label>
+              <input v-model="viewForm.code" maxlength="50" :placeholder="t('users.codePlaceholder')" class="ds-input font-mono">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Nombre *</label>
-              <input v-model="viewForm.name" maxlength="100" placeholder="Nombre de la vista" class="ds-input">
+              <label class="ds-label block mb-0.5">{{ t('users.name') }} *</label>
+              <input v-model="viewForm.name" maxlength="100" :placeholder="t('users.namePlaceholder')" class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Categoría</label>
+              <label class="ds-label block mb-0.5">{{ t('users.category') }}</label>
               <select v-model="viewForm.category" class="ds-input">
-                <option value="PRINCIPAL">Principal</option>
-                <option value="OPERACIONES">Operaciones</option>
-                <option value="CONFIGURACION">Configuración</option>
-                <option value="ADMINISTRACION">Administración</option>
+                <option value="PRINCIPAL">{{ t('users.categories.principal') }}</option>
+                <option value="OPERACIONES">{{ t('users.categories.operations') }}</option>
+                <option value="CONFIGURACION">{{ t('users.categories.config') }}</option>
+                <option value="ADMINISTRACION">{{ t('users.categories.admin') }}</option>
               </select>
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Descripción</label>
-              <input v-model="viewForm.description" maxlength="255" placeholder="Descripción de la transacción" class="ds-input">
+              <label class="ds-label block mb-0.5">{{ t('users.description') }}</label>
+              <input v-model="viewForm.description" maxlength="255" :placeholder="t('users.descriptionPlaceholder')" class="ds-input">
             </div>
             <div class="flex gap-2 pt-2">
               <button @click="saveView" class="ds-btn-primary flex-1 justify-center">{{ t('common.save') }}</button>
@@ -366,6 +377,15 @@ const roleUsers = ref([])
 const selectedUserId = ref(null)
 const userAuditLogs = ref([])
 const showConnectedOnly = ref(true)
+const connectedSearch = ref('')
+
+const filteredConnected = computed(() => {
+  const term = connectedSearch.value.trim().toLowerCase()
+  if (!term) return connected.value
+  return connected.value.filter(u =>
+    [u.fullName, u.email, u.role].some(v => String(v || '').toLowerCase().includes(term))
+  )
+})
 
 const selectedUserFullName = computed(() => {
   if (!selectedUserId.value) return ''
@@ -574,7 +594,7 @@ async function saveRolePermissions() {
   saving.value = true
   try {
     await rolesApi.updateRole(selectedRole.value, localPerms.value)
-      toast.success(`Permisos actualizados para ${roleLabel(selectedRole.value)}`)
+      toast.success(t('users.toast.permissionsUpdated', { role: roleLabel(selectedRole.value) }))
     await loadRoles()
     onRoleChange()
   } catch (e) { toast.error(extractError(e)) }

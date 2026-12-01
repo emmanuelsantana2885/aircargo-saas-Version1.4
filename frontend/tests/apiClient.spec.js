@@ -18,7 +18,7 @@ vi.mock('axios', () => {
 vi.mock('@/utils/error', () => ({ handleApiError: (...a) => h.handleApiError(...a) }))
 vi.mock('@/stores/toast', () => ({ useToastStore: () => ({}) }))
 
-import api from '@/api/client'
+import api, { resetSessionState } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
 
 // Capture the interceptor + axios.create() call at import time: beforeEach calls
@@ -39,6 +39,9 @@ beforeEach(() => {
   setActivePinia(createPinia())
   localStorage.clear()
   sessionStorage.clear() // sin esto, aircargo_expired_route se filtra entre tests
+  // El pestillo de sesión muerta vive en el módulo: sin rearmarlo, un test que
+  // declara la sesión muerta dejaría a los siguientes sin intentar refresh.
+  resetSessionState()
   h.inst.mockResolvedValue(RETRIED)
   h.post.mockResolvedValue({ data: {} })
   // default to "logged out, sitting on /login" so clearLocalSession() never navigates
@@ -77,6 +80,7 @@ describe('api client — non-401 passthrough', () => {
 
 describe('api client — refresh single-flight', () => {
   it('refreshes once, then replays the original request', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
     const cfg = { url: '/api/mawbs', method: 'get' }
     const e = err(401, '/api/mawbs', cfg)
 
@@ -88,6 +92,7 @@ describe('api client — refresh single-flight', () => {
   })
 
   it('collapses concurrent 401s into ONE refresh and replays each request', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
     const gate = {}
     gate.promise = new Promise((res) => { gate.resolve = res })
     h.post.mockReturnValue(gate.promise)
@@ -121,18 +126,40 @@ describe('api client — refresh single-flight', () => {
     expect(h.post).not.toHaveBeenCalled()
   })
 
-  it('recovers the single-flight latch after a failure (later 401 can refresh again)', async () => {
-    h.post.mockRejectedValueOnce(new Error('refresh dead'))
-    await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow('refresh dead')
+  it('keeps the session alive on a transient network failure (refresh can retry later)', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
+    // Sin `response`: no es una respuesta del backend, es red caída / timeout.
+    h.post.mockRejectedValueOnce(new Error('Network Error'))
+    await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow('Network Error')
 
+    // La sesión NO se declara muerta: el siguiente 401 puede refrescar.
     h.post.mockResolvedValue({ data: {} })
     await expect(ON_REJECT(err(401, '/api/b'))).resolves.toBe(RETRIED)
     expect(h.post).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not refresh a public screen request when the tab has no session', async () => {
+    // /login o un paso MFA: no hay refresh que pedir (provocaba un 401 extra y
+    // podía borrar el perfil del login en curso).
+    await expect(ON_REJECT(err(401, '/api/users'))).rejects.toBeTruthy()
+    expect(h.post).not.toHaveBeenCalled()
+  })
+
+  it('skips its own refresh when another tab refreshed a moment ago', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
+    // Las cookies son compartidas: el access token nuevo ya está en la cookie.
+    localStorage.setItem('aircargo_refresh_at', String(Date.now()))
+
+    await expect(ON_REJECT(err(401, '/api/a'))).resolves.toBe(RETRIED)
+
+    expect(h.post).not.toHaveBeenCalled()
+    expect(h.inst).toHaveBeenCalledWith(expect.objectContaining({ _retry: true }))
   })
 })
 
 describe('api client — refresh failure', () => {
   it('rejects every queued request with the refresh error', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
     const boom = new Error('refresh dead')
     const gate = {}
     gate.promise = new Promise((_, rej) => { gate.reject = rej })
@@ -151,7 +178,7 @@ describe('api client — refresh failure', () => {
   it('clears a fully-established session so the app bounces to /login', async () => {
     storedSession({ userId: 'u1', selectedSiteId: 's1' })
     window.history.replaceState({}, '', '/mawbs')
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -161,7 +188,7 @@ describe('api client — refresh failure', () => {
   it('leaves a half-finished login intact (no bounce back to the password step)', async () => {
     // user is mid multi-step login: profile exists but no site confirmed yet
     storedSession({ userId: 'u1' })
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -174,7 +201,7 @@ describe('api client — refresh failure', () => {
   it('keeps a mid-MFA login (no userId yet) intact too', async () => {
     // paso MFA/contraseña: se guardan flags, todavía no hay userId
     storedSession({ email: 'a@b.c', hasPasswordSet: true, mfaEnabled: true })
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -186,10 +213,70 @@ describe('api client — refresh failure', () => {
   // UNA sola vez al arrancar y nunca la relee. `auth.isAuthenticated` seguía en
   // true → el watch de App.vue no detenía el heartbeat → cada 30 s volvían el
   // heartbeat 401 y el refresh 401 en bucle. El interceptor debe apagar el store.
+  // REGRESIÓN de los 401 repetidos: si OTRA pestaña ya había borrado
+  // `aircargo_auth`, `clearLocalSession` salía por el `return` sin apagar este
+  // store. La pestaña seguía autenticada y golpeaba heartbeat/refresh cada 30 s
+  // contra una sesión inexistente. La decisión debe considerar el store vivo.
+  it('clears this tab even when another tab already removed aircargo_auth', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
+    const auth = useAuthStore()
+    expect(auth.isAuthenticated).toBe(true)
+
+    localStorage.removeItem('aircargo_auth') // pestaña B ya cerró sesión
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
+
+    await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
+
+    expect(auth.isAuthenticated).toBe(false)
+    expect(auth.userId).toBeNull()
+  })
+
+  it('declares the session dead once, then fast-fails later 401 waves', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
+    window.history.replaceState({}, '', '/mawbs')
+    h.post.mockRejectedValueOnce(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
+
+    await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow('refresh dead')
+    expect(h.post).toHaveBeenCalledTimes(1)
+
+    // Oleada siguiente (pollers de vista, peticiones que ya iban en vuelo):
+    // se rechaza sin pedir otro refresh.
+    h.post.mockResolvedValue({ data: {} })
+    await expect(ON_REJECT(err(401, '/api/b'))).rejects.toBeTruthy()
+    await expect(ON_REJECT(err(401, '/api/c'))).rejects.toBeTruthy()
+    expect(h.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('rearms the latch after a new successful login', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
+    h.post.mockRejectedValueOnce(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
+    await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow('refresh dead')
+
+    // Nuevo login en la misma pestaña → el interceptor de éxito rearma.
+    ON_OK({ config: { url: '/api/auth/login' }, data: {} })
+    storedSession({ userId: 'u2', selectedSiteId: 's1' })
+    setActivePinia(createPinia())
+    h.post.mockResolvedValue({ data: {} })
+
+    await expect(ON_REJECT(err(401, '/api/d'))).resolves.toBe(RETRIED)
+    expect(h.post).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not clear the session on a transient network failure', async () => {
+    storedSession({ userId: 'u1', selectedSiteId: 's1' })
+    const auth = useAuthStore()
+
+    h.post.mockRejectedValue(new Error('Network Error'))
+    await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow('Network Error')
+
+    expect(auth.isAuthenticated).toBe(true)
+    expect(localStorage.getItem('aircargo_auth')).not.toBeNull()
+  })
+
   it('clears the Pinia auth store too, not just localStorage', async () => {
     storedSession({ userId: 'u1', selectedSiteId: 's1' })
     window.history.replaceState({}, '', '/mawbs')
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     // El store arranca autenticado desde la sesión persistida.
     const auth = useAuthStore()
@@ -209,7 +296,7 @@ describe('api client — refresh failure', () => {
     auth.hasPasswordSet = true
     auth.mfaEnabled = true
     storedSession({ email: 'a@b.c', hasPasswordSet: true, mfaEnabled: true })
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -222,7 +309,7 @@ describe('api client — refresh failure', () => {
   it('returns the user to the view where the session died', async () => {
     storedSession({ userId: 'u1', selectedSiteId: 's1' })
     window.history.replaceState({}, '', '/receipts?flightId=f1')
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -237,7 +324,7 @@ describe('api client — refresh failure', () => {
   it('does not record a route when the session dies on the login page', async () => {
     storedSession({ userId: 'u1', selectedSiteId: 's1' })
     window.history.replaceState({}, '', '/login')
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -248,7 +335,7 @@ describe('api client — refresh failure', () => {
     storedSession({ userId: 'u1', selectedSiteId: 's1' })
     localStorage.setItem('warehouse_draft_AWB-1', '{"pieces":3}')
     window.history.replaceState({}, '', '/receipts')
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
 
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
 
@@ -257,7 +344,7 @@ describe('api client — refresh failure', () => {
 
   it('survives a corrupt aircargo_auth payload', async () => {
     localStorage.setItem('aircargo_auth', '{not json')
-    h.post.mockRejectedValue(new Error('refresh dead'))
+    h.post.mockRejectedValue(Object.assign(new Error('refresh dead'), { response: { status: 401 } }))
     await expect(ON_REJECT(err(401, '/api/a'))).rejects.toThrow()
   })
 })

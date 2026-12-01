@@ -19,6 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -182,19 +184,61 @@ public class LoadPlanningServiceImpl implements LoadPlanningService {
         flightClient.updateFlightStatus(flightId, "DEPARTED");
         publishFlightDeparted(flight);
 
-        // Marca todas las MAWB del vuelo como DEPARTED antes de liberar los ULDs.
         List<UldDTO> ulds = uldClient.getUlds(null, flightId);
+
+        // Calcula piezas despachadas por MAWB a partir de los ULDs del vuelo.
+        // Un MAWB queda DISPATCHED solo cuando todas sus piezas reservadas fueron
+        // cargadas en ULDs de este vuelo; si solo algunas fueron cargadas queda
+        // PARTIAL_DISPATCHED; si no hay piezas cargadas, se mantiene su estado actual.
+        Map<UUID, Integer> dispatchedPiecesByMawb = new HashMap<>();
         for (UldDTO uld : ulds) {
             List<UldAwbDTO> links = uld.getAwbs();
             if (links == null) {
                 links = uldClient.getUldAwbs(uld.getId(), null);
             }
-            for (UldAwbDTO link : links) {
-                if (link.getMawbId() != null) {
-                    MawbDTO mawb = mawbClient.getMawbById(link.getMawbId());
-                    if (mawb != null && !"DEPARTED".equals(mawb.getStatus())) {
-                        mawbClient.updateMawbStatus(link.getMawbId(), "DEPARTED");
+            if (links != null) {
+                for (UldAwbDTO link : links) {
+                    if (link.getMawbId() != null) {
+                        dispatchedPiecesByMawb.merge(link.getMawbId(),
+                                link.getPieces() != null ? link.getPieces() : 0,
+                                Integer::sum);
                     }
+                }
+            }
+        }
+
+        // Marca cada MAWB del vuelo como DISPATCHED (completo) o PARTIAL_DISPATCHED (parcial).
+        Set<UUID> processedMawbs = new HashSet<>();
+        for (UldDTO uld : ulds) {
+            List<UldAwbDTO> links = uld.getAwbs();
+            if (links == null) {
+                links = uldClient.getUldAwbs(uld.getId(), null);
+            }
+            if (links == null) continue;
+            for (UldAwbDTO link : links) {
+                if (link.getMawbId() == null || !processedMawbs.add(link.getMawbId())) continue;
+                try {
+                    MawbDTO mawb = mawbClient.getMawbById(link.getMawbId());
+                    if (mawb == null || !flightId.equals(mawb.getFlightId())) continue;
+                    String current = mawb.getStatus();
+                    if ("DISPATCHED".equals(current) || "PARTIAL_DISPATCHED".equals(current)) continue;
+                    Integer dispatched = dispatchedPiecesByMawb.getOrDefault(link.getMawbId(), 0);
+                    Integer total = mawb.getPieces() != null ? mawb.getPieces() : 0;
+                    String newStatus;
+                    if (total > 0 && dispatched >= total) {
+                        newStatus = "DISPATCHED";
+                    } else if (dispatched > 0) {
+                        newStatus = "PARTIAL_DISPATCHED";
+                    } else {
+                        newStatus = null;
+                    }
+                    if (newStatus != null) {
+                        mawbClient.updateMawbStatus(link.getMawbId(), newStatus);
+                        log.info("Close load plan {}: MAWB {} -> {} (dispatched={}/total={})",
+                                flightId, link.getMawbId(), newStatus, dispatched, total);
+                    }
+                } catch (Exception e) {
+                    log.warn("Failed to set MAWB status for {} on flight {}: {}", link.getMawbId(), flightId, e.getMessage());
                 }
             }
         }
@@ -242,18 +286,18 @@ public class LoadPlanningServiceImpl implements LoadPlanningService {
             List<MawbDTO> mawbs = mawbClient.getMawbsByFlight(flightId);
             for (MawbDTO mawb : mawbs) {
                 if (mawb.getId() == null) continue;
-                if (!"DEPARTED".equals(mawb.getStatus())) continue;
+                if (!"DISPATCHED".equals(mawb.getStatus()) && !"PARTIAL_DISPATCHED".equals(mawb.getStatus())) continue;
                 try {
-                    mawbClient.updateMawbStatus(mawb.getId(), "MANIFESTED");
+                    mawbClient.updateMawbStatus(mawb.getId(), "LOADED");
                     reverted++;
                 } catch (Exception e) {
-                    log.warn("Failed to revert MAWB {} to MANIFESTED: {}", mawb.getId(), e.getMessage());
+                    log.warn("Failed to revert MAWB {} to LOADED: {}", mawb.getId(), e.getMessage());
                 }
             }
         } catch (Exception e) {
             log.warn("Could not revert MAWBs for flight {}: {}", flightId, e.getMessage());
         }
-        log.info("Hold: reverted {} MAWB(s) to MANIFESTED for flight {}", reverted, flightId);
+        log.info("Hold: reverted {} MAWB(s) to LOADED for flight {}", reverted, flightId);
 
         return getByFlightId(flightId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Load plan not found after hold"));
@@ -263,7 +307,7 @@ public class LoadPlanningServiceImpl implements LoadPlanningService {
      * Recupera un load planning ya despachado ante una excepcion operativa.
      * Es la unica via para reincorporar al plan los ULDs que el despacho libero:
      * exige un tipo de excepcion y un motivo, revierte el vuelo a SCHEDULED,
-     * devuelve las MAWB a MANIFESTED y restaura todos los ULDs del vuelo con su
+     * devuelve las MAWB a LOADED y restaura todos los ULDs del vuelo con su
      * estado previo al despacho (mediante el snapshot guardado en el ULD service).
      */
     @Override
@@ -302,12 +346,12 @@ public class LoadPlanningServiceImpl implements LoadPlanningService {
             List<MawbDTO> mawbs = mawbClient.getMawbsByFlight(flightId);
             for (MawbDTO mawb : mawbs) {
                 if (mawb.getId() == null) continue;
-                if (!"DEPARTED".equals(mawb.getStatus())) continue;
+                if (!"DISPATCHED".equals(mawb.getStatus()) && !"PARTIAL_DISPATCHED".equals(mawb.getStatus())) continue;
                 try {
-                    mawbClient.updateMawbStatus(mawb.getId(), "MANIFESTED");
+                    mawbClient.updateMawbStatus(mawb.getId(), "LOADED");
                     reverted++;
                 } catch (Exception e) {
-                    log.warn("Failed to revert MAWB {} to MANIFESTED: {}", mawb.getId(), e.getMessage());
+                    log.warn("Failed to revert MAWB {} to LOADED: {}", mawb.getId(), e.getMessage());
                 }
             }
         } catch (Exception e) {

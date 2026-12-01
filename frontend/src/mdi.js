@@ -1,4 +1,4 @@
-import { mdiRadar, mdiAlertCircle, mdiAlert, mdiBell, mdiChartBar, mdiChartPie, mdiCheckAll, mdiApi, mdiSwapHorizontal, mdiCalendarMonth, mdiCamera, mdiCheck, mdiCheckCircle, mdiChevronRight, mdiClipboardList, mdiCodeTags, mdiCrown, mdiDownload, mdiEye, mdiEyeOff, mdiBookOpen, mdiInbox, mdiSend, mdiFile, mdiFolder, mdiShippingPallet, mdiFileDocument, mdiFileExport, mdiReceiptText, mdiFileUpload, mdiForklift, mdiGauge, mdiInformation, mdiKey, mdiViewGrid, mdiPageLayoutSidebarLeft, mdiLock, mdiLogout, mdiEmail, mdiMenu, mdiMinus, mdiWeatherNight, mdiPackageVariant, mdiPaperclip, mdiPalette, mdiImage, mdiPrinter, mdiPencil, mdiAirplaneTakeoff, mdiAirplaneLanding, mdiPlus, mdiRefresh, mdiRoutes, mdiScale, mdiMagnify, mdiCog, mdiShield, mdiShieldLock, mdiShieldAlert, mdiWeatherSunny, mdiDelete, mdiAccount, mdiAccountGroup, mdiClose, mdiTrendingUp, mdiTrendingDown, mdiTruck, mdiStore } from '@mdi/js'
+import { mdiRadar, mdiAlertCircle, mdiAlert, mdiBell, mdiChartBar, mdiChartPie, mdiCheckAll, mdiApi, mdiSwapHorizontal, mdiCalendarMonth, mdiCamera, mdiCheck, mdiCheckCircle, mdiChevronRight, mdiClipboardList, mdiCodeTags, mdiCrown, mdiDownload, mdiEraser, mdiEarth, mdiEye, mdiEyeOff, mdiBookOpen, mdiInbox, mdiSend, mdiFile, mdiFolder, mdiShippingPallet, mdiFileDocument, mdiFileExport, mdiReceiptText, mdiFileUpload, mdiForklift, mdiGauge, mdiInformation, mdiKey, mdiViewGrid, mdiPageLayoutSidebarLeft, mdiLock, mdiLogout, mdiEmail, mdiMenu, mdiMinus, mdiWeatherNight, mdiPackageVariant, mdiPaperclip, mdiPalette, mdiImage, mdiPrinter, mdiPencil, mdiAirplaneTakeoff, mdiAirplaneLanding, mdiPlus, mdiRefresh, mdiRoutes, mdiScale, mdiMagnify, mdiCog, mdiShield, mdiShieldLock, mdiShieldAlert, mdiWeatherSunny, mdiDelete, mdiAccount, mdiAccountGroup, mdiClose, mdiTrendingUp, mdiTrendingDown, mdiTruck, mdiStore } from '@mdi/js'
 import { mdiIcon } from './utils/mdiIcon'
 
 const md = (path) => mdiIcon(path)
@@ -25,6 +25,7 @@ export const mdiIcons = {
   CrownFilled: md(mdiCrown),
   Cog: md(mdiCog),
   Download: md(mdiDownload),
+  Eraser: md(mdiEraser),
   Eye: md(mdiEye),
   EyeOff: md(mdiEyeOff),
   File: md(mdiFile),
@@ -35,6 +36,7 @@ export const mdiIcons = {
   FileUpload: md(mdiFileUpload),
   Forklift: md(mdiForklift),
   Gauge: md(mdiGauge),
+  Globe: md(mdiEarth),
   Inbox: md(mdiInbox),
   Info: md(mdiInformation),
   Key: md(mdiKey),

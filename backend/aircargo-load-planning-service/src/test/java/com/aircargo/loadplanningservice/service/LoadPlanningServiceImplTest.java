@@ -139,7 +139,7 @@ class LoadPlanningServiceImplTest {
         UUID mawbId = UUID.randomUUID();
         MawbDTO departedMawb = new MawbDTO();
         departedMawb.setId(mawbId);
-        departedMawb.setStatus("DEPARTED");
+        departedMawb.setStatus("DISPATCHED");
         when(mawbClient.getMawbsByFlight(flightId)).thenReturn(List.of(departedMawb));
         when(uldClient.recoverFlight(flightId)).thenReturn(Map.of("recovered", 3));
         when(uldClient.getUlds(null, flightId)).thenReturn(List.of());
@@ -150,7 +150,7 @@ class LoadPlanningServiceImplTest {
         assertNotNull(plan);
         assertEquals(flightId, plan.getFlightId());
         verify(flightClient).updateFlightStatus(flightId, "SCHEDULED");
-        verify(mawbClient).updateMawbStatus(mawbId, "MANIFESTED");
+        verify(mawbClient).updateMawbStatus(mawbId, "LOADED");
         verify(uldClient).recoverFlight(flightId);
     }
 

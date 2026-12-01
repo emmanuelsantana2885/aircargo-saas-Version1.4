@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3 md:space-y-4">
     <!-- KPI Header -->
-    <div class="flex items-center gap-4 p-3 bg-white rounded border border-slate-200 text-[13px] font-mono text-slate-500">
+    <div class="flex items-center gap-4 p-3 bg-white rounded border border-slate-200 text-[13px] font-mono text-slate-700">
       <span>ULDs: <strong class="text-slate-900">{{ flightUlds.length }}</strong></span>
       <span>Pos: <strong class="text-slate-900">{{ flightPositions }}</strong></span>
       <span>Gross: <strong class="text-slate-900">{{ grossLbs }} lbs</strong></span>
@@ -45,11 +45,12 @@
       </section>
 
       <!-- ULD Detail Table -->
-      <section class="p-3 bg-white rounded border border-slate-200 overflow-x-auto">
+      <section class="p-3 bg-white rounded border border-slate-200">
         <h4 class="text-[12px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-2">ULDs en este vuelo</h4>
+        <div class="table-scroll-wrapper" style="max-height: 320px;">
         <table class="w-full text-[12px] font-mono border-collapse" style="min-width: 700px;">
           <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider">
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 uppercase tracking-wider">
               <th class="px-2 py-1.5 text-left">Pos</th>
               <th class="px-2 py-1.5 text-left">ULD</th>
               <th class="px-2 py-1.5 text-left">Tipo</th>
@@ -94,6 +95,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </section>
 
       <!-- Utilization -->

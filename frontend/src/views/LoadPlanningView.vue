@@ -50,11 +50,6 @@
         <component :is="icons.FileUpload" :size="16" :stroke-width="2" />
         <span class="hidden xl:inline">{{ t('loadPlanning.uploadManifest') }}</span>
       </button>
-      <button @click="exportPalletSheets" :title="t('loadPlanning.palletSheets')"
-        class="button ghost">
-        <component :is="icons.FileDescription" :size="16" :stroke-width="2" />
-        <span class="hidden xl:inline">{{ t('loadPlanning.palletSheets') }}</span>
-      </button>
       <button @click="exportToXLSX" :title="t('loadPlanning.exportManifest')"
         class="button ghost">
         <component :is="icons.FileExport" :size="16" :stroke-width="2" />
@@ -252,8 +247,6 @@
             <span class="text-center font-mono truncate" :title="tooltipOf(item.commodityCode)">{{ item.description }}</span>
             <span class="text-center flex items-center justify-center gap-1 min-w-0">
               <span class="font-mono truncate">{{ item.mawb }}</span>
-              <span v-if="item.status" class="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded"
-                :style="mawbStatusBadge(item.status)">{{ item.status }}</span>
             </span>
             <span class="text-center">{{ item.destino }}</span>
           </div>
@@ -275,7 +268,7 @@
         <div class="flex gap-2">
           <span class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-300"></span> Left Behind
           <span class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-400"></span> Incomplete
-          <span class="inline-block w-2.5 h-2.5 rounded-sm bg-surface-hover0"></span> In Ramp
+          <span class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-500"></span> In Ramp
         </div>
       </div>
     </footer>
@@ -422,7 +415,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import LocaleDatePicker from '../components/LocaleDatePicker.vue'
@@ -670,15 +663,6 @@ function posCellClass(pos) {
     : 'pos-regular'
 }
 
-function mawbStatusBadge(status) {
-  const s = (status || '').toUpperCase()
-  if (s === 'RECEIVED') return { background: '#fef3c7', color: '#92400e' }
-  if (s === 'MANIFESTED') return { background: '#d1fae5', color: '#065f46' }
-  if (s === 'DEPARTED' || s === 'ARRIVED') return { background: '#dbeafe', color: '#1e40af' }
-  if (s === 'BOOKED') return { background: '#f1f5f9', color: '#475569' }
-  return { background: '#f1f5f9', color: '#94a3b8' }
-}
-
 const positionSummary = computed(() => {
   const posMap = {}
   for (const uld of activeManifest.value) {
@@ -821,7 +805,7 @@ function getCardBorderStyle(status) {
 function getStatusDotColor(status) {
   switch (status) {
     case 'LEFT_BEHIND': return 'bg-slate-400'
-    case 'BUILT': return 'bg-surface-hover0'
+    case 'BUILT': return 'bg-slate-500'
     case 'SEALED': return 'bg-slate-600'
     case 'LOADED': return 'bg-slate-950'
     case 'OPEN':
@@ -1470,7 +1454,7 @@ function exportToXLSX() {
           i === 0 ? (uldGroup.sello || '-') : '',
           i === 0 ? (uldGroup.pos || '-') : '',
           fullLabelOf(item.commodityCode) || item.description || '',
-          item.mawb + (item.status ? ' [' + item.status + ']' : ''),
+          item.mawb,
           item.destino || '-'
         ])
       }
@@ -1518,13 +1502,6 @@ async function exportToCSV() {
   }
 }
 
-watch(() => uldsStore.activeUlds, (newUlds) => {
-  console.warn('LoadPlanning actualizado con', newUlds?.length || 0, 'ULDs')
-}, { deep: true })
-
-watch(calculatedTotals, (t) => {
-  console.warn('[WEIGHT] Gross:', t.gross, 'lbs | Tare:', t.tare, 'lbs | Effective Gross:', t.effectiveGross, 'lbs | Payload:', t.payloadLbs, 'lbs (' + t.payloadKg + ' kg) | Disponible:', t.availableLbs, 'lbs')
-}, { deep: true })
 </script>
 
 <style scoped>

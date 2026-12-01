@@ -1,10 +1,25 @@
 import { onMounted, onUnmounted, unref } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { isSessionDead } from '@/api/client'
 
 export function useLiveRefresh(refresh, { interval = 30000, pauses = [] } = {}) {
   let timer = null
 
+  // Sin sesión operativa el refresco periódico sobra: cada tick sería un 401 y,
+  // con la sesión ya muerta, un refresh condenado a fallar cada 30 s (que es lo
+  // que llenaba la consola mientras la redirección a /login estaba en curso).
+  const noSession = () => {
+    if (isSessionDead()) return true
+    try {
+      return !useAuthStore().isAuthenticated
+    } catch {
+      return false
+    }
+  }
+
   const paused = () => {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return true
+    if (noSession()) return true
     return pauses.some(p => (typeof p === 'function' ? p() : unref(p)))
   }
 

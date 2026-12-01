@@ -16,6 +16,17 @@ public class Uld {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
+    /**
+     * Bloqueo optimista: si otro operador guardó este ULD entre la lectura y la
+     * escritura, la transacción falla (409) en vez de sobrescribir su trabajo.
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+
     @Column(name = "airline_id", nullable = false)
     private UUID airlineId;
 

@@ -30,15 +30,11 @@
   }
 }
 
-/* Table scrolling on mobile */
+/* Table scrolling on mobile/tablet: keep both axes scrollable on screen */
 @media (max-width: 1023px) {
   .table-scroll-wrapper {
     -webkit-overflow-scrolling: touch;
-    overflow-x: auto;
-    overflow-y: visible;
-  }
-  .ds-table-section {
-    overflow: visible;
+    overflow: auto;
   }
   .data-table, .ds-table-header {
     min-width: 100% !important;
@@ -273,9 +269,11 @@
   }
 }
 
-/* Select/Dropdown mobile fixes */
+/* Select/Dropdown mobile fixes
+ * El chevron solo tiene sentido en un desplegable: aplicarlo a `.ds-input`
+ * dibujaba una flecha tambien en los campos de texto (parecian selects). */
 @media (max-width: 767px) {
-  select, .ds-input, .ds-select {
+  select, .ds-select, .ds-input:is(select) {
     -webkit-appearance: none !important;
     appearance: none !important;
     background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
@@ -545,19 +543,13 @@ html, body {
 
 /* ── Tablet (768px – 1023px) ── */
 @media (min-width: 768px) and (max-width: 1023px) {
-  /* Sidebar colapsado automático para liberar ancho de contenido */
-  .app-layout > aside {
-    width: var(--sidebar-width-collapsed) !important;
-  }
-  .app-layout > div {
-    margin-left: var(--sidebar-width-collapsed) !important;
-  }
-  .sidebar-nav, .sidebar-user {
-    display: none !important;
-  }
-  .sidebar-logo span, .sidebar-site {
-    display: none !important;
-  }
+  /* El rail de 60 px lo aplica el COMPONENTE (Sidebar.vue pone collapsed=true
+   * al entrar en esta franja), así ancho, markup compacto y margen de App.vue
+   * quedan sincronizados. Aquí NO se fuerza `width`/`margin-left` ni se
+   * esconden `.sidebar-nav`/`.sidebar-user`: al hacerlo con el markup
+   * expandido el logo se derramaba sobre el título de la página y, si el
+   * usuario expandía el rail, el contenido se quedaba en 60 px y quedaba
+   * debajo del sidebar. */
   .nav-item, .nav-item-collapsed {
     justify-content: center !important;
     padding: 10px 8px !important;
@@ -566,8 +558,8 @@ html, body {
   .nav-item span {
     display: none !important;
   }
-  /* Tablas: permitir scroll sin min-width forzado excesivo */
-  .data-table, .ds-table-header, .table-scroll-wrapper {
+  /* Tablas: forzar ancho mínimo al contenido para habilitar scroll horizontal; el wrapper mantiene overflow:auto */
+  .data-table, .ds-table-header {
     min-width: max-content !important;
   }
   .ds-table-section {

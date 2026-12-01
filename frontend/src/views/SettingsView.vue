@@ -1,8 +1,10 @@
 <template>
   <div class="ds-page max-w-6xl mx-auto">
-    <div class="ds-section-header mb-4">
-      <h1 class="ds-title">{{ t('settings.title') }}</h1>
-    </div>
+      <div class="ds-section-header mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="ds-title">{{ t('settings.title') }}</h1>
+        </div>
+      </div>
 
     <!-- Tabs: en móvil scroll horizontal (evita desbordar/amontonar) -->
     <div class="flex gap-1 mb-4 settings-tabs">
@@ -102,7 +104,7 @@
                   :class="user.mfaEnabled
                     ? (user.mfaLocked
                       ? 'bg-red-50 text-red-800'
-                      : 'bg-green-50 text-green-800')
+                      : 'bg-green-50 text-green-900')
                     : 'bg-surface-hover text-secondary'">
                   {{ user.mfaLocked ? t('settings.users.mfaStatus.locked') : (user.mfaEnabled ? t('settings.users.mfaStatus.active') : t('settings.users.mfaStatus.inactive')) }}
                 </span>
@@ -117,15 +119,15 @@
                     <button v-if="!user.mfaLocked" @click="lockMfaUser(user)"
                       class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-red-50 text-red-800">{{ t('settings.users.lockMfa') }}</button>
                     <button v-if="user.mfaLocked" @click="unlockMfaUser(user)"
-                      class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-50 text-green-800">{{ t('settings.users.unlockMfa') }}</button>
+                      class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-50 text-green-900">{{ t('settings.users.unlockMfa') }}</button>
                     <button @click="disableMfaUser(user)"
                       class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-red-50 text-red-800">{{ t('settings.users.disableMfa') }}</button>
                     <button @click="resetMfaUser(user)"
-                      class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-amber-50 text-amber-800"
+                      class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-amber-50 text-amber-900"
                       :title="t('settings.users.resetMfaHint')">{{ t('settings.users.resetMfa') }}</button>
                   </template>
                   <button v-if="!user.mfaEnabled" @click="openMfaSetup(user)"
-                    class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-50 text-green-800">{{ t('settings.users.enableMfa') }}</button>
+                    class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-50 text-green-900">{{ t('settings.users.enableMfa') }}</button>
                   <button @click="removeUser(user)" class="ds-btn-secondary !px-2 !py-1 !text-[12px]">{{ t('common.delete') }}</button>
                 </div>
               </td>
@@ -195,15 +197,15 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Email</label>
+              <label class="ds-label block mb-0.5">{{ t('users.table.email') }}</label>
               <input v-model="createForm.email" type="email" required class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Nombre</label>
+              <label class="ds-label block mb-0.5">{{ t('users.table.name') }}</label>
               <input v-model="createForm.fullName" required class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Rol</label>
+              <label class="ds-label block mb-0.5">{{ t('users.table.role') }}</label>
               <select v-model="createForm.role" class="ds-input">
                 <option v-for="r in roles" :key="r" :value="r">{{ roleLabel(r) }}</option>
               </select>
@@ -281,7 +283,7 @@
                   {{ generatedPassword }}
                 </code>
                 <button @click="copyPassword"
-                  class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-100 text-green-800">
+                  class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-100 text-green-900">
                   {{ t('common.copy') }}
                 </button>
               </div>
@@ -356,22 +358,22 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código</label>
+              <label class="ds-label block mb-0.5">{{ t('common.code') }}</label>
               <input v-model="siteForm.code" maxlength="10" required class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Nombre</label>
+              <label class="ds-label block mb-0.5">{{ t('common.name') }}</label>
               <input v-model="siteForm.name" required class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">País</label>
+              <label class="ds-label block mb-0.5">{{ t('common.country') }}</label>
               <input v-model="siteForm.country" maxlength="60" class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Activo</label>
+              <label class="ds-label block mb-0.5">{{ t('common.active') }}</label>
               <select v-model="siteForm.isActive" class="ds-input">
-                <option :value="true">Sí</option>
-                <option :value="false">No</option>
+                <option :value="true">{{ t('common.yes') }}</option>
+                <option :value="false">{{ t('common.no') }}</option>
               </select>
             </div>
             <div class="flex gap-2 pt-2">
@@ -390,19 +392,19 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código</label>
+              <label class="ds-label block mb-0.5">{{ t('common.code') }}</label>
               <input v-model="siteCreateForm.code" maxlength="10" required class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Nombre</label>
+              <label class="ds-label block mb-0.5">{{ t('common.name') }}</label>
               <input v-model="siteCreateForm.name" required class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">País</label>
+              <label class="ds-label block mb-0.5">{{ t('common.country') }}</label>
               <input v-model="siteCreateForm.country" maxlength="60" class="ds-input">
             </div>
             <div class="flex gap-2 pt-2">
-              <button @click="saveSiteCreate" class="ds-btn-primary flex-1 justify-center">Crear</button>
+              <button @click="saveSiteCreate" class="ds-btn-primary flex-1 justify-center">{{ t('common.add') }}</button>
               <button @click="showSiteCreate = false" class="ds-btn-secondary flex-1 justify-center">{{ t('common.cancel') }}</button>
             </div>
           </div>
@@ -427,12 +429,12 @@
         <table class="data-table w-full" style="min-width: 600px">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Nombre</th>
-              <th>IATA</th>
-              <th>País</th>
-              <th class="text-center" style="width: 80px">Activo</th>
-              <th class="text-right" style="width: 140px">Acciones</th>
+              <th>{{ t('common.code') }}</th>
+              <th>{{ t('common.name') }}</th>
+              <th>{{ t('common.iataCode') }}</th>
+              <th>{{ t('common.country') }}</th>
+              <th class="text-center" style="width: 80px">{{ t('common.active') }}</th>
+              <th class="text-right" style="width: 140px">{{ t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -474,26 +476,26 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código</label>
+              <label class="ds-label block mb-0.5">{{ t('common.code') }}</label>
               <input v-model="airlineForm.code" maxlength="10" required class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Nombre</label>
+              <label class="ds-label block mb-0.5">{{ t('common.name') }}</label>
               <input v-model="airlineForm.name" required class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Código IATA</label>
+              <label class="ds-label block mb-0.5">{{ t('common.iataCode') }}</label>
               <input v-model="airlineForm.iataCode" maxlength="3" class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">País</label>
+              <label class="ds-label block mb-0.5">{{ t('common.country') }}</label>
               <input v-model="airlineForm.country" maxlength="60" class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Activo</label>
+              <label class="ds-label block mb-0.5">{{ t('common.active') }}</label>
               <select v-model="airlineForm.isActive" class="ds-input">
-                <option :value="true">Sí</option>
-                <option :value="false">No</option>
+                <option :value="true">{{ t('common.yes') }}</option>
+                <option :value="false">{{ t('common.no') }}</option>
               </select>
             </div>
             <div class="flex gap-2 pt-2">
@@ -512,23 +514,23 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código</label>
+              <label class="ds-label block mb-0.5">{{ t('common.code') }}</label>
               <input v-model="airlineCreateForm.code" maxlength="10" required class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Nombre</label>
+              <label class="ds-label block mb-0.5">{{ t('common.name') }}</label>
               <input v-model="airlineCreateForm.name" required class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Código IATA</label>
+              <label class="ds-label block mb-0.5">{{ t('common.iataCode') }}</label>
               <input v-model="airlineCreateForm.iataCode" maxlength="3" class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">País</label>
+              <label class="ds-label block mb-0.5">{{ t('common.country') }}</label>
               <input v-model="airlineCreateForm.country" maxlength="60" class="ds-input">
             </div>
             <div class="flex gap-2 pt-2">
-              <button @click="saveAirlineCreate" class="ds-btn-primary flex-1 justify-center">Crear</button>
+              <button @click="saveAirlineCreate" class="ds-btn-primary flex-1 justify-center">{{ t('common.add') }}</button>
               <button @click="showAirlineCreate = false" class="ds-btn-secondary flex-1 justify-center">{{ t('common.cancel') }}</button>
             </div>
           </div>
@@ -621,11 +623,11 @@
         <table class="data-table w-full" style="min-width: 700px">
           <thead>
             <tr>
-              <th>Tipo ULD</th>
-              <th class="text-right">Tara default (lbs)</th>
-              <th class="text-right">Max Gross (lbs)</th>
-              <th>Notas</th>
-              <th class="text-right" style="width: 120px">Acciones</th>
+              <th>{{ t('settings.uldConfig.uldType') }}</th>
+              <th class="text-right">{{ t('settings.uldConfig.defaultTare') }}</th>
+              <th class="text-right">{{ t('settings.uldConfig.maxGross') }}</th>
+              <th>{{ t('common.notes') }}</th>
+              <th class="text-right" style="width: 120px">{{ t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -672,7 +674,7 @@
           <span class="text-[12px] font-bold uppercase tracking-wider text-secondary">{{ t('settings.uldConfig.catalog.title', { n: uldCatalog.length }) }}</span>
           <span class="text-[11px] text-tertiary">{{ t('settings.uldConfig.catalog.hint') }}</span>
         </div>
-        <div class="overflow-y-auto" style="max-height: 280px">
+        <div class="table-scroll-wrapper" style="max-height: 280px">
           <table class="data-table data-table--light w-full">
             <thead>
               <tr>
@@ -689,7 +691,7 @@
                 <td class="px-4 py-1.5">
                   <button v-if="tp.id" @click="toggleUldTypeActive(tp)"
                     class="text-[11px] font-bold px-2 py-0.5 rounded-full border transition-colors"
-                      :class="tp.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-surface-hover text-secondary border-strong'">
+                      :class="tp.isActive ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-surface-hover text-secondary border-strong'">
                     {{ tp.isActive ? t('settings.uldConfig.catalog.active') : t('settings.uldConfig.catalog.inactive') }}
                   </button>
                   <span v-else class="text-[11px] text-slate-300">legacy</span>
@@ -741,8 +743,8 @@
         <span class="ds-stat">{{ t('settings.commodities.count', { n: commodityList.length }) }}</span>
         <div class="flex gap-2">
           <div class="flex items-center gap-1">
-            <input v-model="commodityTotpCode" type="text" inputmode="numeric" maxlength="6"
-              placeholder="TOTP" class="ds-input !w-20 !py-1 !text-[11px] font-mono text-center" title="Código TOTP para todas las acciones">
+              <input v-model="commodityTotpCode" type="text" inputmode="numeric" maxlength="6"
+              :placeholder="t('settings.commodities.totpCode')" class="ds-input !w-20 !py-1 !text-[11px] font-mono text-center" :title="t('settings.commodities.totpCode')">
           </div>
           <button @click="restoreCommodityDefaults" class="ds-btn-secondary" :disabled="commodityTotpCode.length !== 6">
             {{ t('settings.commodities.restoreDefaults') }}
@@ -758,13 +760,13 @@
         <table class="data-table w-full" style="min-width: 700px">
           <thead>
             <tr>
-              <th>Código</th>
-              <th>Etiqueta</th>
-              <th>Descripción</th>
-              <th>Color</th>
-              <th class="text-right">Orden</th>
-              <th class="text-center" style="width: 80px">Activo</th>
-              <th class="text-right" style="width: 140px">Acciones</th>
+              <th>{{ t('common.code') }}</th>
+              <th>{{ t('common.label') }}</th>
+              <th>{{ t('common.description') }}</th>
+              <th>{{ t('common.color') }}</th>
+              <th class="text-right">{{ t('common.order') }}</th>
+              <th class="text-center" style="width: 80px">{{ t('common.active') }}</th>
+              <th class="text-right" style="width: 140px">{{ t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -811,39 +813,39 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código</label>
+              <label class="ds-label block mb-0.5">{{ t('common.code') }}</label>
               <input v-model="commodityForm.code" maxlength="50" required class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Etiqueta</label>
+              <label class="ds-label block mb-0.5">{{ t('common.label') }}</label>
               <input v-model="commodityForm.label" maxlength="100" class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Descripción</label>
-              <input v-model="commodityForm.description" maxlength="500" class="ds-input" placeholder="Descripción opcional">
+              <label class="ds-label block mb-0.5">{{ t('common.description') }}</label>
+              <input v-model="commodityForm.description" maxlength="500" class="ds-input" :placeholder="t('settings.commodities.descriptionPlaceholder')">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Color (hex)</label>
+              <label class="ds-label block mb-0.5">{{ t('settings.commodities.colorHex') }}</label>
               <div class="flex items-center gap-2">
                 <input v-model="commodityForm.color" maxlength="20" class="ds-input font-mono" placeholder="#94a3b8">
                 <span class="w-8 h-8 rounded border border-strong inline-block flex-shrink-0" :style="{ backgroundColor: commodityForm.color || '#94a3b8' }"></span>
               </div>
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Orden</label>
+              <label class="ds-label block mb-0.5">{{ t('common.order') }}</label>
               <input v-model.number="commodityForm.sortOrder" type="number" class="ds-input font-mono">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Activo</label>
+              <label class="ds-label block mb-0.5">{{ t('common.active') }}</label>
               <select v-model="commodityForm.isActive" class="ds-input">
-                <option :value="true">Sí</option>
-                <option :value="false">No</option>
+                <option :value="true">{{ t('common.yes') }}</option>
+                <option :value="false">{{ t('common.no') }}</option>
               </select>
             </div>
             <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <label class="ds-label block mb-0.5 text-amber-800">Código TOTP (Authenticator)</label>
+              <label class="ds-label block mb-0.5 text-amber-800">{{ t('settings.commodities.totpLabel') }}</label>
               <input v-model="commodityTotpCode" type="text" inputmode="numeric" maxlength="6"
-                placeholder="000000" class="ds-input text-center font-mono tracking-wider">
+                :placeholder="t('settings.commodities.totpCode')" class="ds-input text-center font-mono tracking-wider">
             </div>
             <div class="flex gap-2 pt-2">
               <button @click="saveCommodityEdit" :disabled="commodityTotpCode.length !== 6"
@@ -862,32 +864,32 @@
           </div>
           <div class="p-6 space-y-3">
             <div>
-              <label class="ds-label block mb-0.5">Código</label>
+              <label class="ds-label block mb-0.5">{{ t('common.code') }}</label>
               <input v-model="commodityCreateForm.code" maxlength="50" required class="ds-input font-mono uppercase">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Etiqueta</label>
+              <label class="ds-label block mb-0.5">{{ t('common.label') }}</label>
               <input v-model="commodityCreateForm.label" maxlength="100" class="ds-input">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Descripción</label>
-              <input v-model="commodityCreateForm.description" maxlength="500" class="ds-input" placeholder="Descripción opcional">
+              <label class="ds-label block mb-0.5">{{ t('common.description') }}</label>
+              <input v-model="commodityCreateForm.description" maxlength="500" class="ds-input" :placeholder="t('settings.commodities.descriptionPlaceholder')">
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Color (hex)</label>
+              <label class="ds-label block mb-0.5">{{ t('settings.commodities.colorHex') }}</label>
               <div class="flex items-center gap-2">
                 <input v-model="commodityCreateForm.color" maxlength="20" class="ds-input font-mono" placeholder="#94a3b8">
                 <span class="w-8 h-8 rounded border border-strong inline-block flex-shrink-0" :style="{ backgroundColor: commodityCreateForm.color || '#94a3b8' }"></span>
               </div>
             </div>
             <div>
-              <label class="ds-label block mb-0.5">Orden</label>
+              <label class="ds-label block mb-0.5">{{ t('common.order') }}</label>
               <input v-model.number="commodityCreateForm.sortOrder" type="number" class="ds-input font-mono">
             </div>
             <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <label class="ds-label block mb-0.5 text-amber-800">Código TOTP (Authenticator)</label>
+              <label class="ds-label block mb-0.5 text-amber-800">{{ t('settings.commodities.totpLabel') }}</label>
               <input v-model="commodityTotpCode" type="text" inputmode="numeric" maxlength="6"
-                placeholder="000000" class="ds-input text-center font-mono tracking-wider">
+                :placeholder="t('settings.commodities.totpCode')" class="ds-input text-center font-mono tracking-wider">
             </div>
             <div class="flex gap-2 pt-2">
               <button @click="saveCommodityCreate" :disabled="commodityTotpCode.length !== 6"
@@ -1018,7 +1020,7 @@
             <div class="flex items-center gap-3">
               <button @click="doRestore" :disabled="restoring ||
                   (restoreSource === 'local' ? !restoreFilePath.trim() : !restoreUrl.trim())"
-                class="bg-red-600 hover:bg-red-700 text-white text-[12px] whitespace-nowrap rounded-lg px-3 py-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                class="bg-red-800 hover:bg-red-700 text-white text-[12px] whitespace-nowrap rounded-lg px-3 py-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
                 {{ restoring ? t('settings.backups.restoring') : t('settings.backups.restoreBtn') }}
               </button>
               <span class="text-[11px] text-tertiary">{{ t('settings.backups.restoreSafety') }}</span>
@@ -1042,7 +1044,7 @@
               {{ t('common.refresh') }}
             </button>
           </div>
-          <div class="overflow-x-auto max-h-72 overflow-y-auto">
+          <div class="table-scroll-wrapper max-h-72">
             <table class="data-table data-table--light w-full">
               <thead class="sticky top-0 bg-surface-hover">
                 <tr>
@@ -1065,8 +1067,8 @@
                   <td class="px-3 py-1.5">{{ formatBytes(h.sizeBytes) }}</td>
                   <td class="px-3 py-1.5">
                     <span :class="h.status === 'SUCCESS'
-                      ? 'text-emerald-700 bg-emerald-50'
-                      : 'text-red-700 bg-red-50'"
+                      ? 'text-emerald-800 bg-emerald-50'
+                      : 'text-red-800 bg-red-50'"
                       class="px-1.5 py-0.5 rounded text-[10px] font-medium">{{ h.status }}</span>
                   </td>
                   <td class="px-3 py-1.5 text-secondary">{{ formatDateTime(h.createdAt) }}</td>
@@ -1112,9 +1114,7 @@
             <div class="bg-surface-hover border border-strong rounded p-3">
               <p class="text-[11px] text-primary leading-relaxed">
                 <strong class="text-primary">{{ t('settings.apiBi.ec2Deploy') }}</strong>
-                Abre la app en tu navegador con la URL publica del servidor.
-                La URL se detecta automaticamente. nginx proxys las llamadas <code class="bg-surface-hover px-1 rounded font-mono text-[10px]">/api/</code> al gateway internamente.
-                Las URLs de abajo ya apuntan al lugar correcto.
+                {{ t('settings.apiBi.ec2Desc') }}
               </p>
               <div class="bg-slate-900 text-green-400 rounded p-2 font-mono text-[11px] mt-2 overflow-x-auto">
                 <div class="text-secondary"># {{ t('settings.apiBi.ec2Example') }}</div>
@@ -1127,22 +1127,22 @@
             <div>
               <label class="ds-label block mb-1">{{ t('settings.apiBi.serviceName') }}</label>
               <div class="flex items-center gap-2">
-                <input :value="biToken || ''" readonly placeholder="Genera el token para conectarte a Power BI"
+                <input :value="biToken || ''" readonly :placeholder="t('settings.apiBi.tokenPlaceholder')"
                   class="ds-input font-mono text-[10px] flex-1 bg-surface-hover select-all">
                 <button :disabled="!biToken || biTokenLoading" @click="copyToClipboard(biToken, 'token')"
                   class="ds-btn-secondary text-[12px] whitespace-nowrap disabled:opacity-30">
                   {{ copied && copiedEndpoint === 'token' ? t('common.copied', {text:''}) : t('common.copy') }}
                 </button>
                 <button @click="loadServiceToken" :disabled="biTokenLoading"
-                  class="ds-btn-secondary text-[12px] whitespace-nowrap disabled:opacity-40">{{ biTokenLoading ? 'Generando...' : 'Regenerar' }}</button>
+                  class="ds-btn-secondary text-[12px] whitespace-nowrap disabled:opacity-40">{{ biTokenLoading ? t('settings.apiBi.generating') : t('settings.apiBi.regenerate') }}</button>
               </div>
               <p v-if="biTokenError" class="text-[11px] text-danger mt-1">{{ biTokenError }}</p>
               <p v-else-if="biToken" class="text-[11px] text-tertiary mt-1">
-                Cuenta: <span class="font-mono">bi@rannik.com</span> (BI_USER) — Generado
-                <template v-if="biTokenExpiry">· Expira: {{ biTokenExpiry }}</template>
+                <span>{{ t('settings.apiBi.accountGenerated', { account: 'bi@rannik.com', role: 'BI_USER' }).split('bi@rannik.com')[0] }}</span><span class="font-mono">bi@rannik.com</span><span>{{ t('settings.apiBi.accountGenerated', { account: 'bi@rannik.com', role: 'BI_USER' }).split('bi@rannik.com')[1] }}</span>
+                <template v-if="biTokenExpiry"> · {{ t('settings.apiBi.expires', { date: biTokenExpiry }) }}</template>
               </p>
               <p v-else class="text-[11px] text-tertiary mt-1">
-                Cuenta: <span class="font-mono">bi@rannik.com</span> (BI_USER) — Pulsa "Regenerar" para emitir un token de servicio.
+                <span>{{ t('settings.apiBi.accountPrompt', { account: 'bi@rannik.com', role: 'BI_USER' }).split('bi@rannik.com')[0] }}</span><span class="font-mono">bi@rannik.com</span><span>{{ t('settings.apiBi.accountPrompt', { account: 'bi@rannik.com', role: 'BI_USER' }).split('bi@rannik.com')[1] }}</span>
               </p>
             </div>
 
@@ -1231,7 +1231,7 @@
             <details class="group">
               <summary class="flex items-center gap-2 cursor-pointer text-[13px] font-semibold text-slate-800 hover:text-accent-strong select-none">
                 <svg class="w-4 h-4 text-amber-500 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                Power BI — Power Query (M)
+                {{ t('settings.apiBi.powerBIQueryM') }}
               </summary>
               <div class="mt-2 ml-6 space-y-2 text-[12px] text-secondary leading-relaxed">
                 <p class="font-medium text-slate-800">{{ t('settings.apiBi.pythonDirectDesc') }}</p>
@@ -1290,7 +1290,7 @@
                   <li>Configura: URL base <code class="bg-surface-hover px-1 rounded font-mono text-[11px]">{{ gatewayUrl }}</code> &middot; API Key <code class="bg-surface-hover px-1 rounded font-mono text-[11px]">TOKEN_AQUI</code> &middot; Endpoint (ej. <code class="bg-surface-hover px-1 rounded font-mono text-[11px]">bi/flights</code>) &middot; Filas máximas</li>
                   <li>Las columnas se derivan del endpoint autom&aacute;ticamente</li>
                 </ol>
-                <div class="bg-amber-50 border border-amber-200 rounded p-2 text-[11px] text-amber-800 leading-relaxed">
+                <div class="bg-amber-50 border border-amber-200 rounded p-2 text-[11px] text-amber-900 leading-relaxed">
                   <strong>HTTPS obligatorio:</strong> Apps Script corre en la nube de Google. Si el servidor es HTTP/privado, pon un t&uacute;nel HTTPS delante (Caddy/Let's Encrypt, Cloudflare Tunnel, ngrok) o usa la <strong>conexi&oacute;n directa PostgreSQL</strong> (ver Apache Superset abajo): Looker Studio acepta el conector nativo PostgreSQL con <code class="bg-amber-100 px-1 rounded font-mono text-[10px]">bi_reader</code>.
                 </div>
               </div>
@@ -1349,8 +1349,6 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usersApi } from '../api/users'
-
-const { t } = useI18n()
 import { sitesApi } from '../api/sites'
 import { airlinesApi } from '../api/airlines'
 import { calcConfigApi } from '../api/receiptCalcConfig'
@@ -1366,6 +1364,7 @@ import { extractError } from '../utils/error'
 import client from '../api/client'
 import { authApi } from '../api/auth'
 
+const { t } = useI18n()
 const toast = useToastStore()
 const { confirm } = useConfirm()
 const auth = useAuthStore()

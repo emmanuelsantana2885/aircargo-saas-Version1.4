@@ -10,14 +10,14 @@
       <component :is="icons.Menu" :size="16" :stroke-width="2" />
     </button>
     <div class="brand">
-      <i class="pi pi-box"></i>
+      <component :is="icons.Package" :size="20" :stroke-width="1.8" />
       <span>AirCargo<small>{{ auth.selectedSite?.code || 'SDQ' }} · {{ t('header.brandModule') }}</small></span>
     </div>
     <div class="spacer"></div>
     <div class="header-actions">
       <LanguageSwitcher />
-      <span class="h-chip hide-sm"><i class="pi pi-globe"></i> {{ auth.selectedSite?.code || 'SDQ' }}</span>
-      <span class="h-chip hide-sm"><i class="pi pi-user"></i> {{ auth.fullName || auth.email }} — {{ roleLabel }}</span>
+      <span class="h-chip hide-sm"><component :is="icons.Globe" :size="13" :stroke-width="2" /> {{ auth.selectedSite?.code || 'SDQ' }}</span>
+      <span class="h-chip hide-sm"><component :is="icons.User" :size="13" :stroke-width="2" /> {{ auth.fullName || auth.email }} — {{ roleLabel }}</span>
       <button @click="toggleIconLib" class="ctrl-chip" :title="t('header.appearanceIconLib')">{{ iconCode }}</button>
       <button @click="cycleFont" class="ctrl-chip" :title="t('header.fontHint')">{{ fontLabel }}</button>
       <button @click="cycleDensity" class="ctrl-chip" :title="t('header.densityHint')">{{ densityLabel }}</button>
@@ -88,23 +88,36 @@
         </div>
         <div class="max-h-[70vh] overflow-y-auto px-3 py-3 flex flex-col gap-3"
           style="scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent;">
-          <div class="grid grid-cols-6 gap-1.5">
-            <button v-for="(th, key) in THEMES" :key="key" type="button"
-              class="h-8 rounded-lg ring-1 ring-inset ring-white/10 transition-all"
-              :class="themeKey === key ? 'ring-2 ring-white scale-105' : 'opacity-80 hover:opacity-100 hover:ring-white/50'"
-              :style="{ background: accentFor(key, tone).acc }"
-              :title="th.name + ' · ' + th.mode" :aria-label="th.name + ' · ' + th.mode"
-              @click="pickTheme(key)">
-              <span v-if="themeKey === key" class="flex items-center justify-center h-full text-white drop-shadow" style="font-size: 12px">✓</span>
-            </button>
+          <!-- Dos filas con su rótulo en vez de una rejilla plana: con 26
+               temas, media rejilla es clara y la otra media oscura, y sin
+               separación el usuario no sabe si la diferencia es de tono o de
+               modo. El orden dentro de cada grupo es el del catálogo. -->
+          <div class="flex items-baseline justify-between gap-2 -mb-1">
+            <span class="text-[11.5px] font-bold" style="color: rgba(255,255,255,0.85)">{{ THEMES[previewId || themeKey]?.name }}</span>
+            <span class="text-[9.5px] text-right leading-tight" style="color: rgba(255,255,255,0.4)">{{ t('header.appearancePreviewHint') }}</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5">
+          <div v-for="g in themeGroups" :key="g.id" class="flex flex-col gap-1.5" @mouseleave="endPreview()">
+            <span class="text-[10px] font-bold uppercase tracking-widest" style="color: rgba(255,255,255,0.45)">{{ g.label }}</span>
+            <div class="grid grid-cols-6 gap-1.5">
+              <button v-for="(th, key) in g.themes" :key="key" type="button"
+                class="h-8 rounded-lg ring-1 ring-inset ring-white/10 transition-all"
+                :class="themeKey === key ? 'ring-2 ring-white scale-105' : 'opacity-80 hover:opacity-100 hover:ring-white/50'"
+                :style="{ background: accentFor(key, tone).acc }"
+                :title="th.name" :aria-label="th.name + ' · ' + th.mode"
+                @mouseenter="previewThemeKey(key)"
+                @click="pickTheme(key)">
+                <span v-if="themeKey === key" class="flex items-center justify-center h-full text-white drop-shadow" style="font-size: 12px">✓</span>
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" @mouseleave="endPreview()">
             <span class="shrink-0 text-[10px] font-bold uppercase tracking-widest mr-1" style="color: rgba(255,255,255,0.45)">{{ t('header.appearanceTone') }}</span>
             <button v-for="(tn, i) in TONE_NAMES" :key="`t${i}`" type="button"
               class="h-5 w-5 rounded-full ring-1 ring-inset ring-white/10 transition-all"
               :class="tone === i ? 'ring-2 ring-white scale-110' : 'opacity-75 hover:opacity-100 hover:ring-white/30'"
               :style="{ background: accentFor(themeKey, i).acc }"
               :title="tn" :aria-label="tn"
+              @mouseenter="previewToneKey(i)"
               @click="pickTone(i)">
               <span v-if="tone === i" class="flex items-center justify-center h-full text-white drop-shadow" style="font-size: 10px">✓</span>
             </button>
@@ -161,7 +174,7 @@ import { computed, ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import LanguageSwitcher from '../LanguageSwitcher.vue'
-import { getMode, setMode, setTheme, setTone, resetTheme, THEMES, TONE_NAMES, accentFor, getTheme, getTone } from '../../utils/theme'
+import { getMode, setMode, setTheme, setTone, resetTheme, previewTheme, THEMES, TONE_NAMES, accentFor, getTheme, getTone } from '../../utils/theme'
 import { getFont, setFont } from '../../utils/font'
 import { getDensity, setDensity } from '../../utils/density'
 import { iconLib, iconWeight, toggleIconLib, ICON_LIBS, ICON_WEIGHTS } from '../../utils/iconLib'
@@ -185,6 +198,13 @@ const notifBtnRef = ref(null)
 const appearanceBtnRef = ref(null)
 const appearancePopStyle = reactive({ top: '0px', right: '0px' })
 const themeKey = ref(getTheme())
+/* Agrupación del selector por modo. Se deriva del catálogo (no de una lista
+ * paralela) para que un tema nuevo aparezca solo, en el grupo que le toca. */
+const themesOf = (mode) => Object.fromEntries(Object.entries(THEMES).filter(([, th]) => th.mode === mode))
+const themeGroups = computed(() => [
+  { id: 'light', label: t('header.appearanceLight'), themes: themesOf('light') },
+  { id: 'dark', label: t('header.appearanceDark'), themes: themesOf('dark') },
+])
 const tone = ref(getTone())
 const font = ref(getFont())
 const density = ref(getDensity())
@@ -248,6 +268,7 @@ function toggleNotif() {
 function toggleAppearance() {
   appearanceOpen.value = !appearanceOpen.value
   if (appearanceOpen.value) positionAppearancePop()
+  else endPreview()
 }
 
 function positionAppearancePop() {
@@ -268,12 +289,42 @@ function cycleDensity() {
   density.value = setDensity(next)
 }
 
+/* Vista previa: pasar el ratón por una muestra aplica el tema en vivo pero
+ * SIN guardarlo, y al salir del grupo vuelve el que estaba elegido. Antes,
+ * comparar dos temas obligaba a elegirlos (y quedaba guardado y aplicado el
+ * último que se hubiera tocado). Se toma la base UNA vez por gesto para que
+ * moverse entre muestras no acumule estados intermedios. */
+const previewBase = ref(null)
+/* Nombre de la muestra que se está viendo: la etiqueta del panel tiene que
+ * decir el tema PREVISUALIZADO, no el elegido, o no se sabe qué se está viendo. */
+const previewId = ref(null)
+function previewThemeKey(key) {
+  if (!previewBase.value) previewBase.value = { theme: themeKey.value, tone: tone.value }
+  previewId.value = key
+  previewTheme(key, tone.value)
+}
+function previewToneKey(i) {
+  if (!previewBase.value) previewBase.value = { theme: themeKey.value, tone: tone.value }
+  previewId.value = themeKey.value
+  previewTheme(themeKey.value, i)
+}
+function endPreview() {
+  previewId.value = null
+  if (!previewBase.value) return
+  previewTheme(previewBase.value.theme, previewBase.value.tone)
+  previewBase.value = null
+}
+
 function pickTheme(key) {
+  previewBase.value = null
+  previewId.value = null
   themeKey.value = setTheme(key)
   mode.value = getMode()
 }
 
 function pickTone(i) {
+  previewBase.value = null
+  previewId.value = null
   tone.value = setTone(i)
   mode.value = getMode()
 }
@@ -295,6 +346,7 @@ function pickIconWeight(w) {
 }
 
 function resetAppearance() {
+  previewBase.value = null
   themeKey.value = resetTheme()
   tone.value = getTone()
   mode.value = getMode()
@@ -322,13 +374,13 @@ function timeAgo(iso) {
 }
 
 function onDocClick() {
-  if (appearanceOpen.value) appearanceOpen.value = false
+  if (appearanceOpen.value) { endPreview(); appearanceOpen.value = false }
   if (notificationsOpen.value) notificationsOpen.value = false
 }
 
 function onKeydown(e) {
   if (e.key !== 'Escape') return
-  if (appearanceOpen.value) appearanceOpen.value = false
+  if (appearanceOpen.value) { endPreview(); appearanceOpen.value = false }
   if (notificationsOpen.value) notificationsOpen.value = false
 }
 
@@ -336,9 +388,6 @@ function checkViewport() {
   const w = window.innerWidth
   isMobile.value = w < 768
   isTablet.value = w >= 768 && w <= 1023
-  // On tablets and desktop, ensure sidebar is open/visible
-  // On mobile, close it
-  if (isTablet.value || !isMobile.value) mobileOpen.value = false
   if (notificationsOpen.value) positionNotifPop()
   if (appearanceOpen.value) positionAppearancePop()
 }

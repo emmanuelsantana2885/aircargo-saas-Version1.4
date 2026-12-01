@@ -21,6 +21,17 @@ public class WarehouseReceipt {
     @Column(name = "id", updatable = false, nullable = false)
     private UUID id;
 
+    /**
+     * Bloqueo optimista: edición rápida y emisión desde otra pestaña dejan de
+     * perder datos en silencio (la segunda escritura recibe 409).
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
+
     @Column(name = "airline_id", nullable = false)
     private UUID airlineId;
 

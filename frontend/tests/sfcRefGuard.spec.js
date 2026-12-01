@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { extractDefinitions } from '../scripts/check-sfc-refs.mjs'
+import { extractDefinitions, stripStrings } from '../scripts/check-sfc-refs.mjs'
 
 /* Regresion del falso negativo que llevo a dos crashes reales:
  * `extractDefinitions` metia los params de arrow en el mismo conjunto que las
@@ -79,6 +79,43 @@ function splitLine(line) { return line }
 const y = splitLine('a')
 `)
     expect(topLevel.has('splitLine')).toBe(true)
+  })
+
+})
+
+/* El guard ignoraba por completo `${…}`: una referencia usada solo dentro de
+ * una interpolación nunca se validaba. Ahora el texto literal del template se
+ * blanquea (conservando offsets) pero la expresión se mantiene legible. */
+describe('stripStrings: expresiones de template literal', () => {
+  it('conserva los identificadores de ${…} y blanquea el texto literal', () => {
+    const out = stripStrings('const a = `hola ${fmt(x)} fin`')
+    expect(out).toContain('fmt(x)')
+    expect(out).not.toContain('hola')
+    expect(out).not.toContain('fin')
+  })
+
+  it('conserva el tamaño y los saltos de línea (offsets estables)', () => {
+    const src = 'const a = `uno\n${dos(x)}\ntres`\nconst b = 1'
+    const out = stripStrings(src)
+    expect(out.length).toBe(src.length)
+    expect(out.split('\n').length).toBe(src.split('\n').length)
+  })
+
+  it('soporta llaves anidadas y strings dentro de la interpolación', () => {
+    const out = stripStrings('const a = `${ {k: \'secreto\'}.k }`')
+    expect(out).toContain('.k')
+    expect(out).not.toContain('secreto')
+  })
+
+  it('sigue blanqueando los strings normales', () => {
+    const out = stripStrings(`const s = 'visible'`)
+    expect(out).not.toContain('visible')
+  })
+
+  // referencia perdida que el contrato anterior dejaba pasar
+  it('nada de ${…} se escapa al análisis de referencias', () => {
+    const src = 'const a = `x ${noDeclarado}`'
+    expect(stripStrings(src)).toContain('noDeclarado')
   })
 
   it('catch y variables de for no se exported al template', () => {

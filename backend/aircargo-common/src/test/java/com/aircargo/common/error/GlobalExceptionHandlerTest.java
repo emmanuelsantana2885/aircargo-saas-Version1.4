@@ -2,6 +2,7 @@ package com.aircargo.common.error;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -40,6 +41,19 @@ class GlobalExceptionHandlerTest {
         assertEquals("Not Found", body.get("error"));
         assertEquals("Recibo no encontrado: 123", body.get("message"));
         assertEquals("/api/receipts/123/supporting-docs", body.get("path"));
+    }
+
+    @Test
+    void optimisticLock_mapsTo409_notServerError() {
+        ResponseEntity<Map<String, Object>> response = handler.handleOptimisticLock(
+                new ObjectOptimisticLockingFailureException("Uld", 7L),
+                request("/api/ulds/1"));
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        Map<String, Object> body = response.getBody();
+        assertEquals(HttpStatus.CONFLICT.value(), body.get("status"));
+        assertEquals("Conflict", body.get("error"));
+        assertEquals("/api/ulds/1", body.get("path"));
     }
 
     @Test

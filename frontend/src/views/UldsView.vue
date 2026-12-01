@@ -82,25 +82,23 @@
         <div ref="detailPanel" class="ds-split-detail">
           <template v-if="expandedUld">
             <div v-for="uld in [expandedUld]" :key="'f-'+uld.uid" class="p-4">
-              <div class="bg-surface border border-strong rounded shadow-sm max-w-5xl mx-auto p-3 pb-44 md:p-6 md:pb-44 lg:p-6 font-mono text-sm relative">
-                  <div class="flex justify-between items-center border-b border-strong pb-3 mb-5">
-                    <div class="flex items-center gap-2">
-                      <span class="text-[13px] font-bold text-primary uppercase tracking-wider">{{ t('ulds.palletSheetHeader') }}</span>
+              <div class="uld-sheet ds-form-sheet max-w-5xl mx-auto p-3 pb-44 md:p-6 md:pb-44 lg:p-6 lg:pb-6 font-mono text-sm relative">
+                  <div class="ds-form-head">
+                    <span class="ds-form-eyebrow">{{ t('ulds.palletSheetHeader') }}</span>
+                    <div class="ds-form-pill flex items-center gap-1.5 rounded-full pl-2.5 pr-2 py-1">
+                      <span class="font-bold text-[13px]">&#10003;</span>
+                      <span class="text-[11px] font-bold uppercase tracking-wide opacity-80">{{ t('ulds.volume') }}</span>
+                      <input v-model.number="uld.volumePct" type="number" min="0" max="100" inputmode="decimal"
+                        class="w-12 text-center bg-transparent border-0 rounded font-bold focus:outline-none focus:ring-1 focus:ring-emerald-400 text-[14px] pct-input" />
+                      <span class="text-[13px] font-bold">%</span>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 rounded-full pl-2.5 pr-2 py-1">
-                    <span class="text-emerald-600 font-bold text-[13px]">&#10003;</span>
-                    <span class="text-[12px] font-bold text-emerald-800 uppercase tracking-wide">{{ t('ulds.volume') }}</span>
-                    <input v-model.number="uld.volumePct" type="number" min="0" max="100" inputmode="decimal"
-                      class="w-12 text-center bg-transparent border-0 rounded font-bold text-emerald-900 focus:outline-none focus:ring-1 focus:ring-emerald-400 text-[14px] pct-input" />
-                    <span class="text-[13px] font-bold text-emerald-800">%</span>
-                  </div>
-                </div>
 
-                <div class="grid grid-cols-2 gap-3 sm:gap-5 mb-6">
-                  <div>
+                <div class="grid grid-cols-2 gap-3 gap-y-4 mb-6 sm:gap-4 xl:grid-cols-4">
+                  <div class="col-span-2 min-w-0 xl:col-span-1">
                     <label class="ds-label block mb-1 flex items-center gap-1.5">
                       {{ scanFocus === 'uld' ? t('scan.field.uldScanning') : t('ulds.form.uldCode') }} *
-                      <span v-if="creationStep === 2" class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-px rounded font-bold">{{ t('ulds.scanOrType') }}</span>
+                      <span v-if="creationStep === 2" class="text-[10px] bg-emerald-100 text-emerald-900 px-1.5 py-px rounded font-bold">{{ t('ulds.scanOrType') }}</span>
                     </label>
                     <div class="relative">
                       <input ref="uldCodeInput" v-model="uld.uldNumber" type="text" placeholder="PMC-XXXXX"
@@ -111,7 +109,7 @@
                     </div>
                     <div v-if="scanFieldError === 'uld'" class="mt-1 text-[11px] font-bold text-red-600">{{ t('scan.field.uldError') }}</div>
                   </div>
-                  <div>
+                  <div class="min-w-0">
                     <label class="ds-label block mb-1">{{ t('ulds.form.configType') }}</label>
                     <UldTypeDropdown
                       v-model="uld.uldType"
@@ -120,11 +118,11 @@
                       :placeholder="t('common.selectType')"
                     />
                   </div>
-                  <div>
+                  <div class="min-w-0">
                     <label class="ds-label block mb-1">{{ t('ulds.form.position') }}</label>
                     <input v-model="uld.position" type="text" placeholder="1L" class="ds-input uppercase" />
                   </div>
-                  <div>
+                  <div class="col-span-2 min-w-0 xl:col-span-1">
                     <label class="ds-label block mb-1 flex items-center gap-1.5">
                       {{ scanFocus === 'seal' ? t('scan.field.sealScanning') : t('ulds.form.sealNumber') }}
                     </label>
@@ -155,15 +153,16 @@
                 />
 
                 <!-- Manifiesto: cabecera con contador + barra de progreso (mockup) -->
-                <button type="button" class="w-full flex items-baseline justify-between gap-2 mb-1.5 text-left"
+                <div class="ds-block-title hidden md:flex">{{ t('ulds.section.mawb') }}</div>
+                <button type="button" class="uld-sec hidden max-md:flex" :aria-expanded="sections.mawb"
                   @click="sections.mawb = !sections.mawb">
-                  <span class="text-[14px] font-bold text-primary">{{ t('ulds.section.mawb') }}</span>
-                  <span class="flex items-center gap-1.5 text-[13px] font-mono text-secondary">
-                    {{ t('ulds.manifestCount', { received: totalUldReceivedPieces(uld), assigned: totalUldPieces(uld) }) }}
-                    <span class="md:hidden text-[12px] text-slate-400">{{ sections.mawb ? '▾' : '▸' }}</span>
+                  <span class="uld-sec-title">{{ t('ulds.section.mawb') }}</span>
+                  <span class="uld-sec-val">
+                    <span class="truncate">{{ t('ulds.manifestCount', { received: totalUldReceivedPieces(uld), assigned: totalUldPieces(uld) }) }}</span>
+                    <span class="uld-sec-chev">{{ sections.mawb ? '▾' : '▸' }}</span>
                   </span>
                 </button>
-                <div class="h-2 rounded-full bg-slate-200 overflow-hidden mb-3">
+                <div class="ds-track h-2 rounded-full overflow-hidden mb-3">
                   <div class="h-full rounded-full transition-all duration-300"
                     :class="progressPct(uld) >= 100 ? 'bg-emerald-500' : 'bg-slate-600'"
                     :style="{ width: progressPct(uld) + '%' }"></div>
@@ -171,26 +170,30 @@
 
                 <!-- MAWB TABLE -->
                 <div ref="mawbTableRef" class="border border-strong rounded overflow-hidden mb-6" :class="sections.mawb ? '' : 'hidden md:block'">
-                  <div class="hidden md:block overflow-x-auto">
-                  <div class="table-scroll-wrapper">
-                  <div class="ds-table-header grid grid-cols-13 py-3 px-5 items-center gap-2" style="min-width: 0;">
-                    <div class="col-span-3">MAWB</div>
-                    <div class="col-span-1">{{ t('ulds.table.status') }}</div>
-                    <div class="col-span-2">{{ t('ulds.table.description') }}</div>
-                    <div class="col-span-1 text-right">{{ t('ulds.table.pcsAssigned') }}</div>
-                    <div class="col-span-1 text-right">{{ t('ulds.table.pcsReceived') }}</div>
-                    <div class="col-span-1 text-center">%</div>
-                    <div class="col-span-1 text-right">{{ t('ulds.table.dest') }}</div>
-                    <div class="col-span-2 text-center">{{ t('ulds.table.receipt') }}</div>
-                    <div class="col-span-1"></div>
+                  <!-- Un solo scroller para cabecera y filas (antes la cabecera
+                       vivia fuera y el contenedor de filas tenia su propio scroll
+                       horizontal: al desplazarlo, las columnas se desalineaban).
+                       La cabecera queda fija arriba con sticky. -->
+                  <div class="hidden md:block max-h-[300px] overflow-auto table-scroll-wrapper">
+                  <div class="ds-table-header grid py-3 px-5 items-center gap-2 sticky top-0 z-10" style="grid-template-columns: minmax(132px, 1.8fr) 70px minmax(70px, 1.1fr) 52px 46px 58px 46px 82px 44px; min-width: 720px;">
+                    <div>MAWB</div>
+                    <div>{{ t('ulds.table.status') }}</div>
+                    <div>{{ t('ulds.table.description') }}</div>
+                    <div class="text-right">{{ t('ulds.table.pcsAssigned') }}</div>
+                    <div class="text-right">{{ t('ulds.table.pcsReceived') }}</div>
+                    <div class="text-center">%</div>
+                    <div class="text-right">{{ t('ulds.table.dest') }}</div>
+                    <div class="text-center">{{ t('ulds.table.receipt') }}</div>
+                    <div></div>
                   </div>
-                  <div class="divide-y divide-slate-100 max-h-[240px] overflow-y-auto table-scroll-wrapper scrollbar-none" style="min-width: 0;">
-                    <div v-for="(mawb, mIdx) in uld.mawbs" :key="mawb._rowId" class="ds-table-row grid grid-cols-13 gap-2 text-sm">
-                      <div class="col-span-3 min-w-0">
+                  <div class="divide-y divide-slate-100">
+                    <div v-for="(mawb, mIdx) in uld.mawbs" :key="mawb._rowId" class="ds-table-row grid gap-2 text-sm" style="grid-template-columns: minmax(132px, 1.8fr) 70px minmax(70px, 1.1fr) 52px 46px 58px 46px 82px 44px; min-width: 720px;">
+                      <div class="min-w-0">
                         <select
                           v-model="mawb.awbNumber"
+                          :title="mawb.awbNumber || ''"
                           @change="onMawbDropdownChange(uld, mIdx)"
-                          class="w-full border-b border-strong focus:outline-none focus:border-slate-950 py-1 bg-transparent font-bold tracking-tight text-primary text-[13px] uppercase"
+                          class="w-full min-w-0 border-b border-strong focus:outline-none focus:border-slate-950 py-1 bg-transparent font-bold tracking-tight text-primary text-[13px] uppercase"
                         >
                           <option value="" disabled>{{ t('ulds.form.selectMawb') }}</option>
                           <template v-for="g in mawbSelectGroups(uld, mIdx)" :key="g.label">
@@ -211,18 +214,18 @@
                           {{ commodityHintFor(mawb) }}
                         </div>
                       </div>
-                      <div class="col-span-1 flex items-center">
-                        <div v-if="mawb.awbNumber && !mawb._isSpecial" class="flex items-center gap-1">
+                      <div class="flex items-center min-w-0">
+                        <div v-if="mawb.awbNumber && !mawb._isSpecial" class="flex items-center gap-1 min-w-0">
                           <span class="w-2 h-2 rounded-full shrink-0" :class="mawbStatusDotClass(mawb.awbNumber)"></span>
-                          <span class="text-[10px] font-mono font-bold uppercase leading-none" :class="mawbStatusTextClass(mawb.awbNumber)">{{ mawbStatusLabel(mawb.awbNumber) }}</span>
+                          <span class="text-[10px] font-mono font-bold uppercase leading-none truncate" :class="mawbStatusTextClass(mawb.awbNumber)">{{ mawbStatusLabel(mawb.awbNumber) }}</span>
                         </div>
                         <span v-else class="text-[10px] text-tertiary">—</span>
                       </div>
-                      <div class="col-span-2">
+                      <div class="min-w-0">
                         <input v-model="mawb.commodityType" type="text" :placeholder="mawb.commodityHint || t('ulds.dryCargoHint')"
                           class="w-full border-b border-strong focus:outline-none focus:border-slate-950 py-1 bg-transparent font-medium text-primary text-[13px]" />
                       </div>
-                      <div class="col-span-1 flex flex-col items-end gap-0.5">
+                      <div class="flex flex-col items-end gap-0.5">
                         <input v-model.number="mawb.pieces" type="number" min="0"
                           @focus="onPiecesFocus(uld, mIdx)"
                           @change="onPiecesChange(uld, mIdx)"
@@ -232,21 +235,21 @@
                           &#9888; {{ t('ulds.overPrealertBadge') }}
                         </span>
                       </div>
-                      <div class="col-span-1 text-right font-mono text-[13px] flex items-center justify-end gap-1"
+                      <div class="text-right font-mono text-[13px] flex items-center justify-end gap-1"
                         :class="mawb.receivedPieces != null ? 'text-secondary' : 'text-tertiary'">
                         <template v-if="mawb.receivedPieces != null">{{ mawb.receivedPieces }}</template>
                         <span v-else>&mdash;</span>
                       </div>
-                      <div class="col-span-1 text-center flex items-center justify-center gap-1">
+                      <div class="text-center flex items-center justify-center gap-1">
                         <input v-model.number="mawb.piecesPct" type="number" min="0" max="100" inputmode="decimal"
-                          class="w-14 border-b border-strong focus:outline-none focus:border-slate-950 py-1 text-center bg-transparent font-bold text-secondary text-[13px] pct-input" />
+                          class="w-11 border-b border-strong focus:outline-none focus:border-slate-950 py-1 text-center bg-transparent font-bold text-secondary text-[13px] pct-input" />
                         <span class="text-[13px] text-tertiary">%</span>
                       </div>
-                      <div class="col-span-1 text-right">
+                      <div class="text-right">
                         <input v-model="mawb.destination" type="text" maxlength="3"
                           class="w-full border-b border-strong focus:outline-none focus:border-slate-950 py-1 text-right bg-transparent uppercase font-bold text-primary text-[13px]" />
                       </div>
-                      <div class="col-span-2 flex justify-center items-center gap-1 text-[13px] font-mono">
+                      <div class="flex justify-center items-center gap-1 text-[13px] font-mono min-w-0">
                         <span v-if="mawb.hasReceipt"
                           class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold text-secondary bg-surface-hover border border-strong">
                           {{ t('ulds.receivedBadge') }}
@@ -257,11 +260,10 @@
                           &#9888; {{ t('ulds.pendingShort') }}
                         </span>
                       </div>
-                      <div class="col-span-1 text-center">
+                      <div class="text-center">
                         <button @click="removeMawbRow(uld, mIdx)" class="text-tertiary hover:text-secondary text-sm">&#10005;</button>
                       </div>
                     </div>
-                  </div>
                   </div>
                   </div>
                   <!-- Mobile: cards apiladas por MAWB (mockup + SDD §4.2: toca para ver el detalle) -->
@@ -352,14 +354,16 @@
                 </div>
 
                 <button type="button" @click="sections.weights = !sections.weights"
-                  class="md:hidden w-full flex items-center justify-between gap-3 min-h-[52px] px-4 mb-3 border border-strong rounded-xl bg-surface text-[14px] font-bold text-primary">
-                  <span>{{ t('ulds.section.weights') }}</span>
-                  <span class="flex items-center gap-2 min-w-0 text-[13px] font-medium text-secondary">
+                  class="uld-sec hidden max-md:flex" :aria-expanded="sections.weights">
+                  <span class="uld-sec-title">{{ t('ulds.section.weights') }}</span>
+                  <span class="uld-sec-val">
                     <span class="truncate">{{ t('ulds.sectionValue.gross', { n: Number(uld.grossWeightLbs || 0).toLocaleString() }) }}</span>
-                    <span class="text-slate-400 shrink-0">{{ sections.weights ? '▾' : '▸' }}</span>
+                    <span class="uld-sec-chev">{{ sections.weights ? '▾' : '▸' }}</span>
                   </span>
                 </button>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6" :class="sections.weights ? '' : 'hidden md:grid'">
+
+                <div class="ds-block-title hidden md:flex">{{ t('ulds.section.weights') }}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" :class="sections.weights ? '' : 'hidden md:grid'">
                   <div>
                     <label class="ds-label block mb-1">{{ t('ulds.tare.label') }} <span class="text-primary">(lbs)</span></label>
                     <div class="relative">
@@ -386,38 +390,45 @@
                         <option value="LEFT_BEHIND">LEFT BEHIND ({{ t('ulds.status.LEFT_BEHIND') }})</option>
                       </select>
                   </div>
-                  <div class="bg-surface-hover flex flex-col justify-center rounded px-3 py-2 border border-strong lg:sticky lg:top-2 lg:self-start z-10">
+                  <div class="ds-metric flex flex-col justify-center rounded px-3 py-2 lg:sticky lg:top-2 lg:self-start z-10">
                     <span class="text-sm font-bold text-secondary uppercase tracking-wider">{{ t('ulds.netWeight') }}</span>
-                    <span class="text-sm font-bold text-slate-800">{{ ((uld.grossWeightLbs || 0) - (uld.tareLbs || 0)).toLocaleString() }} lbs</span>
+                    <span class="text-[15px] font-bold text-primary tabular-nums">{{ ((uld.grossWeightLbs || 0) - (uld.tareLbs || 0)).toLocaleString() }} lbs</span>
                   </div>
                 </div>
 
                 <button type="button" @click="sections.details = !sections.details"
-                  class="md:hidden w-full flex items-center justify-between gap-3 min-h-[52px] px-4 mb-3 border border-strong rounded-xl bg-surface text-[14px] font-bold text-primary">
-                  <span>{{ t('ulds.section.details') }}</span>
-                  <span class="flex items-center gap-2 min-w-0 text-[13px] font-medium text-secondary">
+                  class="uld-sec hidden max-md:flex" :aria-expanded="sections.details">
+                  <span class="uld-sec-title">{{ t('ulds.section.details') }}</span>
+                  <span class="uld-sec-val">
                     <span class="truncate uppercase">{{ uld.destination || '—' }}</span>
-                    <span class="text-slate-400 shrink-0">{{ sections.details ? '▾' : '▸' }}</span>
+                    <span class="uld-sec-chev">{{ sections.details ? '▾' : '▸' }}</span>
                   </span>
                 </button>
-                <div class="grid grid-cols-1 sm:grid-cols-4 xl:grid-cols-5 gap-4 border-t border-strong pt-5" :class="sections.details ? '' : 'hidden md:grid'">
-                  <div>
+                <!-- Operadores y notas: en 5 columnas iguales cada nombre largo
+                     ("Loaded by") quedaba cortado a media palabra. El grid pasa a
+                     6 columnas y los operadores ocupan 2-3 cada uno, así que el
+                     texto entra completo; destino y notas se reparten la fila. -->
+                <div class="ds-block-title ds-block-title--rule hidden md:flex">{{ t('ulds.section.details') }}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-4" :class="sections.details ? '' : 'hidden md:grid'">
+                  <div class="xl:col-span-2">
                     <label class="ds-label block mb-1">{{ t('ulds.form.destination') }}</label>
                     <input v-model="uld.destination" type="text" :placeholder="t('ulds.form.destinationPlaceholder')" class="ds-input uppercase" />
                   </div>
-<div>
-                      <label class="ds-label block mb-1">{{ t('ulds.form.loadedBy') }}</label>
-                      <input v-model="uld.loadedBy" type="text" :placeholder="t('ulds.form.loadedByPlaceholder')" class="ds-input font-bold" />
-                    </div>
-                   <div>
-                      <label class="ds-label block mb-1">{{ t('ulds.form.weighedBy') }}</label>
-                      <input v-model="uld.weighedBy" type="text" :placeholder="t('ulds.form.weighedByPlaceholder')" class="ds-input font-bold" />
-                    </div>
-                  <div>
-                    <label class="ds-label block mb-1">{{ t('ulds.form.confirmedWith') }}</label>
-                    <input v-model="uld.confirmedWith" type="text" :placeholder="t('ulds.form.confirmedWithPlaceholder')" class="ds-input" />
+                  <div class="xl:col-span-2">
+                    <label class="ds-label block mb-1">{{ t('ulds.form.loadedBy') }}</label>
+                    <textarea ref="loadedByEl" v-model="uld.loadedBy" rows="1"
+                      :placeholder="t('ulds.form.loadedByPlaceholder')"
+                      class="ds-input font-bold uld-grow" @input="growLoadedBy"></textarea>
                   </div>
-                  <div>
+                  <div class="xl:col-span-2">
+                    <label class="ds-label block mb-1">{{ t('ulds.form.weighedBy') }}</label>
+                    <input v-model="uld.weighedBy" type="text" :placeholder="t('ulds.form.weighedByPlaceholder')" class="ds-input font-bold" />
+                  </div>
+                  <div class="xl:col-span-3">
+                    <label class="ds-label block mb-1">{{ t('ulds.form.sealedBy') }}</label>
+                    <input v-model="uld.confirmedWith" type="text" :placeholder="t('ulds.form.sealedByPlaceholder')" class="ds-input" />
+                  </div>
+                  <div class="sm:col-span-2 xl:col-span-3">
                     <label class="ds-label block mb-1">{{ t('ulds.form.notes') }}</label>
                     <input v-model="uld.notes" type="text" :placeholder="t('ulds.form.notesPlaceholder')" class="ds-input" />
                   </div>
@@ -427,18 +438,18 @@
                 <!-- Flight + acciones destructivas: visible < lg (mockup: sección "Flight" con valor) -->
                 <div class="lg:hidden mb-4">
                   <button type="button" @click="sections.flight = !sections.flight"
-                    class="w-full flex items-center justify-between gap-3 min-h-[52px] px-4 border border-strong rounded-xl bg-surface text-[14px] font-bold text-primary">
-                    <span>{{ t('ulds.form.flight') }}</span>
-                    <span class="flex items-center gap-2 min-w-0 text-[13px] font-medium text-secondary">
+                    class="uld-sec hidden max-md:flex" :aria-expanded="sections.flight">
+                    <span class="uld-sec-title">{{ t('ulds.form.flight') }}</span>
+                    <span class="uld-sec-val">
                       <span class="truncate">{{ flightSummaryFor(uld) }}</span>
-                      <span class="text-slate-400 shrink-0">{{ sections.flight ? '▾' : '▸' }}</span>
+                      <span class="uld-sec-chev">{{ sections.flight ? '▾' : '▸' }}</span>
                     </span>
                   </button>
                   <div v-if="sections.flight" class="mt-3 p-3 border border-strong rounded-xl bg-surface space-y-3">
                     <div>
                       <span class="ds-label block mb-1" :class="creationStep === 1 ? 'text-amber-700' : ''">
                         {{ t('ulds.form.flight') }}
-                        <span v-if="creationStep === 1" class="ml-1 text-[10px] bg-amber-200 text-amber-800 px-1.5 py-px rounded">{{ t('ulds.step', { n: 1 }) }}</span>
+                        <span v-if="creationStep === 1" class="ml-1 text-[10px] bg-amber-200 text-amber-900 px-1.5 py-px rounded">{{ t('ulds.step', { n: 1 }) }}</span>
                       </span>
                       <select v-model="uld.saveFlightId"
                         class="ds-input uppercase text-[13px] w-full transition-all duration-300"
@@ -476,7 +487,7 @@
                   <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
                     :class="creationStep >= 1 ? 'text-amber-700' : 'text-secondary'">
                     <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold"
-                      :class="creationStep > 1 ? 'bg-emerald-700 text-white' : creationStep === 1 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-primary'">1</span>
+                      :class="creationStep > 1 ? 'bg-emerald-800 text-white' : creationStep === 1 ? 'bg-amber-700 text-white' : 'bg-surface-hover text-primary'">1</span>
                     {{ t('ulds.form.flight') }}
                     <span v-if="creationStep > 1" class="text-emerald-600 ml-1">✓</span>
                   </div>
@@ -484,7 +495,7 @@
                   <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
                     :class="creationStep >= 2 ? 'text-emerald-700' : 'text-secondary'">
                     <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold"
-                      :class="creationStep > 2 ? 'bg-emerald-700 text-white' : creationStep === 2 ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-primary'">2</span>
+                      :class="creationStep > 2 ? 'bg-emerald-800 text-white' : creationStep === 2 ? 'bg-emerald-700 text-white' : 'bg-surface-hover text-primary'">2</span>
                     {{ t('ulds.steps.scanUld') }}
                     <span v-if="creationStep > 2" class="text-emerald-600 ml-1">✓</span>
                   </div>
@@ -492,14 +503,14 @@
                   <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider"
                     :class="creationStep >= 3 ? 'text-primary' : 'text-secondary'">
                     <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold"
-                      :class="creationStep >= 3 ? 'bg-slate-900 text-white' : 'bg-slate-200 text-primary'">3</span>
+                      :class="creationStep >= 3 ? 'bg-primary text-white' : 'bg-surface-hover text-primary'">3</span>
                     {{ t('ulds.steps.registerPieces') }}
                   </div>
                 </div>
 
-                <div class="border-t border-strong pt-4 flex flex-wrap justify-end gap-2 bg-surface-hover/50 -mx-2 -mb-6 p-3 rounded-b
+                <div class="border-t border-strong pt-4 flex flex-wrap justify-end gap-2 ds-form-actions -mx-2 -mb-6 p-3 rounded-b
                   lg:-mx-6 lg:-mb-6 lg:p-6 lg:pt-5
-                  max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:z-30 max-lg:mx-0 max-lg:mb-0
+                  max-lg:fixed max-lg:bottom-0 max-md:bottom-[var(--bottom-nav-h,58px)] max-lg:left-0 max-lg:right-0 max-lg:z-30 max-lg:mx-0 max-lg:mb-0
                   max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]
                   max-lg:rounded-none max-lg:bg-surface max-lg:border-t-2 max-lg:shadow-[0_-4px_16px_rgba(15,23,42,0.12)]">
                   <div class="hidden lg:flex items-center gap-4 mr-auto">
@@ -507,7 +518,7 @@
                       <span class="text-[12px] font-bold uppercase tracking-widest flex items-center gap-1.5"
                         :class="creationStep === 1 ? 'text-amber-700' : 'text-tertiary'">
                         {{ t('ulds.form.flight') }}
-                        <span v-if="creationStep === 1" class="text-[10px] bg-amber-200 text-amber-800 px-1.5 py-px rounded">{{ t('ulds.step', { n: 1 }) }}</span>
+                        <span v-if="creationStep === 1" class="text-[10px] bg-amber-200 text-amber-900 px-1.5 py-px rounded">{{ t('ulds.step', { n: 1 }) }}</span>
                       </span>
                       <select v-model="uld.saveFlightId"
                         class="ds-input uppercase text-[12px] min-w-[160px] transition-all duration-300"
@@ -523,34 +534,26 @@
                       <span class="text-[14px] font-bold text-primary">{{ uld.createdAt ? formatDate(uld.createdAt) : '—' }}</span>
                     </div>
                   </div>
-                  <div class="flex items-center gap-2 max-lg:w-full max-lg:flex-wrap">
+                  <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:items-center">
                     <button @click="toggleScanMode(uld)"
                       class="font-mono font-bold uppercase text-[12px] tracking-widest px-4 py-2.5 rounded shadow-md transition-all flex items-center justify-center gap-2
-                             max-lg:w-full max-lg:h-14 max-lg:py-0 max-lg:text-[15px] max-lg:tracking-[0.04em]"
-                      :class="creationStep === 2 ? 'bg-emerald-700 hover:bg-emerald-800 text-white ring-2 ring-emerald-300 animate-pulse' : scanMode ? 'bg-emerald-700 hover:bg-emerald-800 text-white ring-2 ring-emerald-300' : 'bg-blue-600 hover:bg-blue-700 text-white'">
+                             max-md:w-full max-md:h-14 max-md:py-0 max-md:text-[15px] max-md:tracking-[0.04em]"
+                      :class="creationStep === 2 ? 'bg-emerald-800 hover:bg-emerald-900 text-white ring-2 ring-emerald-300 animate-pulse' : scanMode ? 'bg-emerald-800 hover:bg-emerald-900 text-white ring-2 ring-emerald-300' : 'bg-blue-800 hover:bg-blue-700 text-white'">
                       <template v-if="creationStep === 2">{{ t('ulds.scanNow') }}</template>
                       <template v-else-if="scanMode">{{ t('ulds.scanning') }}</template>
                       <template v-else>📷 {{ t('ulds.scanMode') }}</template>
                     </button>
-                    <button @click="openLabelGenerator(uld)"
-                      class="ds-btn-secondary flex items-center gap-1.5 max-lg:flex-1 max-lg:h-11 max-lg:justify-center"
-                      :class="labelStored(uld) ? '!border-emerald-300 !text-emerald-700' : ''"
-                      :title="t('ulds.label.actionHint')">
-                      <component :is="icons.Printer" :size="15" />
-                      <span>{{ t('ulds.label.action') }}</span>
-                      <span v-if="labelStored(uld)" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    </button>
                     <button @click="deleteUld(uld)"
-                      class="ds-btn-secondary text-tertiary hover:text-slate-700 max-lg:hidden"
+                      class="ds-btn-secondary text-tertiary hover:text-slate-700 max-md:hidden"
                       :title="uld.backendId ? t('ulds.actions.delete') : t('ulds.actions.discard')">
                       &#10005;
                     </button>
                     <button v-if="uld.backendId" @click="dismountUld(uld)"
-                      class="ds-btn-secondary max-lg:hidden">
+                      class="ds-btn-secondary max-md:hidden">
                       {{ t('ulds.actions.demount') }}
                     </button>
                     <button @click="saveUld(uld)"
-                      class="ds-btn-primary max-lg:flex-[2] max-lg:h-11 max-lg:justify-center">
+                      class="ds-btn-primary max-md:h-12 max-md:w-full max-md:justify-center">
                       {{ uld.backendId ? t('ulds.actions.update') : t('ulds.sendToLoadPlanning') }}
                     </button>
                   </div>
@@ -576,8 +579,9 @@
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-1.5 pb-2 flex flex-col gap-1 content-start">
             <div v-for="uld in sortedUlDsByGross" :key="uld.uid"
-              @click="toggleUldExpansion(uld.uid)"
-              class="ds-list-card flex-wrap"
+              @click="openUldContextMenu(uld, $event)"
+              @contextmenu.prevent="openUldContextMenu(uld, $event)"
+              class="ds-list-card flex-wrap cursor-pointer"
               :class="[expandedUldId === uld.uid
                 ? 'border-slate-950 ring-1 ring-slate-950 row-selected'
                 : 'border-strong hover:border-slate-400 hover:shadow-sm',
@@ -595,13 +599,10 @@
               </span>
               <span class="text-[10px] font-bold px-1 py-px rounded uppercase whitespace-nowrap leading-none shrink-0"
                 :class="statusBadgeClass(uld.status)">{{ t('ulds.status.' + uld.status) }}</span>
-              <button @click.stop="openLabelGenerator(uld)"
-                class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border transition-colors"
-                :class="labelStored(uld)
-                  ? 'border-emerald-300 text-emerald-600 hover:bg-emerald-50'
-                  : 'border-strong text-secondary hover:text-primary hover:border-slate-400'"
-                :title="t('ulds.label.actionHint')">
-                <component :is="icons.Printer" :size="12" />
+              <button type="button" class="shrink-0 w-6 h-6 flex items-center justify-center rounded hover:bg-surface-hover text-secondary"
+                :title="t('ulds.contextMenu.title')" :aria-label="t('ulds.contextMenu.title')"
+                aria-haspopup="menu" @click.stop="openUldContextMenu(uld, $event)">
+                <span class="text-[16px] leading-none font-bold tracking-tighter" aria-hidden="true">&#8942;</span>
               </button>
 
               <div class="flex items-center gap-x-2 text-[11px] font-mono text-secondary truncate w-full leading-tight min-w-0">
@@ -618,7 +619,7 @@
                 <span class="text-tertiary">|</span>
                 <span class="whitespace-nowrap shrink-0">{{ t('ulds.form.loadedBy') }}: <b class="text-slate-700">{{ uld.loadedBy || '—' }}</b></span>
                 <span class="text-tertiary">|</span>
-                <span class="truncate">{{ t('ulds.form.confirmedWith') }}: <b class="text-slate-700 truncate">{{ uld.confirmedWith || '—' }}</b></span>
+                <span class="truncate">{{ t('ulds.form.sealedBy') }}: <b class="text-slate-700 truncate">{{ uld.confirmedWith || '—' }}</b></span>
               </div>
 
               <div class="flex items-center gap-1 w-full">
@@ -636,18 +637,32 @@
       </div>
     </section>
 
-    <UldLabelGeneratorModal
-      :show="showLabelModal"
-      :uld="labelModalUld"
-      :ctx="labelModalCtx"
-      @close="showLabelModal = false"
-      @saved="onLabelSaved" />
+    <Teleport to="body">
+      <div v-if="uldMenuOpen && uldMenuUld" ref="uldMenuRef"
+        class="uld-ctx-menu animate-pop" :style="uldMenuStyle" role="menu"
+        @contextmenu.prevent @pointerdown.stop @click.stop>
+        <div class="uld-ctx-head">
+          <span class="uld-ctx-eyebrow">{{ t('ulds.contextMenu.title') }}</span>
+          <span class="uld-ctx-uld">{{ uldMenuUld.uldNumber || t('ulds.newUld') }}</span>
+        </div>
+        <button type="button" role="menuitem" class="uld-ctx-item" @click="openUldFormFromMenu">
+          <component :is="icons.Pencil" :size="15" :stroke-width="2" />
+          <span>{{ t('ulds.contextMenu.openForm') }}</span>
+        </button>
+        <button type="button" role="menuitem" class="uld-ctx-item" @click="openUldLabelFromMenu">
+          <component :is="icons.Printer" :size="15" :stroke-width="2" />
+          <span>{{ t('ulds.contextMenu.openLabel') }}</span>
+        </button>
+      </div>
+    </Teleport>
 
+    <UldLabelEditor :show="labelEditorOpen" :uld="labelModalUld" @close="labelEditorOpen = false" @open-print="onOpenPrint" />
+    <UldLabelPrintModal :show="labelPrintOpen" :uld="labelModalUld" :template-id="labelPrintTemplateId" @close="labelPrintOpen = false" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useUldsStore } from '../stores/ulds'
 import { useAppStore } from '../stores/app'
@@ -661,15 +676,15 @@ import { extractError } from '../utils/error'
 import { useI18n } from 'vue-i18n'
 import ScanPanel from '../components/ScanPanel.vue'
 import UldTypeDropdown from '../components/UldTypeDropdown.vue'
+import UldLabelEditor from '../components/UldLabelEditor.vue'
+import UldLabelPrintModal from '../components/UldLabelPrintModal.vue'
 import { useCommodities } from '../composables/useCommodities'
 import { useConfirm } from '../composables/useConfirm'
 import FilterBar from '../components/FilterBar.vue'
 import EmptyState from '../components/EmptyState.vue'
-import UldLabelGeneratorModal from '../components/UldLabelGeneratorModal.vue'
 import { useIcons } from '../composables/useIcons'
 import { useLiveRefresh } from '../composables/useLiveRefresh'
 import { normalizeAwb, sameAwb } from '../utils/awb'
-import { hasStoredLabel } from '../utils/uldLabel'
 
 const uldsStore = useUldsStore()
 const appStore = useAppStore()
@@ -678,6 +693,95 @@ const route = useRoute()
 const { t, te } = useI18n()
 const icons = useIcons()
 const { confirm } = useConfirm()
+
+// Editor de pallet tag: la impresión vive en un popup SEPARADO (Preparar
+// impresión) abierto desde el editor.
+const labelEditorOpen = ref(false)
+const labelPrintOpen = ref(false)
+const labelPrintTemplateId = ref(null)
+const labelModalUld = ref(null)
+
+// Menú contextual de la card del ULD: se abre igual con click izquierdo o
+// derecho (y con teclado) y ofrece las acciones del ULD sin abrir nada más.
+const uldMenuOpen = ref(false)
+const uldMenuUld = ref(null)
+const uldMenuRef = ref(null)
+const uldMenuStyle = ref({ left: '0px', top: '0px' })
+
+function openLabelModal(uld) {
+  if (!uld) return
+  if (expandedUldId.value !== uld.uid) toggleUldExpansion(uld.uid)
+  labelModalUld.value = uld
+  labelEditorOpen.value = true
+}
+
+function openUldContextMenu(uld, event) {
+  if (!uld) return
+  uldMenuUld.value = uld
+  uldMenuOpen.value = true
+  const hasPoint = typeof event?.clientX === 'number' && typeof event?.clientY === 'number'
+  let x, y
+  if (hasPoint) {
+    x = event.clientX
+    y = event.clientY
+  } else {
+    const rect = event?.currentTarget?.getBoundingClientRect?.()
+    x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2
+    y = rect ? rect.top + Math.min(rect.height, 48) : window.innerHeight / 2
+  }
+  uldMenuStyle.value = { left: `${x}px`, top: `${y}px`, visibility: 'hidden' }
+  nextTick(() => positionUldMenu(x, y))
+}
+
+function positionUldMenu(x, y) {
+  const el = uldMenuRef.value
+  if (!el) return
+  const margin = 8
+  const rect = el.getBoundingClientRect()
+  const left = Math.max(margin, Math.min(x, window.innerWidth - rect.width - margin))
+  const top = Math.max(margin, Math.min(y, window.innerHeight - rect.height - margin))
+  uldMenuStyle.value = { left: `${left}px`, top: `${top}px` }
+}
+
+function closeUldContextMenu() {
+  uldMenuOpen.value = false
+  uldMenuUld.value = null
+}
+
+function openUldFormFromMenu() {
+  const uld = uldMenuUld.value
+  closeUldContextMenu()
+  if (!uld) return
+  if (expandedUldId.value !== uld.uid) toggleUldExpansion(uld.uid)
+}
+
+function openUldLabelFromMenu() {
+  const uld = uldMenuUld.value
+  closeUldContextMenu()
+  if (uld) openLabelModal(uld)
+}
+
+function onUldMenuOutside(event) {
+  if (!uldMenuOpen.value) return
+  if (uldMenuRef.value?.contains(event.target)) return
+  closeUldContextMenu()
+}
+
+function onUldMenuKeydown(event) {
+  if (event.key === 'Escape' && uldMenuOpen.value) {
+    event.stopPropagation()
+    closeUldContextMenu()
+  }
+}
+
+function onUldMenuDismiss() {
+  if (uldMenuOpen.value) closeUldContextMenu()
+}
+
+function onOpenPrint({ templateId }) {
+  labelPrintTemplateId.value = templateId || null
+  labelPrintOpen.value = true
+}
 const { commodities: dbCommodities, loadCommodities, labelOf, descriptionOf, tooltipOf } = useCommodities()
 
 function airlineCodeById(airlineId) {
@@ -878,6 +982,28 @@ const localUlds = ref([])
 
 const expandedUld = computed(() => localUlds.value.find(u => u.uid === expandedUldId.value) || null)
 
+/* El campo "Cargado Por" puede recibir varios operadores y el dato se cortaba
+ * a la vista en un <input> de una linea. Es un textarea de 1 fila que crece
+ * con el contenido (hasta 8 lineas) y luego scrollea, para que todo lo
+ * escrito quede visible dentro del propio campo. */
+const loadedByEl = ref(null)
+const LOADED_BY_MAX_H = 168
+
+function growLoadedBy() {
+  // El textarea vive dentro del `v-for` del panel de detalle, así que Vue
+  // entrega el ref como array (aunque solo se renderice un ULD). Un array no
+  // tiene `.style`: hay que desenvolverlo antes de tocarlo.
+  const raw = loadedByEl.value
+  const el = Array.isArray(raw) ? raw[0] : raw
+  if (!el || !el.style) return
+  el.style.height = 'auto'
+  el.style.height = `${Math.min(el.scrollHeight, LOADED_BY_MAX_H)}px`
+  el.style.overflowY = el.scrollHeight > LOADED_BY_MAX_H ? 'auto' : 'hidden'
+}
+
+watch(() => expandedUld.value?.loadedBy, () => nextTick(growLoadedBy))
+watch(expandedUldId, () => nextTick(growLoadedBy))
+
 // Scan mode state
 const scanMode = ref(false)
 const scanUldUid = ref(null)
@@ -926,7 +1052,7 @@ watch(scanMode, (on) => {
 })
 
 // Secciones colapsables en móvil (SDD §6.1/6.2); en desktop siempre visibles
-const sections = ref({ mawb: true, weights: true, details: true, flight: true })
+const sections = ref({ mawb: true, weights: true, details: true, flight: true, labels: false })
 
 // Card MAWB en móvil: toca para expandir el detalle editable (mockup §4.2)
 const expandedMawbRowId = ref('')
@@ -980,40 +1106,6 @@ function progressPct(uld) {
 
 // Guided creation steps: 0=idle, 1=select flight, 2=scan ULD, 3=done
 const creationStep = ref(0)
-
-// Pallet / ULD label generator modal
-const showLabelModal = ref(false)
-const labelModalUld = ref(null)
-const labelModalCtx = ref({})
-const labelTick = ref(0)
-
-function openLabelGenerator(uld) {
-  const flightId = uld?.flightId || uld?.dispatchedFlightId || flightFilterId.value || null
-  const f = appStore.flights.find(x => x.id === flightId)
-  labelModalCtx.value = f
-    ? {
-        airlineCode: airlineCodeById(f.airlineId),
-        flightNumber: f.flightNumber,
-        origin: f.origin,
-        destination: f.destination,
-        flightDate: f.flightDate,
-      }
-    : {}
-  labelModalUld.value = uld
-  showLabelModal.value = true
-}
-
-function labelStored(uld) {
-  if (!uld) return false
-  // labelTick fuerza re-evaluación tras guardar una etiqueta
-  void labelTick.value
-  return hasStoredLabel(uld)
-}
-
-function onLabelSaved() {
-  labelTick.value++
-  toast.success(t('ulds.label.saved'))
-}
 
 function toggleScanMode(uld) {
   scanMode.value = !scanMode.value
@@ -1319,8 +1411,9 @@ function mawbStatusLabel(awbNumber) {
 function mawbStatusDotClass(awbNumber) {
   const s = mawbStatusForAwb(awbNumber)
   if (s === 'RECEIVED') return 'bg-amber-400'
-  if (s === 'MANIFESTED') return 'bg-emerald-500'
-  if (s === 'DEPARTED' || s === 'ARRIVED') return 'bg-blue-500'
+  if (s === 'LOADED') return 'bg-emerald-500'
+  if (s === 'DISPATCHED' || s === 'ARRIVED') return 'bg-blue-500'
+  if (s === 'PARTIAL_DISPATCHED') return 'bg-orange-500'
   if (s === 'BOOKED') return 'bg-slate-400'
   return 'bg-slate-200'
 }
@@ -1328,8 +1421,9 @@ function mawbStatusDotClass(awbNumber) {
 function mawbStatusTextClass(awbNumber) {
   const s = mawbStatusForAwb(awbNumber)
   if (s === 'RECEIVED') return 'text-amber-600'
-  if (s === 'MANIFESTED') return 'text-emerald-600'
-  if (s === 'DEPARTED' || s === 'ARRIVED') return 'text-blue-600'
+  if (s === 'LOADED') return 'text-emerald-600'
+  if (s === 'DISPATCHED' || s === 'ARRIVED') return 'text-blue-600'
+  if (s === 'PARTIAL_DISPATCHED') return 'text-orange-600'
   if (s === 'BOOKED') return 'text-secondary'
   return 'text-tertiary'
 }
@@ -1741,6 +1835,20 @@ function uldStatusBorderStyle(status) {
   return map[status] || ''
 }
 
+onMounted(() => {
+  document.addEventListener('pointerdown', onUldMenuOutside, true)
+  document.addEventListener('keydown', onUldMenuKeydown, true)
+  window.addEventListener('resize', onUldMenuDismiss)
+  window.addEventListener('scroll', onUldMenuDismiss, true)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onUldMenuOutside, true)
+  document.removeEventListener('keydown', onUldMenuKeydown, true)
+  window.removeEventListener('resize', onUldMenuDismiss)
+  window.removeEventListener('scroll', onUldMenuDismiss, true)
+})
+
 onMounted(async () => {
   if (!appStore.airlines.length) await appStore.loadAirlines()
   await Promise.all([
@@ -1775,6 +1883,86 @@ useLiveRefresh(() => {
 </script>
 
 <style scoped>
+/* ── Hoja de ULD: jerarquia visual del formulario ──────────────────────────
+ * El formulario vive en una "hoja" con cabecera propia y bloques titulados
+ * (pesos / destino y operadores) para que 14 campos y 6 acciones no se lean
+ * como una lista plana. Todo por tokens: claro y oscuro usan los mismos
+ * estilos y el acento del header se propaga solo.
+ * ------------------------------------------------------------------------ */
+/* La hoja, la cabecera, la pildora, los titulos de bloque, la metrica y
+ * la barra de acciones viven ahora en main.css como patron compartido
+ * (ds-form-sheet / ds-form-head / ds-form-eyebrow / ds-form-pill /
+ * ds-block-title / ds-metric / ds-form-actions). `.uld-sheet` queda solo
+ * como hook de las reglas de rejilla de mas abajo. */
+
+/* El manifiesto es una rejilla con plantilla explicita: las reglas globales de
+ * responsive.css fuerzan `min-width: max-content` en .ds-table-header (y en
+ * .table-scroll-wrapper) por debajo de 1024 px y con puntero grueso, lo que
+ * estiraba la tabla a ~1265 px dentro de un panel de 678. Aqui se fija el
+ * ancho real y el desborde lo absorbe el propio wrapper. */
+/* Cabecera de seccion tactil (movil/tablet): las cuatro secciones de la hoja
+ * comparten la misma anatomia — titulo a la izquierda, valor resumido y
+ * chevron a la derecha, 56 px de alto para el dedo. El `display` NO se declara
+ * aqui: lo aportan las utilidades (`hidden max-md:flex`) para que `hidden`
+ * siga venciendo en escritorio, donde el titulo es un `.ds-block-title`. */
+.uld-sec {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+.uld-sec:active { background: var(--surface-hover, #f1f5f9); }
+.uld-sec-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+.uld-sec-val {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted, #52617a);
+}
+.uld-sec-chev {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+}
+
+/* Los campos de porcentaje (pildora de volumen y columna % del manifiesto)
+ * viven dentro de una pildora o de una rejilla de 720 px: la regla global de
+ * puntero grueso les imponia 48 px de alto y 12 px de relleno y rompian ambas
+ * cajas. Solo se anula eso; el tamano de letra sigue en 16 px. */
+@media (pointer: coarse) {
+  .uld-sheet .pct-input {
+    min-height: 0;
+    padding: 2px;
+  }
+}
+
+.uld-grow {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  min-height: 38px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.uld-sheet .ds-table-header { min-width: 720px !important; }
+.uld-sheet .table-scroll-wrapper { min-width: 0 !important; }
+
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
@@ -1783,4 +1971,62 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* Mockup ULD Pallet Sheet — banner de escaneo y pills de progreso */
 .scan-banner { border-radius: 12px; }
+
+/* Menú contextual de la card del ULD */
+.uld-ctx-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 240px;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 6px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  box-shadow: var(--shadow-lg, 0 12px 48px -16px rgba(15, 23, 42, 0.28));
+  transform-origin: top left;
+}
+.uld-ctx-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 4px;
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid var(--border-2, #e2e8f0);
+}
+.uld-ctx-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3, #94a3b8);
+}
+.uld-ctx-uld {
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uld-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--text, #0f172a);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+.uld-ctx-item:hover,
+.uld-ctx-item:focus-visible {
+  background: var(--surface-hover, #f1f5f9);
+  outline: none;
+}
+.uld-ctx-item:active { background: var(--surface-hover-strong, #e2e8f0); }
 </style>

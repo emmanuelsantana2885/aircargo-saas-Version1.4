@@ -59,6 +59,9 @@ public final class Permissions {
     public static final String CAN_SCAN_ULD = "CAN_SCAN_ULD";
     public static final String CAN_MANAGE_ULD_TYPE = "CAN_MANAGE_ULD_TYPE";
 
+    public static final String CAN_PRINT_LABEL = "CAN_PRINT_LABEL";
+    public static final String CAN_MANAGE_LABEL_TEMPLATE = "CAN_MANAGE_LABEL_TEMPLATE";
+
     public static final String CAN_READ_LOAD_PLAN = "CAN_READ_LOAD_PLAN";
     public static final String CAN_CREATE_LOAD_PLAN = "CAN_CREATE_LOAD_PLAN";
     public static final String CAN_ASSIGN_LOAD_PLAN = "CAN_ASSIGN_LOAD_PLAN";
@@ -99,7 +102,7 @@ public final class Permissions {
                 CAN_READ_RECEIPT, CAN_CREATE_RECEIPT, CAN_UPDATE_RECEIPT, CAN_DELETE_RECEIPT,
                 CAN_MANAGE_RECEIPT_CALC,
                 CAN_READ_ULD, CAN_CREATE_ULD, CAN_UPDATE_ULD, CAN_DELETE_ULD, CAN_SCAN_ULD,
-                CAN_MANAGE_ULD_TYPE,
+                CAN_MANAGE_ULD_TYPE, CAN_PRINT_LABEL, CAN_MANAGE_LABEL_TEMPLATE,
                 CAN_READ_LOAD_PLAN, CAN_CREATE_LOAD_PLAN, CAN_ASSIGN_LOAD_PLAN,
                 CAN_CLOSE_LOAD_PLAN, CAN_EXPORT_LOAD_PLAN, CAN_EXPORT_PALLET_SHEETS,
                 CAN_IMPORT_RAMP_MANIFEST,

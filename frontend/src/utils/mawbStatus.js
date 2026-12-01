@@ -2,7 +2,7 @@
  *
  * Antes cada vista decidía el color por su cuenta y divergieron:
  *   - BookingsView y UldsView us ámbar/verde/azul (semánticos).
- *   - MawbsView us 100% gris pizarra, donde BOOKED y MANIFESTEDliteralmente
+ *   - MawbsView us 100% gris pizarra, donde BOOKED y LOADEDliteralmente
  *     compartían `border-l-slate-400`: indistinguibles al vistazo.
  * Este módulo es la única fuente de verdad. Los valores son los mismos que
  * ya usaba Bookings/Ulds, así que esas vistas no cambian de aspecto: lo que
@@ -11,16 +11,17 @@
  * Significado de cada estado (ciclo de vida del vuelo):
  *   BOOKED    → gris      reservado, aún sin movimiento en rampa
  *   RECEIVED  → ámbar     recibida en bodega, en proceso
- *   MANIFESTED→ verde     manifestada y lista
- *   DEPARTED  → azul      despachada / en vuelo
- *   ARRIVED   → azul      misma familia que DEPARTED
+ *   LOADED→ verde     manifestada y lista
+ *   DISPATCHED  → azul      despachada / en vuelo
+ *   ARRIVED   → azul      misma familia que DISPATCHED
  */
 
 const DOT = {
   BOOKED: 'bg-slate-400',
   RECEIVED: 'bg-amber-400',
-  MANIFESTED: 'bg-emerald-500',
-  DEPARTED: 'bg-blue-500',
+  LOADED: 'bg-emerald-500',
+  DISPATCHED: 'bg-blue-500',
+  PARTIAL_DISPATCHED: 'bg-orange-500',
   ARRIVED: 'bg-blue-500',
   _DEFAULT: 'bg-slate-300',
 }
@@ -28,21 +29,19 @@ const DOT = {
 const TEXT = {
   BOOKED: 'text-slate-500',
   RECEIVED: 'text-amber-600',
-  MANIFESTED: 'text-emerald-600',
-  DEPARTED: 'text-blue-600',
+  LOADED: 'text-emerald-600',
+  DISPATCHED: 'text-blue-600',
+  PARTIAL_DISPATCHED: 'text-orange-600',
   ARRIVED: 'text-blue-600',
   _DEFAULT: 'text-slate-400',
 }
 
-/* Celda de la matriz: fondo tenue + barra de estado a la izquierda.
- * El fondo se mantiene casi neutro para no competir con el chalkboard de las
- * celdas de piezas; el color vive en la barra y en el texto, que es donde el
- * operador lee el estado de un vistazo. */
 const CELL = {
   BOOKED: 'text-slate-600 bg-slate-50 hover:bg-slate-100 border-l-4 border-l-slate-400',
   RECEIVED: 'text-amber-700 bg-amber-50/60 hover:bg-amber-50 border-l-4 border-l-amber-400',
-  MANIFESTED: 'text-emerald-700 bg-emerald-50/60 hover:bg-emerald-50 border-l-4 border-l-emerald-500',
-  DEPARTED: 'text-blue-700 bg-blue-50/60 hover:bg-blue-50 border-l-4 border-l-blue-500',
+  LOADED: 'text-emerald-700 bg-emerald-50/60 hover:bg-emerald-50 border-l-4 border-l-emerald-500',
+  DISPATCHED: 'text-blue-700 bg-blue-50/60 hover:bg-blue-50 border-l-4 border-l-blue-500',
+  PARTIAL_DISPATCHED: 'text-orange-700 bg-orange-50/60 hover:bg-orange-50 border-l-4 border-l-orange-500',
   ARRIVED: 'text-blue-700 bg-blue-50/60 hover:bg-blue-50 border-l-4 border-l-blue-500',
   _DEFAULT: 'bg-white hover:bg-slate-50',
 }
@@ -68,8 +67,9 @@ const CELL_EXCESS =
 const CELL_CHALK = {
   BOOKED: 'text-slate-300 border-l-4 border-l-slate-400',
   RECEIVED: 'text-amber-300 border-l-4 border-l-amber-400',
-  MANIFESTED: 'text-emerald-300 border-l-4 border-l-emerald-400',
-  DEPARTED: 'text-sky-300 border-l-4 border-l-sky-400',
+  LOADED: 'text-emerald-300 border-l-4 border-l-emerald-400',
+  DISPATCHED: 'text-sky-300 border-l-4 border-l-sky-400',
+  PARTIAL_DISPATCHED: 'text-orange-300 border-l-4 border-l-orange-400',
   ARRIVED: 'text-sky-300 border-l-4 border-l-sky-400',
   _DEFAULT: 'text-slate-300',
 }
@@ -81,8 +81,9 @@ const CELL_CHALK_EXCESS = 'text-rose-300 border-l-4 border-l-rose-400'
 const BADGE = {
   BOOKED: 'bg-slate-100 text-slate-600 border-slate-300',
   RECEIVED: 'bg-amber-100 text-amber-800 border-amber-300',
-  MANIFESTED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-  DEPARTED: 'bg-blue-100 text-blue-800 border-blue-300',
+  LOADED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  DISPATCHED: 'bg-blue-100 text-blue-800 border-blue-300',
+  PARTIAL_DISPATCHED: 'bg-orange-100 text-orange-800 border-orange-300',
   ARRIVED: 'bg-blue-100 text-blue-800 border-blue-300',
   _DEFAULT: 'bg-slate-50 text-slate-700 border-slate-300',
 }
@@ -93,8 +94,9 @@ const BADGE = {
 const BADGE_STYLE = {
   BOOKED: { background: '#f1f5f9', color: '#475569' },
   RECEIVED: { background: '#fef3c7', color: '#92400e' },
-  MANIFESTED: { background: '#d1fae5', color: '#065f46' },
-  DEPARTED: { background: '#dbeafe', color: '#1e40af' },
+  LOADED: { background: '#d1fae5', color: '#065f46' },
+  DISPATCHED: { background: '#dbeafe', color: '#1e40af' },
+  PARTIAL_DISPATCHED: { background: '#fddece', color: '#9a3412' },
   ARRIVED: { background: '#dbeafe', color: '#1e40af' },
   _DEFAULT: { background: 'var(--bg, #f1f5f9)', color: 'var(--text, #475569)' },
 }
@@ -141,8 +143,9 @@ export function mawbStatusBadgeStyle(status) {
 const CELL_CHALK_LIGHT = {
   BOOKED: 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-l-4 border-l-slate-400',
   RECEIVED: 'text-amber-700 bg-amber-50/60 hover:bg-amber-50 border-l-4 border-l-amber-400',
-  MANIFESTED: 'text-emerald-700 bg-emerald-50/60 hover:bg-emerald-50 border-l-4 border-l-emerald-500',
-  DEPARTED: 'text-blue-700 bg-blue-50/60 hover:bg-blue-50 border-l-4 border-l-blue-500',
+  LOADED: 'text-emerald-700 bg-emerald-50/60 hover:bg-emerald-50 border-l-4 border-l-emerald-500',
+  DISPATCHED: 'text-blue-700 bg-blue-50/60 hover:bg-blue-50 border-l-4 border-l-blue-500',
+  PARTIAL_DISPATCHED: 'text-orange-700 bg-orange-50/60 hover:bg-orange-50 border-l-4 border-l-orange-500',
   ARRIVED: 'text-blue-700 bg-blue-50/60 hover:bg-blue-50 border-l-4 border-l-blue-500',
   _DEFAULT: 'bg-white hover:bg-slate-50',
 }
@@ -154,8 +157,9 @@ const CELL_CHALK_LIGHT_EXCESS =
 const BADGE_LIGHT = {
   BOOKED: 'bg-slate-100 text-slate-700 border-slate-300',
   RECEIVED: 'bg-amber-100 text-amber-800 border-amber-300',
-  MANIFESTED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-  DEPARTED: 'bg-blue-100 text-blue-800 border-blue-300',
+  LOADED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  DISPATCHED: 'bg-blue-100 text-blue-800 border-blue-300',
+  PARTIAL_DISPATCHED: 'bg-orange-100 text-orange-800 border-orange-300',
   ARRIVED: 'bg-blue-100 text-blue-800 border-blue-300',
   _DEFAULT: 'bg-slate-50 text-slate-700 border-slate-300',
 }
@@ -163,15 +167,16 @@ const BADGE_LIGHT = {
 const BADGE_STYLE_LIGHT = {
   BOOKED: { background: '#f1f5f9', color: '#334155' },
   RECEIVED: { background: '#fef3c7', color: '#92400e' },
-  MANIFESTED: { background: '#d1fae5', color: '#065f46' },
-  DEPARTED: { background: '#dbeafe', color: '#1e40af' },
+  LOADED: { background: '#d1fae5', color: '#065f46' },
+  DISPATCHED: { background: '#dbeafe', color: '#1e40af' },
+  PARTIAL_DISPATCHED: { background: '#fddece', color: '#9a3412' },
   ARRIVED: { background: '#dbeafe', color: '#1e40af' },
   _DEFAULT: { background: 'var(--bg, #f1f5f9)', color: 'var(--text, #334155)' },
 }
 
 export { CELL_CHALK_LIGHT, CELL_CHALK_LIGHT_EXCESS, BADGE_LIGHT, BADGE_STYLE_LIGHT }
 
-export const MAWB_STATUS_ORDER = ['BOOKED', 'RECEIVED', 'MANIFESTED', 'DEPARTED']
+export const MAWB_STATUS_ORDER = ['BOOKED', 'RECEIVED', 'LOADED', 'DISPATCHED', 'PARTIAL_DISPATCHED']
 
 /* Variante para la pizarra clara (chalk-light theme).
  * Igual que mawbStatusChalkCell pero usa CELL_CHALK_LIGHT. */

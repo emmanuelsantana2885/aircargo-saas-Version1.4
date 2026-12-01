@@ -26,9 +26,9 @@
 
         <!-- SDD §8: chips rápidos de estado en móvil -->
         <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-surface border border-strong">
-          <button type="button" :class="{ 'bg-blue-600 text-white': !statusFilter.value }" class="px-3 py-1 rounded text-[12px] font-bold transition-colors whitespace-nowrap" @click="statusFilter = ''">{{ t('bookings.chip.all') }}</button>
+          <button type="button" :class="{ 'bg-blue-800 text-white': !statusFilter.value }" class="px-3 py-1 rounded text-[12px] font-bold transition-colors whitespace-nowrap" @click="statusFilter = ''">{{ t('bookings.chip.all') }}</button>
           <button v-for="s in statusOptions" :key="s.value" type="button"
-            :class="{ 'bg-blue-600 text-white': statusFilter.value === s.value }" class="px-3 py-1 rounded text-[12px] font-bold transition-colors whitespace-nowrap"
+            :class="{ 'bg-blue-800 text-white': statusFilter.value === s.value }" class="px-3 py-1 rounded text-[12px] font-bold transition-colors whitespace-nowrap"
             @click="statusFilter = statusFilter.value === s.value ? '' : s.value">
             <span class="w-2 h-2 rounded-full shrink-0" :class="s.dotClass"></span>
             {{ s.label }}
@@ -125,16 +125,18 @@
           </div>
         </div>
         <div class="col-span-1 text-right pr-2 relative">
-          <span @click="toggleHeaderFilter('status')" class="cursor-pointer select-none inline-flex items-center"
-            :class="columnFilters.status ? 'text-tertiary' : 'hover:text-white/80'">
-            {{ t('bookings.table.weightKg') }} <span class="text-[11px]" :class="columnFilters.status ? 'opacity-100' : 'opacity-40'">&#9660;</span>
+          <span @click="toggleHeaderFilter('weight')" class="cursor-pointer select-none inline-flex items-center"
+            :class="columnFilters.weight ? 'text-tertiary' : 'hover:text-white/80'">
+            {{ t('bookings.table.weightKg') }} <span class="text-[11px]" :class="columnFilters.weight ? 'opacity-100' : 'opacity-40'">&#9660;</span>
           </span>
-          <div v-if="headerFilterOpen === 'status'" class="absolute top-full right-0 mt-1 bg-surface border border-slate-300 rounded shadow-lg z-50 min-w-[140px] text-[12px] text-primary font-normal normal-case">
+          <div v-if="headerFilterOpen === 'weight'" class="absolute top-full right-0 mt-1 bg-surface border border-slate-300 rounded shadow-lg z-50 min-w-[140px] text-[12px] text-primary font-normal normal-case">
             <div @click="setColumnFilter('weight', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!columnFilters.weight ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
             <div v-for="v in uniqueValues(flightBookings, b => Math.round(Number(b.reservedKg || 0))).slice(0, 100)" :key="v" @click="setColumnFilter('weight', v)"
               class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="columnFilters.weight === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
           </div>
         </div>
+        <!-- Columna del label de unidad ("k") — sin filtro, solo alinea con el body -->
+        <div class="col-span-1 text-center relative"></div>
         <div class="col-span-1 text-center relative">
           <span @click="toggleHeaderFilter('mawbStatus')" class="cursor-pointer select-none inline-flex items-center gap-1"
             :class="columnFilters.mawbStatus ? 'text-tertiary' : 'hover:text-white/80'">
@@ -142,11 +144,13 @@
           </span>
           <div v-if="headerFilterOpen === 'mawbStatus'" class="absolute top-full right-0 mt-1 bg-surface border border-slate-300 rounded shadow-lg z-50 min-w-[160px] text-[12px] text-primary font-normal normal-case">
             <div @click="setColumnFilter('mawbStatus', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!columnFilters.mawbStatus ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
-            <div v-for="v in ['BOOKED', 'RECEIVED', 'MANIFESTED', 'DEPARTED']" :key="v" @click="setColumnFilter('mawbStatus', v)"
+            <div v-for="v in ['BOOKED', 'RECEIVED', 'LOADED', 'DISPATCHED', 'PARTIAL_DISPATCHED']" :key="v" @click="setColumnFilter('mawbStatus', v)"
               class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="columnFilters.mawbStatus === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
           </div>
         </div>
-        <div class="col-span-1"></div>
+        <div class="col-span-1 text-right relative">
+          <span class="text-[11px] font-semibold text-secondary uppercase">{{ t('bookings.table.actions') }}</span>
+        </div>
       </div>
 
       <EmptyState v-if="store.loading && !store.bookings.length" :title="t('common.loading')" loading />
@@ -194,7 +198,7 @@
             <template v-for="p in unitParts(b)" :key="p.type">
               <span class="inline-block px-2 py-0.5 rounded text-[13px] font-mono font-bold whitespace-nowrap"
                 :title="p.type === 'SKID' ? t('bookings.skidPallet') : t('bookings.boxUnit')"
-                :class="p.type === 'SKID' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'">
+                :class="p.type === 'SKID' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'">
                 {{ p.count }}{{ p.type === 'SKID' ? 'S' : 'B' }}
               </span>
             </template>
@@ -236,7 +240,10 @@
     <div v-if="showModal" class="ds-modal-backdrop" @click.self="closeModal">
       <div class="ds-modal-panel">
         <div class="ds-modal-header">
-          <h2 class="ds-modal-title">{{ editingBooking ? t('bookings.editBooking') : t('bookings.newBooking') }}</h2>
+          <div class="min-w-0">
+            <span class="ds-form-eyebrow">{{ t('bookings.title') }}</span>
+            <h2 class="ds-modal-title">{{ editingBooking ? t('bookings.editBooking') : t('bookings.newBooking') }}</h2>
+          </div>
           <button @click="closeModal" class="text-tertiary hover:text-slate-950 transition" :aria-label="t('common.close')"><component :is="icons.X" :size="18" :stroke-width="2" /></button>
         </div>
           <div class="space-y-4">
@@ -337,13 +344,14 @@
       <div class="bg-surface rounded-xl border border-strong shadow-2xl w-full max-w-4xl max-h-[80vh] flex flex-col">
         <div class="flex justify-between items-center px-6 py-4 border-b border-strong shrink-0">
           <div>
+            <span class="ds-form-eyebrow">{{ t('bookings.title') }}</span>
             <h2 class="ds-modal-title">{{ t('bookings.import.previewTitle') }}</h2>
             <p class="text-[12px] font-mono text-secondary mt-0.5">{{ t('bookings.import.rowsFound', { n: parsedRows.length }) }}</p>
           </div>
           <button @click="closeImportModal" class="text-tertiary hover:text-primary transition" :aria-label="t('common.close')"><component :is="icons.X" :size="16" :stroke-width="2" /></button>
         </div>
 
-        <div class="overflow-auto flex-1 min-h-0">
+        <div class="table-scroll-wrapper flex-1 min-h-0" style="max-height: 60vh;">
           <table class="data-table data-table--light w-full text-[13px] font-mono" style="min-width: 900px">
             <thead class="bg-surface-hover sticky top-0 z-10">
               <tr class="text-[12px] font-bold text-primary uppercase tracking-wider">
@@ -373,7 +381,7 @@
                 <td class="px-4 py-3 text-center font-bold text-primary">{{ row.units || '—' }}</td>
                 <td class="px-4 py-3 text-center">
                   <span class="inline-block px-1.5 py-0.5 rounded text-[12px] font-semibold"
-                    :class="row.eaType === 'SKID' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'">{{ row.eaType }}</span>
+                    :class="row.eaType === 'SKID' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'">{{ row.eaType }}</span>
                 </td>
                 <td class="px-4 py-3 text-right font-bold text-primary">{{ row.reservedKg.toLocaleString() }}</td>
                 <td class="px-4 py-3 text-center font-bold text-primary">{{ row.destination }}</td>
@@ -399,15 +407,6 @@
       </div>
     </div>
 
-    <!-- SDD §8: barra sticky New booking siempre visible en móvil -->
-    <div class="bookings-sticky-bar fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-strong px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.10)]">
-      <button type="button" class="w-full flex items-center justify-center gap-2 min-h-[48px] bg-primary text-white font-bold rounded-xl px-6 uppercase tracking-wider text-[14px]"
-        @click="openCreate"
-        :aria-label="t('bookings.newBooking')">
-        <component :is="icons.Plus" :size="16" :stroke-width="2" />
-        <span>{{ t('bookings.newBooking') }}</span>
-      </button>
-    </div>
   </div>
 </template>
 

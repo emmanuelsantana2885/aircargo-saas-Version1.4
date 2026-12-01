@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPS Air Cargo / Freight Tag Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .mono-font {
+            font-family: Consolas, 'Liberation Mono', Monaco, 'Courier New', monospace;
+            font-weight: bold;
+        }
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print { display: none; }
+            .tag-container { box-shadow: none; margin: 0; width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 flex flex-col xl:flex-row items-center justify-center gap-8 font-sans">
+
+    <!-- Panel de Control (Formulario para Apps) -->
+    <div class="no-print bg-white p-6 rounded-2xl shadow-xl w-full max-w-md">
+        <h2 class="text-xl font-bold text-slate-800 mb-4">Configurar Etiqueta ULD</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase">ULD Number</label>
+                <input type="text" id="input-uld" value="2317" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase">Sort Date</label>
+                <input type="text" id="input-date" value="17/oct/26" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Origin</label>
+                    <input type="text" id="input-origin" value="PTY" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Destination</label>
+                    <input type="text" id="input-destination" value="MIA" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase">Loaded By</label>
+                <input type="text" id="input-loaded" value="Y. ROSAS" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Sealed By</label>
+                    <input type="text" id="input-sealed" value="N/A" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Seal Number</label>
+                    <input type="text" id="input-seal-num" value="—" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Weighed By</label>
+                    <input type="text" id="input-weighed" value="T. Cortes" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase">ULD Weight</label>
+                    <input type="text" id="input-weight" value="5818" class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase">Special Instructions / Remarks</label>
+                <input type="text" id="input-remarks" value="Per." class="w-full mt-1 px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-600 outline-none">
+            </div>
+            <button onclick="window.print()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl transition duration-200 shadow-md">
+                Imprimir / Guardar Etiqueta
+            </button>
+        </div>
+    </div>
+
+    <!-- Etiqueta Visual con Fuente Consolas -->
+    <div class="tag-container w-[420px] bg-blue-800 text-white rounded-3xl p-5 shadow-2xl border-4 border-blue-900 relative flex flex-col justify-between select-none">
+        <!-- Ojal superior -->
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-slate-300 border-4 border-slate-500 shadow-inner"></div>
+
+        <!-- Encabezado -->
+        <div class="flex justify-between items-start mt-4 border-b-2 border-white pb-2">
+            <div>
+                <h1 class="text-2xl font-black tracking-tight italic">UPS AIR Cargo <span class="text-xs font-normal not-italic">®</span> / Freight Tag</h1>
+            </div>
+            <div class="bg-white text-blue-900 font-black px-2 py-1 rounded text-lg tracking-wider shadow">
+                ups
+            </div>
+        </div>
+
+        <!-- Cuerpo de campos -->
+        <div class="space-y-2 text-xs font-bold uppercase mt-2">
+            <!-- ULD Number -->
+            <div class="bg-white text-slate-900 rounded p-1 min-h-[55px] flex flex-col justify-between">
+                <span class="text-[10px] text-slate-500">ULD Number</span>
+                <span id="output-uld" class="mono-font text-3xl text-center tracking-widest text-slate-900">2317</span>
+            </div>
+
+            <!-- Sort Date -->
+            <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                <span class="text-[10px] text-slate-500">Sort Date</span>
+                <span id="output-date" class="mono-font text-2xl text-center text-slate-900">17/oct/26</span>
+            </div>
+
+            <!-- Origin & Destination -->
+            <div class="grid grid-cols-2 gap-1">
+                <div class="bg-white text-slate-900 rounded p-1 min-h-[50px] flex flex-col justify-between">
+                    <span class="text-[10px] text-slate-500">Origin</span>
+                    <span id="output-origin" class="mono-font text-2xl text-center text-slate-900">PTY</span>
+                </div>
+                <div class="bg-white text-slate-900 rounded p-1 min-h-[50px] flex flex-col justify-between">
+                    <span class="text-[10px] text-slate-500">Destination</span>
+                    <span id="output-destination" class="mono-font text-2xl text-center text-slate-900">MIA</span>
+                </div>
+            </div>
+
+            <!-- Loaded By -->
+            <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                <span class="text-[9px] text-slate-500">LOADED BY (FIRST INITIAL / LAST NAME OR ID NUMBER)</span>
+                <span id="output-loaded" class="mono-font text-xl text-center text-slate-900">Y. ROSAS</span>
+            </div>
+
+            <!-- Sealed By & Seal Number -->
+            <div class="grid grid-cols-2 gap-1">
+                <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                    <span class="text-[8px] text-slate-500">SEALED BY (FIRST INITIAL / LAST NAME OR ID NUMBER)</span>
+                    <span id="output-sealed" class="mono-font text-xl text-center text-slate-900">N/A</span>
+                </div>
+                <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                    <span class="text-[9px] text-slate-500">SEAL NUMBER</span>
+                    <span id="output-seal-num" class="mono-font text-xl text-center text-slate-900">—</span>
+                </div>
+            </div>
+
+            <!-- Weighed By & ULD Weight -->
+            <div class="grid grid-cols-2 gap-1">
+                <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                    <span class="text-[8px] text-slate-500">WEIGHED BY (FIRST INITIAL / LAST NAME OR ID NUMBER)</span>
+                    <span id="output-weighed" class="mono-font text-xl text-center text-slate-900">T. Cortes</span>
+                </div>
+                <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                    <span class="text-[9px] text-slate-500">ULD WEIGHT</span>
+                    <span id="output-weight" class="mono-font text-2xl text-center text-slate-900">5818</span>
+                </div>
+            </div>
+
+            <!-- Special Instructions -->
+            <div class="bg-white text-slate-900 rounded p-1 min-h-[45px] flex flex-col justify-between">
+                <span class="text-[9px] text-slate-500">SPECIAL INSTRUCTIONS / REMARKS:</span>
+                <div class="flex justify-between items-end">
+                    <span id="output-remarks" class="mono-font text-xl text-slate-900 pl-2">Per.</span>
+                    <span class="mono-font text-lg text-slate-900 pr-2">SPX</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-[9px] text-blue-200 mt-2 flex justify-between">
+            <span>UPS AIR CARGO TAG REPLICA</span>
+        </div>
+    </div>
+
+    <script>
+        const bindings = [
+            ['input-uld', 'output-uld'],
+            ['input-date', 'output-date'],
+            ['input-origin', 'output-origin'],
+            ['input-destination', 'output-destination'],
+            ['input-loaded', 'output-loaded'],
+            ['input-sealed', 'output-sealed'],
+            ['input-seal-num', 'output-seal-num'],
+            ['input-weighed', 'output-weighed'],
+            ['input-weight', 'output-weight'],
+            ['input-remarks', 'output-remarks']
+        ];
+
+        bindings.forEach(([inputId, outputId]) => {
+            const input = document.getElementById(inputId);
+            const output = document.getElementById(outputId);
+            input.addEventListener('input', (e) => {
+                output.textContent = e.target.value;
+            });
+        });
+    </script>
+</body>
+</html>

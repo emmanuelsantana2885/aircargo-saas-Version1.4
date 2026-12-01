@@ -31,7 +31,7 @@ const flights = [
 const mawbs = [
   { id: 'm1', awbNumber: '406-1', pieces: 10, status: 'RECEIVED', reportedWeightKg: 100, shipperName: 'S1', consigneeName: 'C1', destination: 'MIA', commodityType: 'DRY_CARGO' },
   { id: 'm2', awbNumber: '406-2', pieces: 5, status: 'BOOKED' },
-  { id: 'm3', awbNumber: '406-3', pieces: 1, status: 'DEPARTED' },
+  { id: 'm3', awbNumber: '406-3', pieces: 1, status: 'DISPATCHED' },
 ]
 
 const base = () => indexMatrixData({ ulds, links, receipts: [], bookings: [] })
@@ -289,30 +289,30 @@ describe('presentation helpers', () => {
   it('status dot classes follow the canonical MAWB palette', () => {
     expect(mawbStatusClassRaw('BOOKED')).toBe('bg-slate-400')
     expect(mawbStatusClassRaw('RECEIVED')).toBe('bg-amber-400')
-    expect(mawbStatusClassRaw('MANIFESTED')).toBe('bg-emerald-500')
-    expect(mawbStatusClassRaw('DEPARTED')).toBe('bg-blue-500')
+    expect(mawbStatusClassRaw('LOADED')).toBe('bg-emerald-500')
+    expect(mawbStatusClassRaw('DISPATCHED')).toBe('bg-blue-500')
     expect(mawbStatusClassRaw('ARRIVED')).toBe('bg-blue-500')
     expect(mawbStatusClassRaw(null)).toBe('bg-slate-400')
     expect(mawbStatusClassRaw('WAT')).toBe('bg-slate-300')
   })
 
   it('every MAWB state is visually distinct from the others', () => {
-    /* Regresión: la paleta era toda gris pizarra y BOOKED y MANIFESTED
+    /* Regresión: la paleta era toda gris pizarra y BOOKED y LOADED
      * compartían `border-l-slate-400`, así que el operador no podía
      * distinguirlos al vistazo. Cada estado debe tener color propio. */
     const barOf = (status) => mawbStatusClass({ status }).split(/\s+/)
       .filter((c) => c.startsWith('border-l-') && c !== 'border-l-4')
       .join('')
-    const states = ['BOOKED', 'RECEIVED', 'MANIFESTED', 'DEPARTED']
+    const states = ['BOOKED', 'RECEIVED', 'LOADED', 'DISPATCHED', 'PARTIAL_DISPATCHED']
     const bars = states.map(barOf)
     expect(bars.every(Boolean)).toBe(true)
     expect(new Set(bars).size).toBe(states.length)
   })
 
   it('excess always wins over the status colouring', () => {
-    expect(mawbStatusClass({ hasDispatchedExcess: true, status: 'DEPARTED' }))
+    expect(mawbStatusClass({ hasDispatchedExcess: true, status: 'DISPATCHED' }))
       .toContain('border-l-rose-500')
-    expect(mawbStatusClass({ hasDispatchedExcess: false, status: 'DEPARTED' }))
+    expect(mawbStatusClass({ hasDispatchedExcess: false, status: 'DISPATCHED' }))
       .toContain('border-l-blue-500')
   })
 
@@ -325,7 +325,7 @@ describe('presentation helpers', () => {
     const barOf = (status) => mawbStatusChalkClass({ status }).split(/\s+/)
       .filter((c) => c.startsWith('border-l-') && c !== 'border-l-4')
       .join('')
-    const states = ['BOOKED', 'RECEIVED', 'MANIFESTED', 'DEPARTED']
+    const states = ['BOOKED', 'RECEIVED', 'LOADED', 'DISPATCHED', 'PARTIAL_DISPATCHED']
     const bars = states.map(barOf)
     expect(bars.every(Boolean)).toBe(true)
     expect(new Set(bars).size).toBe(states.length)
@@ -343,9 +343,9 @@ describe('presentation helpers', () => {
   })
 
   it('chalk excess still wins over the status colour', () => {
-    expect(mawbStatusChalkClass({ hasDispatchedExcess: true, status: 'DEPARTED' }))
+    expect(mawbStatusChalkClass({ hasDispatchedExcess: true, status: 'DISPATCHED' }))
       .toContain('border-l-rose-400')
-    expect(mawbStatusChalkClass({ hasDispatchedExcess: false, status: 'DEPARTED' }))
+    expect(mawbStatusChalkClass({ hasDispatchedExcess: false, status: 'DISPATCHED' }))
       .toContain('border-l-sky-400')
   })
 

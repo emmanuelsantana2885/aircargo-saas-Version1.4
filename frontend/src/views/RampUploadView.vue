@@ -62,7 +62,7 @@
         </div>
       </div>
 
-      <div v-if="missingContext" class="p-3 bg-amber-50 border-l-4 border-l-amber-500 text-amber-800 rounded font-bold text-sm">
+      <div v-if="missingContext" class="p-3 bg-amber-50 border-l-4 border-l-amber-500 text-amber-900 rounded font-bold text-sm">
         ⚠ Selecciona un vuelo y navega con ?flightId=&amp;airlineId= en la URL antes de importar.
       </div>
 

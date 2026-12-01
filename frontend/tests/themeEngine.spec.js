@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   accentFor, getTheme, getTone, getMode,
-  setTheme, setTone, setMode, resetTheme, initTheme,
+  setTheme, setTone, setMode, resetTheme, initTheme, previewTheme,
   THEMES, TONE_NAMES, MAX_TONE, LIGHT_OF, DARK_OF, resolveBand, contrast, hslToRgb, accentL,
 } from '@/utils/theme'
 
@@ -160,7 +160,10 @@ describe('setTheme / setTone', () => {
     expect(getTheme()).toBe('grafito')
     expect(getMode()).toBe('dark')
     expect(root.dataset.theme).toBe('dark')
-    expect(cssVar('--bg')).toBe('#0c0e12')
+    /* El fondo publicado ya no es el hex crudo de la paleta: applyTheme lo
+     * hunde un 45% hacia negro en dark (#0c0e12 -> #07080a) para que las
+     * superficies se despeguen. */
+    expect(cssVar('--bg')).toBe('#07080a')
     expect(cssVar('--text')).toBe('#e6e8ee')
   })
 
@@ -168,6 +171,21 @@ describe('setTheme / setTone', () => {
     setTheme('lava', 7)
     expect(localStorage.getItem('aircargo_theme')).toBe('lava')
     expect(localStorage.getItem('aircargo_tone')).toBe('7')
+  })
+
+  it('previewTheme applies in place but never persists, so comparing themes leaves no trace', () => {
+    setTheme('azul', 3)
+    expect(previewTheme('papel', 6)).toBe('papel')
+    expect(getTheme()).toBe('papel')
+    expect(getTone()).toBe(6)
+    expect(cssVar('--accent')).toBe(accentFor('papel', 6).acc)
+    // localStorage sigue con lo elegido de verdad: la vista previa no guarda
+    expect(localStorage.getItem('aircargo_theme')).toBe('azul')
+    expect(localStorage.getItem('aircargo_tone')).toBe('3')
+    // ...y volver a la base deja el tema elegido intacto
+    previewTheme('azul', 3)
+    expect(getTheme()).toBe('azul')
+    expect(previewTheme('no-existe')).toBe('azul')
   })
 
   it('migrates the legacy "light" alias to "azul"', () => {

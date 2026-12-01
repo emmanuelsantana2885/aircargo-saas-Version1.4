@@ -1,41 +1,35 @@
 package com.aircargo.gateway.filter;
 
 import com.aircargo.common.auth.JwtUtil;
+import com.aircargo.gateway.config.PublicRoutes;
 import io.jsonwebtoken.Claims;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.cloud.gateway.filter.GatewayFilterChain;
-import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
+import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
 
 @Component
-public class JwtGatewayFilter implements GlobalFilter, Ordered {
+public class JwtGatewayFilter implements WebFilter, Ordered {
 
     private static final Logger log = LoggerFactory.getLogger(JwtGatewayFilter.class);
-    private static final List<String> PUBLIC_PATHS = List.of(
-            "/api/auth/login",
-            "/api/auth/set-password",
-            "/api/auth/set-password-token",
-            "/api/auth/reset-password/",
-            "/api/auth/refresh",
-            "/api/auth/mfa/enroll/",
-            // Recuperación de MFA (usuario sin sesión perdió su autenticador):
-            // solicitud y verificación del código OTP por email. Públicos por diseño;
-            // el código es de un solo uso y expira.
-            "/api/auth/mfa/recovery/",
-            "/api/catalog",
-            "/fallback/",
-            "/actuator/"
-    );
+
+    /**
+     * Marca en los atributos del exchange que la petición fue autenticada por
+     * este filtro. {@code SecurityConfig} la exige para el resto de rutas, de
+     * modo que si este filtro se desregistra o se reordena la API falla
+     * CERRADA en vez de quedar abierta.
+     */
+    public static final String AUTH_USER_ID_ATTR = "aircargo.auth.userId";
 
     private final JwtUtil jwtUtil;
 
@@ -44,18 +38,29 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
     }
 
     @Override
-    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
 
-        if (isPublicPath(path)) {
+        // Los preflight CORS llegan sin token y no son peticiones de negocio:
+        // los resuelve la cadena de seguridad. Rechazarlos rompería el navegador.
+        if (isPublicPath(path) || HttpMethod.OPTIONS.equals(request.getMethod())) {
             return chain.filter(exchange);
         }
 
         String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         String token = null;
 
-        String apiKey = request.getQueryParams().getFirst("api_key");
+        // API key de integraciones (BI): preferir cabecera para no dejar el token
+        // en logs de nginx, historial del navegador ni cabeceras Referer.
+        String apiKey = request.getHeaders().getFirst("X-API-Key");
+        if (apiKey == null || apiKey.isBlank()) {
+            String legacyQueryKey = request.getQueryParams().getFirst("api_key");
+            if (legacyQueryKey != null && !legacyQueryKey.isBlank()) {
+                log.warn("api_key en query string está DEPRECADO (usar cabecera X-API-Key): path={}", path);
+                apiKey = legacyQueryKey;
+            }
+        }
         if (apiKey != null && !apiKey.isBlank()) {
             token = apiKey;
         } else if (authHeader != null && authHeader.startsWith("Bearer ")) {
@@ -93,6 +98,8 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
             String email = claims.get("email", String.class);
             String fullName = claims.get("fullName", String.class);
 
+            exchange.getAttributes().put(AUTH_USER_ID_ATTR, userId != null ? userId : "");
+
             ServerHttpRequest.Builder builder = request.mutate()
                     .header("X-User-Id", userId != null ? userId : "")
                     .header("X-User-Email", email != null ? email : "")
@@ -115,7 +122,7 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublicPath(String path) {
-        return PUBLIC_PATHS.stream().anyMatch(path::startsWith);
+        return PublicRoutes.isPublic(path);
     }
 
     private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status, String message) {
@@ -127,8 +134,17 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
         return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes)));
     }
 
+    /**
+     * Antes de la cadena de seguridad ({@code WebFilterChainProxy}, orden -100).
+     *
+     * Este filtro era un {@code GlobalFilter}: corría dentro del handler de
+     * routing, es decir DESPUÉS de que Spring Security evaluara la petición.
+     * Como {@code SecurityConfig} exige el atributo que este filtro marca para
+     * fallar cerrado, TODA petición autenticada acababa en 401. Como WebFilter
+     * con orden anterior a la seguridad, la marca existe cuando se autoriza.
+     */
     @Override
     public int getOrder() {
-        return -100;
+        return Ordered.HIGHEST_PRECEDENCE + 10;
     }
 }

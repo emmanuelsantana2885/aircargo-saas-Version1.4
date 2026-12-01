@@ -37,7 +37,7 @@ import { useNotificationsStore } from './stores/notifications'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import Sidebar from './components/layout/Sidebar.vue'
 import Header from './components/layout/Header.vue'
-import Footer from './components/layout/Footer.vue'
+
 import BottomNav from './components/layout/BottomNav.vue'
 import ToastNotifications from './components/ToastNotifications.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
@@ -49,12 +49,14 @@ import api from './api/client'
 import { initTheme } from './utils/theme'
 import { initFont } from './utils/font'
 import { initDensity } from './utils/density'
-import { setSessionExpiredHandler } from './api/client'
+import { initUiMode } from './utils/uiMode'
+import { setSessionExpiredHandler, isSessionDead } from './api/client'
 import { isCapturing } from './composables/captureState'
 
 initTheme()
 initFont()
 initDensity()
+initUiMode()
 
 
 const auth = useAuthStore()
@@ -74,8 +76,8 @@ const sidebarMarginLeft = computed(() => {
   if (!s) return 'var(--sidebar-width)'
   // móvil: el sidebar es un overlay fijo (fuera del flujo) → sin margen
   if (s.isMobile) return '0px'
-  // tablet: colapso automático por CSS → ancho colapsado
-  if (s.isTablet) return 'var(--sidebar-width-collapsed)'
+  // En tablet NO hay colapso automático (Sidebar.vue ya no fuerza width:60px):
+  // reservar el ancho colapsado dejaba 150 px de contenido bajo el sidebar.
   return s.collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)'
 })
 
@@ -108,6 +110,9 @@ watch(() => auth.isAuthenticated, (authed) => {
 // immediate:true cubre ambos caminos (montaje logueado y login posterior).
 function startHeartbeat() {
   if (heartbeatInterval) return
+  // Sesión ya declarada muerta (refresh rechazado): no se arranca el latido,
+  // porque sólo produciría un 401 por tick hasta la redirección a /login.
+  if (isSessionDead() || !auth.isAuthenticated) return
   auth.refreshProfile()
   usersApi.heartbeat().catch(() => {})
   if (NOTIFY_ROLES.includes(auth.role)) checkNewReceipts()
@@ -115,7 +120,7 @@ function startHeartbeat() {
     // Guard defensivo: si el store acaba de limpiarse (sesión expirada) y el
     // tick se dispara en el mismo instante, no lanzar peticiones que sólo
     // generarían 401 + refresh fallido en el console.
-    if (!auth.isAuthenticated) return
+    if (isSessionDead() || !auth.isAuthenticated) { stopHeartbeat(); return }
     usersApi.heartbeat().catch(() => {})
     if (NOTIFY_ROLES.includes(auth.role)) checkNewReceipts()
   }, 30000)
@@ -164,6 +169,7 @@ function onKeydown(e) {
 
 async function checkNewReceipts() {
   if (!NOTIFY_ROLES.includes(auth.role)) return
+  if (isSessionDead() || !auth.isAuthenticated) return
   if (isCapturing.value) return
   try {
     const params = lastReceiptCheck.value ? { since: lastReceiptCheck.value } : {}
@@ -176,24 +182,40 @@ async function checkNewReceipts() {
   } catch {
     // silent
   }
+}/* Cierre de sesión entre pestañas.
+ *
+ * Las cookies son compartidas: cuando una pestaña cierra sesión (manual o por
+ * expiración), las demás se quedaban con su store Pinia autenticado y seguían
+ * latiendo contra una sesión ya inexistente → 401 + refresh fallido cada 30 s.
+ * El evento `storage` sólo llega a las OTRAS pestañas, que es justo lo que se
+ * necesita: aquí se sigue el cierre sin lanzar una sola petición más. */
+function onStorage(e) {
+  if (e.key !== 'aircargo_auth' || e.newValue) return
+  if (!auth.isAuthenticated && !auth.hasSession) return
+  auth.clearProfile()
+  stopHeartbeat()
+  if (router.currentRoute.value.path !== '/login') router.push('/login?expired=1')
 }
 
 onMounted(() => {
   document.addEventListener('keydown', onKeydown)
+  window.addEventListener('storage', onStorage)
   // Registrar handler global de expiración de sesión (SPA navigation, no hard reload)
   setSessionExpiredHandler(() => {
     // `client.js#clearLocalSession` ya limpió el store (auth.clearProfile()) y
     // `aircargo_auth`. Se repite aquí por idempotencia/defensa: si alguna ruta
-    // futura dispara el handler sin pasar por el interceptor, el store — fuente
+    // futura dispara el handler sin pasar por el interceptor, el store —fuente
     // única de `isAuthenticated`— queda igualmente apagado y el watch de abajo
     // detiene heartbeat e idle-logout.
     auth.clearProfile()
+    stopHeartbeat()
     router.push('/login?expired=1')
   })
 })
 
 onUnmounted(() => {
   document.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('storage', onStorage)
   stopHeartbeat()
   notif.stop()
 })

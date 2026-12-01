@@ -4,13 +4,13 @@
 
     <!-- Logo -->
     <div class="sidebar-logo">
-      <i class="pi pi-box"></i>
+      <component :is="icons.Package" :size="20" :stroke-width="1.8" />
       <div v-if="!collapsed">
         <div class="font-bold text-[14px] tracking-wide">AirCargo</div>
         <div class="sidebar-site text-[10px] font-medium tracking-wider">{{ auth.selectedSite?.code || 'SDQ' }} {{ t('sidebar.operations') }}</div>
       </div>
       <div v-else class="text-center">
-        <i class="pi pi-box" style="font-size: 20px;"></i>
+        <component :is="icons.Package" :size="22" :stroke-width="1.8" />
       </div>
     </div>
 
@@ -114,6 +114,7 @@ const roleLabel = computed(() => t(roleIcon.value.labelKey) || auth.role?.replac
 
 const isActive = (path) => path === '/' ? route.path === '/' : route.path.startsWith(path)
 
+let wasTablet = false
 function checkViewport() {
   const w = window.innerWidth
   isMobile.value = w < 768
@@ -121,6 +122,13 @@ function checkViewport() {
   // On tablets and desktop, ensure sidebar is open/visible
   // On mobile, close it
   if (isTablet.value || !isMobile.value) mobileOpen.value = false
+  /* En tablet el sidebar es un rail de 60 px: se colapsa de verdad al entrar
+   * en esa franja para que se renderice el markup compacto (iconos). Antes el
+   * CSS forzaba width:60px con el markup expandido, así que el logo y el sitio
+   * se derramaban sobre el contenido y la navegación desaparecía. El usuario
+   * puede volver a expandirlo con el botón del header. */
+  if (isTablet.value && !wasTablet) collapsed.value = true
+  wasTablet = isTablet.value
 }
 
 function closeMobileSidebar() {
