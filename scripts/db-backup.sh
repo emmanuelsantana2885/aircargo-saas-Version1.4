@@ -17,8 +17,10 @@
 #     BACKUP_OFFSITE_TARGET  destino con prefijo de modo:
 #       rsync:/mnt/usb/aircargo-backups      → rsync a disco local externo (USB/NAS montado)
 #       rclone:gdrive:aircargo-backups       → rclone remote (S3/GDrive/OneDrive…)
+#       s3:s3://bucket/prefix               → AWS S3 (aws CLI, requiere credenciales IAM)
 #     BACKUP_OFFSITE_DIR     subcarpeta dentro del target (default: mismo nombre de BACKUP_DIR)
-#   Nota rclone: configurar el remote antes (`rclone config`); rsync/rclone son opcionales.
+#   Nota rclone/aws: configurar el remote/credenciales antes (`rclone config` / `aws configure`);
+#   rsync/rclone/aws son opcionales — sin ellos el backup local sigue funcionando.
 # ────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -121,8 +123,29 @@ sync_offsite() {
         echo "[$(date '+%F %T')] ⚠ OFFSITE: rclone con errores hacia $dest (revisar remote/conexión)"
       fi
       ;;
+    s3)
+      if ! command -v aws >/dev/null 2>&1; then
+        echo "[$(date '+%F %T')] ⚠ OFFSITE: aws CLI no instalado — copia omitida ($target)"
+        return 0
+      fi
+      # rest = "s3://bucket/prefix" (o "bucket/prefix")
+      local uri="$rest"
+      case "$uri" in s3://*) ;; *) uri="s3://$uri" ;; esac
+      local sub="${BACKUP_OFFSITE_DIR:-$(basename "$BACKUP_DIR")}"
+      local dest="${uri%/}/$sub"
+      local failed=0
+      for f in "$BACKUP_DIR"/*.dump; do
+        [ -e "$f" ] || continue
+        aws s3 cp "$f" "$dest/$(basename "$f")" --only-show-errors >/dev/null 2>&1 || failed=1
+      done
+      if [ "$failed" = "0" ]; then
+        echo "[$(date '+%F %T')] ✓ OFFSITE: sincronizado a $dest"
+      else
+        echo "[$(date '+%F %T')] ⚠ OFFSITE: aws s3 con errores hacia $dest (revisar credenciales/bucket)"
+      fi
+      ;;
     *)
-      echo "[$(date '+%F %T')] ⚠ OFFSITE: prefijo desconocido '$mode' (usar rsync: o rclone:) — omitido"
+      echo "[$(date '+%F %T')] ⚠ OFFSITE: prefijo desconocido '$mode' (usar rsync:, rclone: o s3:) — omitido"
       ;;
   esac
 }

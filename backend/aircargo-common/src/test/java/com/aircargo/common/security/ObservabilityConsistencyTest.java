@@ -98,7 +98,7 @@ class ObservabilityConsistencyTest {
     @Test
     public void notificationListenerUsaRetryFactoryConDlq() throws IOException {
         Path rabbitConfig = BACKEND.resolve("aircargo-notification-service")
-                .resolve("src/main/java/com/aircargo/notificationservice/config/RabbitConfig.java");
+                .resolve("src/main/java/com/aircargo/notificationservice/infrastructure/config/RabbitConfig.java");
         String content = Files.readString(rabbitConfig);
 
         assertTrue(content.contains("deadLetterExchange"), "La cola principal debe tener DLX");
@@ -107,7 +107,7 @@ class ObservabilityConsistencyTest {
                 "Tras agotar reintentos el mensaje debe ir a la DLQ, no re-encolarse");
 
         Path listener = BACKEND.resolve("aircargo-notification-service")
-                .resolve("src/main/java/com/aircargo/notificationservice/listener/NotificationEventListener.java");
+                .resolve("src/main/java/com/aircargo/notificationservice/infrastructure/messaging/NotificationEventListener.java");
         assertTrue(Files.readString(listener).contains("containerFactory = \"retryListenerFactory\""),
                 "El listener debe usar la factory con retry");
     }

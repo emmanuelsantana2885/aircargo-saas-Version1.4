@@ -1,0 +1,162 @@
+# ────────────────────────────────────────────────────────────────
+# Aircargo — Production override
+# Uso:
+#   docker compose -f docker/docker-compose.infrastructure.yml \
+#                  -f docker/docker-compose.services.yml \
+#                  -f docker/docker-compose.production.yml up -d
+#
+# Aplica endurecimiento: puertos internos solo, límites de recursos,
+# restart always, sin exposición de BD/RabbitMQ al host, secrets desde
+# .env (no defaults inseguros).
+# ────────────────────────────────────────────────────────────────
+
+services:
+  # ── Infraestructura: NO exponer puertos al host en producción ──
+  postgres:
+    ports: []            # solo accesible por la red interna de compose
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "2.0"
+        reservations:
+          memory: 1g
+          cpus: "1.0"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  rabbitmq:
+    ports: []            # management UI solo vía tunnel/ingress interno
+    environment:
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD required}
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "1.0"
+        reservations:
+          memory: 512m
+          cpus: "0.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  redis:
+    ports: []            # solo red interna
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "0.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "25m"
+        max-file: "3"
+
+  # ── Servicios backend: límites + logging rotado ────────────────
+  aircargo-gateway:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-auth-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-flight-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-booking-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-mawb-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-warehouse-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-uld-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-load-planning-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-audit-reports-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-notification-service:
+    deploy:
+      resources:
+        limits: { memory: 1g, cpus: "1.0" }
+        reservations: { memory: 512m, cpus: "0.5" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "50m", max-file: "5" }
+
+  aircargo-frontend:
+    deploy:
+      resources:
+        limits: { memory: 256m, cpus: "0.5" }
+        reservations: { memory: 128m, cpus: "0.25" }
+    logging:
+      driver: "json-file"
+      options: { max-size: "25m", max-file: "3" }

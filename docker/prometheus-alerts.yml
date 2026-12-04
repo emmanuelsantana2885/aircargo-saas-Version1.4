@@ -1,0 +1,148 @@
+# ─── Aircargo — Prometheus Alert Rules ───────────────────────────────────────
+# Load with: --rule.files=/etc/prometheus/rules/*.yml
+# Or mount into prometheus container: ./prometheus-alerts.yml:/etc/prometheus/rules/aircargo.yml:ro
+groups:
+  - name: aircargo-services
+    interval: 30s
+    rules:
+      # ── Service availability ────────────────────────────────────────────
+      - alert: AircargoServiceDown
+        expr: up{job="aircargo-services"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Servicio {{ $labels.instance }} caído"
+          description: "El servicio en {{ $labels.instance }} no responde a los scrapes de Prometheus desde hace más de 1 minuto."
+
+      - alert: AircargoGatewayDown
+        expr: up{job="aircargo-services",instance=~".*:8080"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gateway caído — toda la API inaccesible"
+          description: "El Spring Cloud Gateway no responde; ningún cliente puede acceder a la API."
+
+      # ── Error rate ──────────────────────────────────────────────────────
+      - alert: AircargoHigh5xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) by (instance)
+          / sum(rate(http_server_requests_seconds_count[5m])) by (instance) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tasa de errores 5xx > 5% en {{ $labels.instance }}"
+          description: "Más del 5% de las peticiones están fallando con 5xx en los últimos 5 minutos."
+
+      - alert: AircargoHigh4xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"4.."}[5m])) by (instance)
+          / sum(rate(http_server_requests_seconds_count[5m])) by (instance) > 0.30
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tasa de 4xx > 30% en {{ $labels.instance }}"
+          description: "Posible problema de autenticación o cliente desactualizado."
+
+      # ── Latency ─────────────────────────────────────────────────────────
+      - alert: AircargoHighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le, instance)) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 de latencia > 2s en {{ $labels.instance }}"
+          description: "El 95% de las peticiones tardan más de 2 segundos."
+
+      # ── JVM memory ──────────────────────────────────────────────────────
+      - alert: AircargoJvmHeapHigh
+        expr: |
+          (jvm_memory_used_bytes{area="heap"} / jvm_memory_max_bytes{area="heap"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Heap JVM > 85% en {{ $labels.instance }}"
+          description: "Riesgo de OutOfMemoryError. Considerar aumentar -Xmx o investigar leaks."
+
+      - alert: AircargoJvmGcPauseHigh
+        expr: rate(jvm_gc_pause_seconds_sum[5m]) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GC pausing > 0.5s/s en {{ $labels.instance }}"
+          description: "El garbage collector está consumiendo demasiado tiempo de CPU."
+
+      # ── Database connections ────────────────────────────────────────────
+      - alert: AircargoHikariConnectionsExhausted
+        expr: |
+          (hikaricp_connections_active / hikaricp_connections_max) * 100 > 90
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pool de conexiones HikariCP > 90% en {{ $labels.instance }}"
+          description: "Riesgo de timeouts por agotamiento del pool de BD."
+
+      # ── RabbitMQ ────────────────────────────────────────────────────────
+      - alert: RabbitMQDown
+        expr: up{job="rabbitmq"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "RabbitMQ no responde"
+          description: "El broker de mensajes está caído; notificaciones y eventos asíncronos se perderán."
+
+      - alert: RabbitMQQueueBacklog
+        expr: rabbitmq_queue_messages > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cola {{ $labels.queue }} con backlog > 1000 mensajes"
+          description: "Los consumidores no están procesando a tiempo."
+
+      - alert: RabbitMQDLQNotEmpty
+        expr: rabbitmq_queue_messages{queue=~".*\\.dlq"} > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DLQ {{ $labels.queue }} con mensajes"
+          description: "Mensajes muertos detectados — revisar logs de los consumidores."
+
+  - name: aircargo-infrastructure
+    interval: 60s
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL caído"
+          description: "La base de datos principal no responde."
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Espacio en disco < 15%"
+          description: "Quedan menos de 15% de espacio libre en el volumen raíz."
+
+      - alert: MemoryHigh
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memoria del host > 90%"
+          description: "Riesgo de OOM kill. t2-small (2 GB) con 10 JVMs es ajustado."

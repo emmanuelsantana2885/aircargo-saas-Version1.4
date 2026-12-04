@@ -8,7 +8,7 @@ import org.springframework.cache.annotation.EnableCaching;
 
 @SpringBootApplication(scanBasePackages = {"com.aircargo.flightservice", "com.aircargo.common"})
 @EnableCaching
-@EntityScan(basePackages = {"com.aircargo.flightservice.entity", "com.aircargo.common.entity"})
+@EntityScan(basePackages = {"com.aircargo.flightservice.infrastructure.persistence.entity", "com.aircargo.common.entity"})
 public class FlightServiceApplication {
     public static void main(String[] args) {
         SpringApplication.run(FlightServiceApplication.class, args);

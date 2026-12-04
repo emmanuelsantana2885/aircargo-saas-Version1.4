@@ -5,9 +5,12 @@
 #
 #   Prometheus : http://localhost:9090  (targets: servicios en el host)
 #   Grafana    : http://localhost:3001  (admin / GRAFANA_ADMIN_PASSWORD)
+#   Node exp.  : http://localhost:9101  (métricas del host: disco, RAM, CPU)
 #
 # Los servicios exponen métricas en /actuator/prometheus (micrometer).
 # RabbitMQ expone las suyas en :15692 (plugin rabbitmq_prometheus).
+# Las reglas de alerta viven en docker/prometheus-alerts.yml (montadas en
+# /etc/prometheus/rules/aircargo.yml) y se evalúan cada 30-60s.
 # ────────────────────────────────────────────────────────────────
 
 services:
@@ -19,12 +22,15 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
+      - ./prometheus-alerts.yml:/etc/prometheus/rules/aircargo.yml:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"   # Linux: alcanzar los servicios del host
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'
+    depends_on:
+      - node-exporter
 
   grafana:
     image: grafana/grafana:11.1.0
@@ -35,10 +41,28 @@ services:
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-aircargo_admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_INSTALL_PLUGINS: "grafana-clock-panel"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
 
+  node-exporter:
+    image: prom/node-exporter:v1.8.1
+    container_name: aircargo-node-exporter
+    restart: unless-stopped
+    ports:
+      - "9101:9100"
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+
 volumes:
-  prometheus-data:
   grafana-data:

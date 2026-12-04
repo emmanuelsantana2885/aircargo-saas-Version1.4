@@ -13,7 +13,7 @@ import { setActivePinia, createPinia } from 'pinia'
  * del backend y en check-i18n-keys.mjs del front). */
 
 const repoFile = (rel) => resolve(dirname(fileURLToPath(import.meta.url)), '../..', rel)
-const CATALOG = repoFile('backend/aircargo-auth-service/src/main/java/com/aircargo/authservice/config/RolePermissionCatalog.java')
+const CATALOG = repoFile('backend/aircargo-auth-service/src/main/java/com/aircargo/authservice/infrastructure/config/RolePermissionCatalog.java')
 const PERMISSIONS = repoFile('backend/aircargo-common/src/main/java/com/aircargo/common/auth/Permissions.java')
 
 function parseJavaCatalog() {

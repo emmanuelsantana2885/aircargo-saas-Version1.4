@@ -107,8 +107,8 @@ class SecurityConfigConsistencyTest {
     @Test
     void mawbSecurityConfigCubreCadaControlador() throws IOException {
         Path module = BACKEND.resolve("aircargo-mawb-service");
-        Path config = module.resolve("src/main/java/com/aircargo/mawbservice/config/SecurityConfig.java");
-        Path controllers = module.resolve("src/main/java/com/aircargo/mawbservice/controller");
+        Path config = module.resolve("src/main/java/com/aircargo/mawbservice/infrastructure/config/SecurityConfig.java");
+        Path controllers = module.resolve("src/main/java/com/aircargo/mawbservice/infrastructure/web");
         assertTrue(Files.exists(config), "No se encontró el SecurityConfig de mawb-service");
 
         String configSrc = Files.readString(config);

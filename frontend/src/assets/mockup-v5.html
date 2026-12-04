@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroCargo OPS · Mockup v5 (Interactivo)</title>
+<style>
+:root{--bg:#f8fafc;--bg-subtle:#f1f5f9;--surface:#fff;--surface-raised:#fff;--border:#e2e8f0;--border-strong:#cbd5e1;--text:#0f172a;--text-2:#64748b;--text-muted:#94a3b8;--primary:#0891b2;--primary-hover:#0e7490;--primary-soft:rgba(8,145,178,.08);--success:#10b981;--success-soft:rgba(16,185,129,.1);--warning:#f59e0b;--warning-soft:rgba(245,158,11,.1);--danger:#ef4444;--danger-soft:rgba(239,68,68,.1);--info:#3b82f6;--info-soft:rgba(59,130,246,.1);--shadow-sm:0 1px 2px rgba(0,0,0,.05);--shadow-md:0 4px 12px rgba(0,0,0,.08);--shadow-lg:0 8px 24px rgba(0,0,0,.12);--shadow-glow:0 0 0 3px var(--primary-soft);--radius-sm:6px;--radius-md:10px;--radius-lg:14px;--radius-xl:18px;--font-sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-mono:'JetBrains Mono','Fira Code',monospace;--t-fast:150ms cubic-bezier(.4,0,.2,1);--t-base:250ms cubic-bezier(.4,0,.2,1);--sp-xs:4px;--sp-sm:8px;--sp-md:12px;--sp-lg:16px;--sp-xl:24px;--sp-2xl:32px}
+[data-theme="dark"]{--bg:#0f172a;--bg-subtle:#1e293b;--surface:#1e293b;--surface-raised:#334155;--border:#334155;--border-strong:#475569;--text:#f1f5f9;--text-2:#94a3b8;--text-muted:#64748b;--primary-soft:rgba(8,145,178,.15);--success-soft:rgba(16,185,129,.15);--warning-soft:rgba(245,158,11,.15);--danger-soft:rgba(239,68,68,.15);--info-soft:rgba(59,130,246,.15)}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}body{font-family:var(--font-sans);font-size:14px;line-height:1.5;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;transition:background var(--t-base),color var(--t-base)}
+.app-shell{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+.sidebar{grid-row:1/-1;background:var(--surface);border-right:1px solid var(--border);padding:var(--sp-lg);display:flex;flex-direction:column;gap:var(--sp-lg);position:sticky;top:0;height:100vh;overflow-y:auto;transition:transform var(--t-base)}
+.sidebar-brand{display:flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-sm) 0}
+.sidebar-brand .logo{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--info));border-radius:var(--radius-md);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;box-shadow:0 4px 12px rgba(8,145,178,.25)}
+.sidebar-brand .brand-text{font-weight:700;font-size:17px;letter-spacing:-.02em}
+.sidebar-brand .site-badge{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--primary);background:var(--primary-soft);padding:2px 6px;border-radius:var(--radius-sm);margin-left:auto}
+.sidebar-nav{display:flex;flex-direction:column;gap:2px;flex:1}
+.nav-item{display:flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-sm) var(--sp-md);border-radius:var(--radius-sm);color:var(--text-2);font-size:13px;font-weight:500;transition:all var(--t-fast);cursor:pointer;border:none;background:none;width:100%;text-align:left;position:relative}
+.nav-item:hover{background:var(--bg-subtle);color:var(--text)}
+.nav-item.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:16px;background:var(--primary);border-radius:0 3px 3px 0}
+.nav-item .icon{width:18px;height:18px;flex-shrink:0;opacity:.7}
+.nav-item.active .icon{opacity:1}
+.nav-section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);padding:var(--sp-md) var(--sp-md) var(--sp-xs)}
+.sidebar-user{border-top:1px solid var(--border);padding-top:var(--sp-md);display:flex;align-items:center;gap:var(--sp-sm)}
+.sidebar-user .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--info));display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;flex-shrink:0}
+.sidebar-user .user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user .user-role{font-size:11px;color:var(--text-muted)}
+.topbar{grid-column:2;display:flex;align-items:center;justify-content:space-between;padding:var(--sp-md) var(--sp-xl);background:var(--surface);border-bottom:1px solid var(--border);gap:var(--sp-md);position:sticky;top:0;z-index:50;backdrop-filter:blur(8px);background:rgba(255,255,255,.85)}
+[data-theme="dark"] .topbar{background:rgba(30,41,59,.85)}
+.topbar-left{display:flex;align-items:center;gap:var(--sp-md);flex:1;min-width:0}
+.search-box{display:flex;align-items:center;gap:var(--sp-sm);background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--sp-sm) var(--sp-md);flex:1;max-width:480px;transition:all var(--t-fast)}
+.search-box:focus-within{border-color:var(--primary);box-shadow:var(--shadow-glow);background:var(--surface)}
+.search-box input{border:none;background:none;outline:none;font-size:13px;color:var(--text);flex:1;min-width:0}
+.search-box .shortcut{font-size:10px;color:var(--text-muted);background:var(--surface);border:1px solid var(--border);padding:1px 5px;border-radius:4px;font-family:var(--font-mono)}
+.topbar-actions{display:flex;align-items:center;gap:var(--sp-sm)}
+.icon-btn{width:36px;height:36px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;transition:all var(--t-fast);color:var(--text-2);position:relative}
+.icon-btn:hover{background:var(--bg-subtle);color:var(--text);border-color:var(--border-strong)}
+.icon-btn .badge-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;background:var(--danger);border-radius:50%;border:2px solid var(--surface)}
+.main-content{grid-column:2;padding:var(--sp-xl);overflow-y:auto;max-height:calc(100vh - 60px)}
+.view{display:none;opacity:0;transform:translateY(6px)}.view.active{display:block;animation:fadeInUp .35s ease forwards}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:var(--sp-xl);gap:var(--sp-md);flex-wrap:wrap}
+.page-header .title-group h1{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.page-header .title-group .subtitle{font-size:13px;color:var(--text-2);margin-top:4px}
+.page-header .actions{display:flex;gap:var(--sp-sm);align-items:center}
+.btn{display:inline-flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-sm) var(--sp-md);border-radius:var(--radius-md);font-size:13px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:all var(--t-fast);white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}.btn-primary:hover{background:var(--primary-hover);box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.btn-secondary{background:var(--surface);color:var(--text);border-color:var(--border)}.btn-secondary:hover{background:var(--bg-subtle);border-color:var(--border-strong)}
+.btn-ghost{background:transparent;color:var(--text-2)}.btn-ghost:hover{background:var(--bg-subtle);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:12px}.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;transition:box-shadow var(--t-base)}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-md) var(--sp-lg);border-bottom:1px solid var(--border);gap:var(--sp-md)}
+.card-header .card-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:var(--sp-sm)}
+.card-header .card-subtitle{font-size:12px;color:var(--text-2);margin-top:2px}
+.card-body{padding:var(--sp-lg)}.card-body-flush{padding:0}
+.table-container{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.table-toolbar{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-md) var(--sp-lg);border-bottom:1px solid var(--border);gap:var(--sp-md);flex-wrap:wrap}
+.table-toolbar .toolbar-left{display:flex;align-items:center;gap:var(--sp-sm);flex:1;min-width:0}
+.table-toolbar .toolbar-right{display:flex;align-items:center;gap:var(--sp-sm)}
+.filter-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500;background:var(--bg-subtle);border:1px solid var(--border);cursor:pointer;transition:all var(--t-fast);white-space:nowrap}
+.filter-chip:hover{border-color:var(--border-strong);background:var(--surface)}
+.filter-chip.active{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+.filter-chip .count{background:var(--surface);padding:0 5px;border-radius:10px;font-size:10px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--bg-subtle);padding:var(--sp-sm) var(--sp-md);text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:10}
+tbody td{padding:var(--sp-sm) var(--sp-md);border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr{transition:background var(--t-fast);cursor:pointer}
+tbody tr:hover{background:var(--bg-subtle)}
+tbody tr:last-child td{border-bottom:none}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge-success{background:var(--success-soft);color:var(--success)}.badge-warning{background:var(--warning-soft);color:var(--warning)}.badge-danger{background:var(--danger-soft);color:var(--danger)}.badge-info{background:var(--info-soft);color:var(--info)}.badge-neutral{background:var(--bg-subtle);color:var(--text-2)}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.skeleton{background:linear-gradient(90deg,var(--bg-subtle) 25%,var(--border) 50%,var(--bg-subtle) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius-sm)}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton-text{height:14px;width:60%;margin-bottom:6px}.skeleton-title{height:20px;width:40%;margin-bottom:8px}.skeleton-card{height:120px;border-radius:var(--radius-lg)}.skeleton-row{height:40px;margin-bottom:4px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--sp-2xl);text-align:center;color:var(--text-2)}
+.empty-state .empty-icon{width:64px;height:64px;border-radius:50%;background:var(--bg-subtle);display:grid;place-items:center;margin-bottom:var(--sp-md);color:var(--text-muted)}
+.empty-state h3{font-size:16px;font-weight:600;color:var(--text);margin-bottom:var(--sp-xs)}
+.empty-state p{font-size:13px;max-width:320px;margin-bottom:var(--sp-lg)}
+.command-palette-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:flex-start;justify-content:center;padding-top:15vh}
+.command-palette-overlay.open{display:flex}
+.command-palette{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);width:90%;max-width:640px;box-shadow:var(--shadow-lg);overflow:hidden}
+.command-palette-input{display:flex;align-items:center;gap:var(--sp-md);padding:var(--sp-md) var(--sp-lg);border-bottom:1px solid var(--border)}
+.command-palette-input input{flex:1;border:none;background:none;outline:none;font-size:15px;color:var(--text)}
+.command-palette-input .search-icon{color:var(--text-muted);flex-shrink:0}
+.command-palette-results{max-height:400px;overflow-y:auto;padding:var(--sp-sm)}
+.command-palette-item{display:flex;align-items:center;gap:var(--sp-md);padding:var(--sp-sm) var(--sp-md);border-radius:var(--radius-md);cursor:pointer;transition:background var(--t-fast)}
+.command-palette-item:hover,.command-palette-item.selected{background:var(--primary-soft)}.command-palette-item.selected .item-title{color:var(--primary)}
+.command-palette-item .item-icon{width:32px;height:32px;border-radius:var(--radius-sm);background:var(--bg-subtle);display:grid;place-items:center;flex-shrink:0}
+.command-palette-item .item-title{font-size:13px;font-weight:500}
+.command-palette-item .item-subtitle{font-size:11px;color:var(--text-muted)}
+.command-palette-item .item-shortcut{margin-left:auto;font-size:10px;color:var(--text-muted);font-family:var(--font-mono)}
+.timeline{display:flex;align-items:center;gap:0;padding:var(--sp-md) 0}
+.timeline-step{display:flex;align-items:center;gap:var(--sp-xs);flex:1;position:relative}
+.timeline-step::after{content:'';position:absolute;top:50%;left:calc(100% - 4px);width:8px;height:2px;background:var(--border);transform:translateY(-50%)}
+.timeline-step:last-child::after{display:none}
+.timeline-step .step-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--bg-subtle);color:var(--text-muted);border:2px solid var(--border);flex-shrink:0;z-index:1}
+.timeline-step.completed .step-dot{background:var(--success);color:#fff;border-color:var(--success)}
+.timeline-step.active .step-dot{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-soft)}
+.timeline-step .step-label{font-size:11px;font-weight:500;color:var(--text-muted);white-space:nowrap}
+.timeline-step.completed .step-label,.timeline-step.active .step-label{color:var(--text)}
+.toast-container{position:fixed;bottom:var(--sp-lg);right:var(--sp-lg);z-index:2000;display:flex;flex-direction:column;gap:var(--sp-sm)}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--sp-md);box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:var(--sp-sm);min-width:300px;max-width:420px;animation:slideIn .3s ease}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.success{border-left:3px solid var(--success)}.toast.error{border-left:3px solid var(--danger)}.toast.warning{border-left:3px solid var(--warning)}.toast.info{border-left:3px solid var(--info)}
+.toast .toast-message{flex:1;font-size:13px}.toast .toast-close{background:none;border:none;cursor:pointer;color:var(--text-muted);padding:2px}
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--border);margin-bottom:var(--sp-lg)}
+.tab{padding:var(--sp-sm) var(--sp-md);font-size:13px;font-weight:500;color:var(--text-2);border:none;background:none;cursor:pointer;position:relative;transition:color var(--t-fast);white-space:nowrap}
+.tab:hover{color:var(--text)}.tab.active{color:var(--primary);font-weight:600}.tab.active::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;background:var(--primary);border-radius:1px}
+.form-group{margin-bottom:var(--sp-md)}.form-label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:var(--sp-xs);text-transform:uppercase;letter-spacing:.04em}
+.form-input{width:100%;padding:var(--sp-sm) var(--sp-md);border:1px solid var(--border);border-radius:var(--radius-md);font-size:13px;color:var(--text);background:var(--surface);transition:all var(--t-fast);outline:none}
+.form-input:focus{border-color:var(--primary);box-shadow:var(--shadow-glow)}.form-input::placeholder{color:var(--text-muted)}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:32px}
+.progress-bar{height:6px;background:var(--bg-subtle);border-radius:3px;overflow:hidden}.progress-bar .fill{height:100%;border-radius:3px;transition:width var(--t-base)}.progress-bar .fill.success{background:var(--success)}.progress-bar .fill.warning{background:var(--warning)}.progress-bar .fill.danger{background:var(--danger)}.progress-bar .fill.primary{background:var(--primary)}
+.text-mono{font-family:var(--font-mono)}.text-xs{font-size:11px}.text-sm{font-size:12px}.text-base{font-size:13px}.text-lg{font-size:16px}.font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}.tabular-nums{font-variant-numeric:tabular-nums}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-xs{gap:var(--sp-xs)}.gap-sm{gap:var(--sp-sm)}.gap-md{gap:var(--sp-md)}.gap-lg{gap:var(--sp-lg)}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.animate-in{animation:fadeInUp .4s ease forwards}.animate-in-delay-1{animation-delay:.1s;opacity:0}.animate-in-delay-2{animation-delay:.2s;opacity:0}.animate-in-delay-3{animation-delay:.3s;opacity:0}.animate-in-delay-4{animation-delay:.4s;opacity:0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:var(--sp-xl)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);width:90%;max-width:900px;max-height:90vh;overflow:hidden;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-lg);border-bottom:1px solid var(--border)}
+.modal-header .modal-title{font-size:16px;font-weight:700}
+.modal-body{padding:var(--sp-lg);overflow-y:auto;flex:1}
+.modal-footer{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-md) var(--sp-lg);border-top:1px solid var(--border);background:var(--bg-subtle)}
+.step-indicator{display:flex;align-items:center;gap:var(--sp-sm);margin-bottom:var(--sp-lg)}
+.step-indicator .step{display:flex;align-items:center;gap:var(--sp-xs);font-size:12px;font-weight:500;color:var(--text-muted)}
+.step-indicator .step .num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--bg-subtle);border:2px solid var(--border)}
+.step-indicator .step.active{color:var(--primary)}.step-indicator .step.active .num{background:var(--primary);color:#fff;border-color:var(--primary)}
+.step-indicator .step.done{color:var(--success)}.step-indicator .step.done .num{background:var(--success);color:#fff;border-color:var(--success)}
+.step-indicator .connector{flex:1;height:2px;background:var(--border);margin:0 var(--sp-xs)}
+.step-indicator .connector.done{background:var(--success)}
+@media(max-width:1024px){.app-shell{grid-template-columns:1fr}.sidebar{position:fixed;left:-280px;top:0;bottom:0;z-index:200;transition:left var(--t-base);box-shadow:var(--shadow-lg)}.sidebar.open{left:0}.main-content{grid-column:1;max-height:none}.topbar{grid-column:1}#hamburgerBtn{display:grid !important}}
+@media(max-width:768px){.kpi-grid{grid-template-columns:1fr 1fr}.table-container{overflow-x:auto}table{min-width:600px}.page-header{flex-direction:column}.page-header .actions{width:100%;justify-content:flex-end}}
+@media(max-width:480px){.kpi-grid{grid-template-columns:1fr}.main-content{padding:var(--sp-md)}.topbar{padding:var(--sp-sm) var(--sp-md)}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo">AC</div>
+      <span class="brand-text">AeroCargo</span>
+      <span class="site-badge">SDQ</span>
+    </div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a class="nav-item active" data-view="dashboard" onclick="showView('dashboard')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" data-view="mawbs" onclick="showView('mawbs')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        MAWBs
+      </a>
+      <a class="nav-item" data-view="receipts" onclick="showView('receipts')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Recibos
+      </a>
+      <a class="nav-item" data-view="ulds" onclick="showView('ulds')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        ULDs
+      </a>
+      <a class="nav-item" data-view="flights" onclick="showView('flights')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg>
+        Vuelos
+      </a>
+      <a class="nav-item" data-view="bookings" onclick="showView('bookings')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Bookings
+      </a>
+      <a class="nav-item" data-view="loadplanning" onclick="showView('loadplanning')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        Load Planning
+      </a>
+      <span class="nav-section-label">Administración</span>
+      <a class="nav-item" data-view="settings" onclick="showView('settings')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Configuración
+      </a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="avatar">JS</div>
+      <div class="user-info">
+        <div class="user-name">Juan Santos</div>
+        <div class="user-role">Super User · SDQ</div>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <button class="icon-btn" title="Menú" onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none" id="hamburgerBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="topbar-left">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Buscar vuelos, MAWBs, ULDs... (⌘K)" oninput="globalSearch(this.value)" />
+        <span class="shortcut">⌘K</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" title="Notificaciones" onclick="showToast('info','Tienes 3 notificaciones nuevas')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="badge-dot"></span>
+      </button>
+      <button class="icon-btn" title="Cambiar tema" onclick="toggleTheme()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-content" id="mainContent">
+
+    <!-- VIEW: Dashboard -->
+    <div id="view-dashboard" class="view active">
+      <div class="page-header">
+        <div class="title-group">
+          <h1>Dashboard Operativo</h1>
+          <p class="subtitle">Resumen en tiempo real · Sitio SDQ · Última actualización: hace 12s</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="showToast('success','Exportación iniciada')">Exportar</button>
+          <button class="btn btn-primary btn-sm" onclick="showView('receipts')">+ Nuevo Recibo</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card animate-in animate-in-delay-1" style="cursor:pointer" onclick="showView('ulds');showToast('info','Peso total reservado')" style="--kpi-accent:var(--primary);--kpi-soft:var(--primary-soft)">
+          <div class="kpi-header"><div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><span class="kpi-trend up">↑ 12%</span></div>
+          <div class="kpi-value">3,842</div><div class="kpi-label">Peso Total Reservado (kg)</div><div class="kpi-sub">+420 kg vs ayer</div>
+        </div>
+        <div class="kpi-card animate-in animate-in-delay-2" style="cursor:pointer" onclick="showView('receipts');showToast('info','Reservas activas')" style="--kpi-accent:var(--success);--kpi-soft:var(--success-soft)">
+          <div class="kpi-header"><div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><span class="kpi-trend up">↑ 3</span></div>
+          <div class="kpi-value">18</div><div class="kpi-label">Reservas Activas</div><div class="kpi-sub">5 pendientes de recepción</div>
+        </div>
+        <div class="kpi-card animate-in animate-in-delay-3" style="cursor:pointer" onclick="showToast('info','Facturación estimada')" style="--kpi-accent:var(--warning);--kpi-soft:var(--warning-soft)">
+          <div class="kpi-header"><div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7h6L5 7Z"/></svg></div><span class="kpi-trend flat">→ 0%</span></div>
+          <div class="kpi-value">$12,450</div><div class="kpi-label">Facturación Estimada (USD)</div><div class="kpi-sub">Mes actual</div>
+        </div>
+        <div class="kpi-card animate-in animate-in-delay-4" style="cursor:pointer" onclick="showToast('warning','Alertas críticas')" style="--kpi-accent:var(--danger);--kpi-soft:var(--danger-soft)">
+          <div class="kpi-header"><div class="kpi-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><span class="kpi-trend down">↑ 1</span></div>
+          <div class="kpi-value">3</div><div class="kpi-label">Alertas Críticas</div><div class="kpi-sub">Requieren atención</div>
+        </div>
+      </div>
+      <!-- CHARTS ROW -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-lg);margin-bottom:var(--sp-lg)">
+        <div class="card animate-in" style="animation-delay:.25s">
+          <div class="card-header"><div class="card-title">Peso por Vuelo (kg)</div></div>
+          <div class="card-body" style="padding:var(--sp-md)">
+            <svg viewBox="0 0 280 160" style="width:100%;height:160px" xmlns="http://www.w3.org/2000/svg">
+              <line x1="30" y1="10" x2="30" y2="140" stroke="var(--border)" stroke-width="1"/>
+              <line x1="30" y1="140" x2="270" y2="140" stroke="var(--border)" stroke-width="1"/>
+              <rect x="45" y="30" width="35" height="110" fill="var(--primary)" rx="4" opacity=".9"/><text x="62" y="24" text-anchor="middle" font-size="9" fill="var(--text-2)" font-weight="600">3842</text>
+              <rect x="95" y="60" width="35" height="80" fill="var(--info)" rx="4" opacity=".9"/><text x="112" y="54" text-anchor="middle" font-size="9" fill="var(--text-2)" font-weight="600">2780</text>
+              <rect x="145" y="90" width="35" height="50" fill="var(--success)" rx="4" opacity=".9"/><text x="162" y="84" text-anchor="middle" font-size="9" fill="var(--text-2)" font-weight="600">1720</text>
+              <rect x="195" y="110" width="35" height="30" fill="var(--warning)" rx="4" opacity=".9"/><text x="212" y="104" text-anchor="middle" font-size="9" fill="var(--text-2)" font-weight="600">890</text>
+              <text x="62" y="155" text-anchor="middle" font-size="9" fill="var(--text-muted)">6R-501</text>
+              <text x="112" y="155" text-anchor="middle" font-size="9" fill="var(--text-muted)">QR-706</text>
+              <text x="162" y="155" text-anchor="middle" font-size="9" fill="var(--text-muted)">FI-123</text>
+              <text x="212" y="155" text-anchor="middle" font-size="9" fill="var(--text-muted)">LH-901</text>
+            </svg>
+          </div>
+        </div>
+        <div class="card animate-in" style="animation-delay:.3s">
+          <div class="card-header"><div class="card-title">Utilización de ULDs</div></div>
+          <div class="card-body" style="padding:var(--sp-md);display:flex;align-items:center;justify-content:center;gap:var(--sp-lg)">
+            <svg viewBox="0 0 120 120" style="width:120px;height:120px" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--bg-subtle)" stroke-width="12"/>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--primary)" stroke-width="12" stroke-dasharray="180 302" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--success)" stroke-width="12" stroke-dasharray="60 302" stroke-dashoffset="-180" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--warning)" stroke-width="12" stroke-dasharray="40 302" stroke-dashoffset="-240" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <text x="60" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="var(--text)">62%</text>
+              <text x="60" y="72" text-anchor="middle" font-size="9" fill="var(--text-muted)">promedio</text>
+            </svg>
+            <div style="font-size:11px;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--primary)"></span>En vuelo 60%</div>
+              <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--success)"></span>Arribado 20%</div>
+              <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--warning)"></span>Retenido 13%</div>
+              <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--bg-subtle);border:1px solid var(--border)"></span>Libre 7%</div>
+            </div>
+          </div>
+        </div>
+        <div class="card animate-in" style="animation-delay:.35s">
+          <div class="card-header"><div class="card-title">Tendencia Semanal (recibos)</div></div>
+          <div class="card-body" style="padding:var(--sp-md)">
+            <svg viewBox="0 0 280 160" style="width:100%;height:160px" xmlns="http://www.w3.org/2000/svg">
+              <line x1="30" y1="10" x2="30" y2="140" stroke="var(--border)" stroke-width="1"/>
+              <line x1="30" y1="140" x2="270" y2="140" stroke="var(--border)" stroke-width="1"/>
+              <polyline points="40,120 70,100 100,110 130,70 160,85 190,50 220,65 250,40" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polygon points="40,120 70,100 100,110 130,70 160,85 190,50 220,65 250,40 250,140 40,140" fill="var(--primary)" opacity=".08"/>
+              <circle cx="40" cy="120" r="3" fill="var(--primary)"/><circle cx="70" cy="100" r="3" fill="var(--primary)"/><circle cx="100" cy="110" r="3" fill="var(--primary)"/><circle cx="130" cy="70" r="3" fill="var(--primary)"/><circle cx="160" cy="85" r="3" fill="var(--primary)"/><circle cx="190" cy="50" r="3" fill="var(--primary)"/><circle cx="220" cy="65" r="3" fill="var(--primary)"/><circle cx="250" cy="40" r="3" fill="var(--primary)"/>
+              <text x="40" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Lun</text>
+              <text x="70" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Mar</text>
+              <text x="100" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Mié</text>
+              <text x="130" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Jue</text>
+              <text x="160" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Vie</text>
+              <text x="190" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Sáb</text>
+              <text x="220" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Dom</text>
+              <text x="250" y="155" text-anchor="middle" font-size="8" fill="var(--text-muted)">Hoy</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 380px;gap:var(--sp-lg)">
+        <div class="card animate-in" style="animation-delay:.3s">
+          <div class="card-header"><div><div class="card-title">Vuelos Activos</div><div class="card-subtitle">3 vuelos en operación</div></div><div class="flex gap-sm"><button class="btn btn-ghost btn-sm">Ver todos</button><button class="btn btn-primary btn-sm" onclick="showView('mawbs')">+ Nuevo</button></div></div>
+          <div class="card-body-flush">
+            <table><thead><tr><th>Vuelo</th><th>Ruta</th><th>Aeronave</th><th>Progreso</th><th>ETA</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr onclick="openReceiptWizard('406-05912981','6R-501')"><td class="font-semibold text-mono">6R-501</td><td>FRA → JFK</td><td class="text-sm text-mono">B777-200F</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:80px"><div class="fill primary" style="width:78%"></div></div><span class="text-sm tabular-nums">78%</span></div></td><td class="text-sm">14:30</td><td><span class="badge badge-info"><span class="dot"></span>En vuelo</span></td></tr>
+              <tr onclick="openReceiptWizard('406-05912970','QR-706')"><td class="font-semibold text-mono">QR-706</td><td>DXB → LHR</td><td class="text-sm text-mono">B747-8F</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:80px"><div class="fill warning" style="width:52%"></div></div><span class="text-sm tabular-nums">52%</span></div></td><td class="text-sm">16:15</td><td><span class="badge badge-warning"><span class="dot"></span>Retenido</span></td></tr>
+              <tr onclick="openReceiptWizard('406-05857585','FI-123')"><td class="font-semibold text-mono">FI-123</td><td>NRT → SIN</td><td class="text-sm text-mono">A350-900F</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:80px"><div class="fill success" style="width:100%"></div></div><span class="text-sm tabular-nums">100%</span></div></td><td class="text-sm">Llegó</td><td><span class="badge badge-success"><span class="dot"></span>Arribado</span></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:var(--sp-lg)">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Acciones Rápidas</div></div>
+            <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-sm)">
+              <button class="btn btn-secondary btn-sm" style="justify-content:center" onclick="showView('receipts');showToast('info','Abriendo recibos...')">+ Nuevo Recibo</button>
+              <button class="btn btn-secondary btn-sm" style="justify-content:center" onclick="showView('ulds');showToast('info','Escáner activado')">Escanear ULD</button>
+              <button class="btn btn-secondary btn-sm" style="justify-content:center" onclick="showToast('success','Exportación iniciada')">Exportar</button>
+              <button class="btn btn-secondary btn-sm" style="justify-content:center" onclick="openCommandPalette()">Buscar</button>
+            </div>
+          </div>
+          <div class="card" style="flex:1">
+            <div class="card-header"><div class="card-title">Actividad Reciente</div><button class="btn btn-ghost btn-sm">Ver todo</button></div>
+            <div class="card-body" style="padding:var(--sp-sm)">
+              <div style="display:flex;flex-direction:column;gap:var(--sp-sm)">
+                <div style="display:flex;align-items:flex-start;gap:var(--sp-sm);padding:var(--sp-sm);border-radius:var(--radius-md)" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                  <div style="width:28px;height:28px;border-radius:50%;background:var(--success-soft);display:grid;place-items:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+                  <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">Recibo emitido</div><div style="font-size:11px;color:var(--text-muted)">MAWB 406-05912981 · hace 2 min</div></div>
+                </div>
+                <div style="display:flex;align-items:flex-start;gap:var(--sp-sm);padding:var(--sp-sm);border-radius:var(--radius-md)" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                  <div style="width:28px;height:28px;border-radius:50%;background:var(--info-soft);display:grid;place-items:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/></svg></div>
+                  <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">Usuario conectado</div><div style="font-size:11px;color:var(--text-muted)">esantana@rannik.com · hace 5 min</div></div>
+                </div>
+                <div style="display:flex;align-items:flex-start;gap:var(--sp-sm);padding:var(--sp-sm);border-radius:var(--radius-md)" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                  <div style="width:28px;height:28px;border-radius:50%;background:var(--warning-soft);display:grid;place-items:center;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                  <div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">ULD casi lleno</div><div style="font-size:11px;color:var(--text-muted)">PMC88201LH · 92% volumen</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: MAWBs -->
+    <div id="view-mawbs" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>MAWBs</h1><p class="subtitle">Matriz de vuelos · 24 MAWBs activos</p></div>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="showToast('info','Exportando CSV...')">Exportar CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="showToast('success','MAWB creada')">+ Nueva MAWB</button>
+        </div>
+      </div>
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <div class="filter-chip active" onclick="toggleChip(this)">Todos <span class="count">24</span></div>
+          <div class="filter-chip" onclick="toggleChip(this)">Reservadas <span class="count">8</span></div>
+          <div class="filter-chip" onclick="toggleChip(this)">Recibidas <span class="count">10</span></div>
+          <div class="filter-chip" onclick="toggleChip(this)">Despachadas <span class="count">6</span></div>
+        </div>
+        <div class="toolbar-right">
+          <input class="form-input" style="width:220px" placeholder="Buscar MAWB..." oninput="filterMawbs(this.value)" />
+        </div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>MAWB</th><th>Shipper</th><th>Piezas</th><th>Peso (kg)</th><th>Destino</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="mawbTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW: Recibos -->
+    <div id="view-receipts" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>Recibos de Bodega</h1><p class="subtitle">Emisión y corrección de recibos</p></div>
+        <div class="actions">
+          <button class="btn btn-primary btn-sm" onclick="openReceiptWizard(null,null)">+ Nuevo Recibo</button>
+        </div>
+      </div>
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <div class="filter-chip active" onclick="toggleChip(this)">Todos <span class="count">12</span></div>
+          <div class="filter-chip" onclick="toggleChip(this)">Emitidos <span class="count">9</span></div>
+          <div class="filter-chip" onclick="toggleChip(this)">Borradores <span class="count">3</span></div>
+        </div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>MAWB</th><th>Piezas</th><th>Peso cobrable</th><th>Recibido por</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr onclick="openReceiptWizard('406-05912981','6R-501')"><td class="font-semibold text-mono">406-05912981</td><td class="tabular-nums">12</td><td class="tabular-nums">245.5 kg</td><td>Juan Santos</td><td class="text-sm">2026-08-01</td><td><span class="badge badge-success"><span class="dot"></span>Emitido</span></td><td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openReceiptWizard('406-05912981','6R-501')">Editar</button></td></tr>
+            <tr onclick="openReceiptWizard('406-05912970','QR-706')"><td class="font-semibold text-mono">406-05912970</td><td class="tabular-nums">8</td><td class="tabular-nums">180.0 kg</td><td>María Díaz</td><td class="text-sm">2026-07-30</td><td><span class="badge badge-success"><span class="dot"></span>Emitido</span></td><td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openReceiptWizard('406-05912970','QR-706')">Editar</button></td></tr>
+            <tr><td class="font-semibold text-mono">406-05857585</td><td class="tabular-nums">5</td><td class="tabular-nums">92.3 kg</td><td>—</td><td class="text-sm">—</td><td><span class="badge badge-neutral">Borrador</span></td><td><button class="btn btn-ghost btn-sm" onclick="openReceiptWizard('406-05857585','FI-123')">Continuar</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW: ULDs -->
+    <div id="view-ulds" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>ULDs</h1><p class="subtitle">Unidades de carga · 6 activos</p></div>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" onclick="toggleScanPanel()">Escanear</button>
+          <button class="btn btn-primary btn-sm" onclick="showToast('info','Nuevo ULD')">+ Nuevo ULD</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--sp-md)" id="uldGrid"></div>
+    </div>
+
+    <!-- VIEW: Flights -->
+    <div id="view-flights" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>Vuelos</h1><p class="subtitle">3 vuelos activos · SDQ</p></div>
+        <div class="actions"><button class="btn btn-primary btn-sm" onclick="showToast('success','Vuelo creado')">+ Nuevo Vuelo</button></div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>Vuelo</th><th>Ruta</th><th>Aeronave</th><th>Progreso</th><th>ETA</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr onclick="openReceiptWizard('406-05912981','6R-501')"><td class="font-semibold text-mono">6R-501</td><td>FRA → JFK</td><td class="text-sm text-mono">B777-200F</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:80px"><div class="fill primary" style="width:78%"></div></div><span class="text-sm tabular-nums">78%</span></div></td><td class="text-sm">14:30</td><td><span class="badge badge-info"><span class="dot"></span>En vuelo</span></td></tr>
+            <tr onclick="openReceiptWizard('406-05912970','QR-706')"><td class="font-semibold text-mono">QR-706</td><td>DXB → LHR</td><td class="text-sm text-mono">B747-8F</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:80px"><div class="fill warning" style="width:52%"></div></div><span class="text-sm tabular-nums">52%</span></div></td><td class="text-sm">16:15</td><td><span class="badge badge-warning"><span class="dot"></span>Retenido</span></td></tr>
+            <tr onclick="openReceiptWizard('406-05857585','FI-123')"><td class="font-semibold text-mono">FI-123</td><td>NRT → SIN</td><td class="text-sm text-mono">A350-900F</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:80px"><div class="fill success" style="width:100%"></div></div><span class="text-sm tabular-nums">100%</span></div></td><td class="text-sm">Llegó</td><td><span class="badge badge-success"><span class="dot"></span>Arribado</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW: Bookings -->
+    <div id="view-bookings" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>Bookings</h1><p class="subtitle">18 reservas activas</p></div>
+        <div class="actions"><button class="btn btn-primary btn-sm" onclick="showToast('success','Booking creado')">+ Nuevo Booking</button></div>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>AWB</th><th>Shipper</th><th>Consignee</th><th>Piezas</th><th>Peso (kg)</th><th>Destino</th><th>Estado MAWB</th></tr></thead>
+          <tbody>
+            <tr><td class="font-semibold text-mono">406-05912981</td><td>RANNIK AIR CARGO</td><td>UPS AIR CARGO</td><td class="tabular-nums">12</td><td class="tabular-nums">245.5</td><td>MIA</td><td><span class="badge badge-info">Recibida</span></td></tr>
+            <tr><td class="font-semibold text-mono">406-05912970</td><td>RANNIK AIR CARGO</td><td>UPS AIR CARGO</td><td class="tabular-nums">8</td><td class="tabular-nums">180.0</td><td>LHR</td><td><span class="badge badge-warning">Retenida</span></td></tr>
+            <tr><td class="font-semibold text-mono">406-05857585</td><td>RANNIK AIR CARGO</td><td>UPS AIR CARGO</td><td class="tabular-nums">5</td><td class="tabular-nums">92.3</td><td>SIN</td><td><span class="badge badge-success">Despachada</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW: Load Planning -->
+    <div id="view-loadplanning" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>Load Planning</h1><p class="subtitle">Estiba de vuelo · 6R-501 · FRA → JFK</p></div>
+        <div class="actions">
+          <select class="form-input form-select" style="width:200px" onchange="showToast('info','Vuelo seleccionado')"><option>6R-501 (FRA→JFK)</option><option>QR-706 (DXB→LHR)</option><option>FI-123 (NRT→SIN)</option></select>
+          <button class="btn btn-secondary btn-sm" onclick="showToast('success','Manifiesto exportado')">Exportar</button>
+          <button class="btn btn-primary btn-sm" onclick="showToast('success','Vuelo cerrado')">Cerrar Vuelo</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:var(--sp-lg)">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Asignación ULD → MAWB</div><div class="card-subtitle">Arrastra MAWBs a los ULDs</div></div>
+          <div class="card-body-flush">
+            <table>
+              <thead><tr><th>ULD</th><th>Tipo</th><th>Vol %</th><th>MAWBs asignadas</th><th>Peso (lbs)</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr><td class="font-semibold text-mono">PMC88201LH</td><td>PMC</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:60px"><div class="fill primary" style="width:62%"></div></div><span class="text-sm tabular-nums">62%</span></div></td><td class="text-sm">406-05912981 (7pcs) · 406-05941230 (5pcs)</td><td class="tabular-nums">2450</td><td><span class="badge badge-info"><span class="dot"></span>OPEN</span></td></tr>
+                <tr><td class="font-semibold text-mono">PAH44201FD</td><td>PAH</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:60px"><div class="fill primary" style="width:30%"></div></div><span class="text-sm tabular-nums">30%</span></div></td><td class="text-sm">406-05912970 (3pcs)</td><td class="tabular-nums">980</td><td><span class="badge badge-info"><span class="dot"></span>OPEN</span></td></tr>
+                <tr><td class="font-semibold text-mono">AAY55316UPS</td><td>AAY</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:60px"><div class="fill warning" style="width:92%"></div></div><span class="text-sm tabular-nums">92%</span></div></td><td class="text-sm">406-05857585 (11pcs)</td><td class="tabular-nums">1850</td><td><span class="badge badge-warning"><span class="dot"></span>SEALED</span></td></tr>
+                <tr><td class="font-semibold text-mono">AAD4540UPS</td><td>AAD</td><td><div class="flex items-center gap-sm"><div class="progress-bar" style="width:60px"><div class="fill danger" style="width:100%"></div></div><span class="text-sm tabular-nums">100%</span></div></td><td class="text-sm">406-05930175 (14pcs)</td><td class="tabular-nums">2600</td><td><span class="badge badge-success"><span class="dot"></span>LOADED</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:var(--sp-lg)">
+          <div class="card">
+            <div class="card-header"><div class="card-title">MAWBs sin asignar</div></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:var(--sp-sm)">
+              <div style="padding:var(--sp-sm);background:var(--bg-subtle);border-radius:var(--radius-md);font-size:12px;display:flex;justify-content:space-between;align-items:center"><span class="text-mono font-semibold">406-05955600</span><span>10 pcs · 210.8 kg · MAD</span><button class="btn btn-ghost btn-sm">Asignar</button></div>
+              <div style="padding:var(--sp-sm);background:var(--bg-subtle);border-radius:var(--radius-md);font-size:12px;display:flex;justify-content:space-between;align-items:center"><span class="text-mono font-semibold">406-05930175</span><span>15 pcs · 310.0 kg · FRA</span><button class="btn btn-ghost btn-sm">Asignar</button></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Resumen de Estiba</div></div>
+            <div class="card-body" style="font-size:13px;display:flex;flex-direction:column;gap:var(--sp-sm)">
+              <div style="display:flex;justify-content:space-between"><span class="text-2">ULDs usados</span><strong>4 / 6</strong></div>
+              <div style="display:flex;justify-content:space-between"><span class="text-2">Peso total</span><strong>7,850 lbs</strong></div>
+              <div style="display:flex;justify-content:space-between"><span class="text-2">Payload máx</span><strong>90,000 kg</strong></div>
+              <div style="display:flex;justify-content:space-between"><span class="text-2">Utilización</span><strong>42%</strong></div>
+              <div class="progress-bar" style="margin-top:4px"><div class="fill primary" style="width:42%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: Settings -->
+    <div id="view-settings" class="view">
+      <div class="page-header">
+        <div class="title-group"><h1>Configuración</h1><p class="subtitle">Usuarios, aerolíneas y configuración ULD</p></div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="showSettingsTab('users',this)">Usuarios</button>
+        <button class="tab" onclick="showSettingsTab('airlines',this)">Aerolíneas</button>
+        <button class="tab" onclick="showSettingsTab('uldconfig',this)">Config ULD</button>
+      </div>
+      <div id="settings-users" class="settings-tab">
+        <div class="card"><div class="card-header"><div class="card-title">Usuarios del sistema</div><button class="btn btn-primary btn-sm" onclick="openModal('modal-user')">+ Nuevo Usuario</button></div>
+        <div class="card-body-flush">
+          <table><thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Sitio</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr><td class="font-medium">Juan Santos</td><td class="text-sm">jsantos@rannik.com</td><td><span class="badge badge-info">Super User</span></td><td>SDQ</td><td><span class="badge badge-success"><span class="dot"></span>Activo</span></td><td><button class="btn btn-ghost btn-sm" onclick="openModal('modal-user')">Editar</button></td></tr>
+            <tr><td class="font-medium">Emmanuel Santana</td><td class="text-sm">esantana@rannik.com</td><td><span class="badge badge-info">Admin</span></td><td>SDQ</td><td><span class="badge badge-success"><span class="dot"></span>Activo</span></td><td><button class="btn btn-ghost btn-sm" onclick="openModal('modal-user')">Editar</button></td></tr>
+            <tr><td class="font-medium">Daniel Chestaro</td><td class="text-sm">dchestaro@rannik.com</td><td><span class="badge badge-neutral">Operations</span></td><td>SDQ</td><td><span class="badge badge-success"><span class="dot"></span>Activo</span></td><td><button class="btn btn-ghost btn-sm" onclick="openModal('modal-user')">Editar</button></td></tr>
+            <tr><td class="font-medium">Ilsy Santana</td><td class="text-sm">ilsantana@rannik.com</td><td><span class="badge badge-neutral">Warehouse</span></td><td>SDQ</td><td><span class="badge badge-success"><span class="dot"></span>Activo</span></td><td><button class="btn btn-ghost btn-sm" onclick="openModal('modal-user')">Editar</button></td></tr>
+          </tbody></table>
+        </div></div>
+      </div>
+      <div id="settings-airlines" class="settings-tab" style="display:none">
+        <div class="card"><div class="card-header"><div class="card-title">Aerolíneas</div><button class="btn btn-primary btn-sm" onclick="showToast('success','Aerolínea creada')">+ Nueva</button></div>
+        <div class="card-body-flush">
+          <table><thead><tr><th>Código</th><th>Nombre</th><th>País</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr><td class="font-semibold text-mono">UPS</td><td>United Parcel Service</td><td>US</td><td><span class="badge badge-success"><span class="dot"></span>Activa</span></td><td><button class="btn btn-ghost btn-sm">Editar</button></td></tr>
+            <tr><td class="font-semibold text-mono">FDX</td><td>FedEx Express</td><td>US</td><td><span class="badge badge-success"><span class="dot"></span>Activa</span></td><td><button class="btn btn-ghost btn-sm">Editar</button></td></tr>
+            <tr><td class="font-semibold text-mono">DHL</td><td>DHL Aviation</td><td>DE</td><td><span class="badge badge-success"><span class="dot"></span>Activa</span></td><td><button class="btn btn-ghost btn-sm">Editar</button></td></tr>
+          </tbody></table>
+        </div></div>
+      </div>
+      <div id="settings-uldconfig" class="settings-tab" style="display:none">
+        <div class="card"><div class="card-header"><div class="card-title">Configuración de ULD por Aerolínea</div></div>
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Aerolínea</label><select class="form-input form-select"><option>UPS</option><option>FDX</option><option>DHL</option></select></div>
+          <table><thead><tr><th>Tipo ULD</th><th>Tara default (lbs)</th><th>Max Gross (lbs)</th><th>Notas</th></tr></thead>
+          <tbody>
+            <tr><td class="font-semibold text-mono">PMC</td><td><input class="form-input" style="width:90px" value="140" /></td><td><input class="form-input" style="width:90px" value="6800" /></td><td><input class="form-input" value="Pallet estándar" /></td></tr>
+            <tr><td class="font-semibold text-mono">PAH</td><td><input class="form-input" style="width:90px" value="120" /></td><td><input class="form-input" style="width:90px" value="4600" /></td><td><input class="form-input" value="Half pallet" /></td></tr>
+            <tr><td class="font-semibold text-mono">AAY</td><td><input class="form-input" style="width:90px" value="95" /></td><td><input class="form-input" style="width:90px" value="2500" /></td><td><input class="form-input" value="Igloo" /></td></tr>
+          </tbody></table>
+          <div style="margin-top:var(--sp-md)"><button class="btn btn-primary btn-sm" onclick="showToast('success','Configuración guardada')">Guardar cambios</button></div>
+        </div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Command Palette -->
+<div class="command-palette-overlay" id="cmdPalette">
+  <div class="command-palette">
+    <div class="command-palette-input">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" placeholder="Buscar vuelos, MAWBs, ULDs, recibos..." oninput="filterCmdPalette(this.value)" />
+      <span class="shortcut">ESC</span>
+    </div>
+    <div class="command-palette-results">
+      <div class="command-palette-item" onclick="showView('mawbs');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/></svg></div><div><div class="item-title">MAWB 406-05912981</div><div class="item-subtitle">DRY CARGO · 12 pcs · RECEIVED</div></div><span class="item-shortcut">↵</span></div>
+      <div class="command-palette-item" onclick="showView('receipts');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="item-title">Recibo #4521</div><div class="item-subtitle">MAWB 406-05912981 · Emitido</div></div><span class="item-shortcut">↵</span></div>
+      <div class="command-palette-item" onclick="showView('dashboard');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><div><div class="item-title">Ir a Dashboard</div><div class="item-subtitle">Vista principal</div></div></div>
+      <div class="command-palette-item" onclick="showView('mawbs');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/></svg></div><div><div class="item-title">Ir a MAWBs</div><div class="item-subtitle">Matriz de vuelos</div></div></div>
+      <div class="command-palette-item" onclick="showView('ulds');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div><div class="item-title">Ir a ULDs</div><div class="item-subtitle">Unidades de carga</div></div></div>
+      <div class="command-palette-item" onclick="showView('loadplanning');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div><div><div class="item-title">Ir a Load Planning</div><div class="item-subtitle">Estiba de vuelo</div></div></div>
+      <div class="command-palette-item" onclick="toggleScanPanel();closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg></div><div><div class="item-title">Abrir escáner</div><div class="item-subtitle">Escanear piezas</div></div></div>
+      <div class="command-palette-item" onclick="openModal('modal-receipt');closeCommandPalette()"><div class="item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div><div class="item-title">Nuevo recibo</div><div class="item-subtitle">Emitir recibo de bodega</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Receipt Wizard -->
+<div class="modal-overlay" id="modal-receipt">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="receiptTitle">Nuevo Recibo de Bodega</div>
+        <div class="text-sm text-muted" id="receiptSubtitle">MAWB 406-05912981 · 6R-501</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-receipt')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="step-indicator" id="stepIndicator">
+        <div class="step active" data-step="1"><div class="num">1</div><span>Datos</span></div>
+        <div class="connector"></div>
+        <div class="step" data-step="2"><div class="num">2</div><span>Piezas</span></div>
+        <div class="connector"></div>
+        <div class="step" data-step="3"><div class="num">3</div><span>Verificar</span></div>
+        <div class="connector"></div>
+        <div class="step" data-step="4"><div class="num">4</div><span>Documentos</span></div>
+        <div class="connector"></div>
+        <div class="step" data-step="5"><div class="num">5</div><span>Firmas</span></div>
+      </div>
+
+      <!-- Step 1: Datos -->
+      <div class="step-content" data-step="1">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md)">
+          <div class="form-group"><label class="form-label">MAWB</label><input class="form-input" id="rMawb" value="406-05912981" readonly /></div>
+          <div class="form-group"><label class="form-label">Vuelo</label><input class="form-input" id="rFlight" value="6R-501" readonly /></div>
+          <div class="form-group"><label class="form-label">Shipper</label><input class="form-input" value="RANNIK AIR CARGO" /></div>
+          <div class="form-group"><label class="form-label">Consignee</label><input class="form-input" value="UPS AIR CARGO" /></div>
+          <div class="form-group"><label class="form-label">Origen</label><input class="form-input" value="SDQ" /></div>
+          <div class="form-group"><label class="form-label">Destino</label><input class="form-input" value="MIA" /></div>
+          <div class="form-group"><label class="form-label">Recibido por</label><input class="form-input" value="Juan Santos" /></div>
+          <div class="form-group"><label class="form-label">Fecha recibo</label><input class="form-input" type="date" value="2026-08-02" /></div>
+        </div>
+        <div style="display:flex;gap:var(--sp-md);margin-top:var(--sp-md);flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" checked /> Cash Only</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" checked /> Documentos provistos</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" /> Pre-armado</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" checked /> Export Customs</label>
+        </div>
+      </div>
+
+      <!-- Step 2: Piezas -->
+      <div class="step-content" data-step="2" style="display:none">
+        <div style="margin-bottom:var(--sp-md);display:flex;align-items:center;justify-content:space-between">
+          <div class="text-sm text-2">HAWB: 4010096112 · 12 piezas reservadas</div>
+          <button class="btn btn-secondary btn-sm" onclick="addPieceRow()">+ Agregar pieza</button>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Largo</th><th>Ancho</th><th>Alto</th><th>Piezas</th><th>Peso (lbs)</th><th>Cobrable</th><th></th></tr></thead>
+          <tbody id="pieceTableBody">
+            <tr>
+              <td class="tabular-nums">1</td>
+              <td><input class="form-input" style="width:70px" value="48" /></td>
+              <td><input class="form-input" style="width:70px" value="40" /></td>
+              <td><input class="form-input" style="width:70px" value="36" /></td>
+              <td><input class="form-input" style="width:60px" value="6" /></td>
+              <td><input class="form-input" style="width:70px" value="120" /></td>
+              <td class="tabular-nums font-semibold">142.3</td>
+              <td><button class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove();showToast('info','Pieza eliminada')">✕</button></td>
+            </tr>
+            <tr>
+              <td class="tabular-nums">2</td>
+              <td><input class="form-input" style="width:70px" value="60" /></td>
+              <td><input class="form-input" style="width:70px" value="48" /></td>
+              <td><input class="form-input" style="width:70px" value="40" /></td>
+              <td><input class="form-input" style="width:60px" value="6" /></td>
+              <td><input class="form-input" style="width:70px" value="125" /></td>
+              <td class="tabular-nums font-semibold">210.5</td>
+              <td><button class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove();showToast('info','Pieza eliminada')">✕</button></td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:var(--sp-md);padding:var(--sp-md);background:var(--bg-subtle);border-radius:var(--radius-md);display:flex;justify-content:space-between;font-size:13px">
+          <span><strong>Total piezas:</strong> 12</span>
+          <span><strong>Peso cobrable:</strong> 352.8 kg</span>
+          <span><strong>Volumen:</strong> 24.6 m³</span>
+        </div>
+      </div>
+
+      <!-- Step 3: Verificar -->
+      <div class="step-content" data-step="3" style="display:none">
+        <div style="background:var(--bg-subtle);border-radius:var(--radius-md);padding:var(--sp-lg);margin-bottom:var(--sp-md)">
+          <div style="font-weight:600;margin-bottom:var(--sp-sm)">Resumen del recibo</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-sm);font-size:13px">
+            <div><span class="text-2">MAWB:</span> <strong>406-05912981</strong></div>
+            <div><span class="text-2">Vuelo:</span> <strong>6R-501</strong></div>
+            <div><span class="text-2">Piezas:</span> <strong>12</strong></div>
+            <div><span class="text-2">Peso cobrable:</span> <strong>352.8 kg</strong></div>
+            <div><span class="text-2">Recibido por:</span> <strong>Juan Santos</strong></div>
+            <div><span class="text-2">Destino:</span> <strong>MIA</strong></div>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Observaciones</label><textarea class="form-input" rows="3" placeholder="Notas adicionales del recibo..."></textarea></div>
+      </div>
+
+      <!-- Step 4: Documentos -->
+      <div class="step-content" data-step="4" style="display:none">
+        <div style="border:2px dashed var(--border);border-radius:var(--radius-lg);padding:var(--sp-2xl);text-align:center;margin-bottom:var(--sp-md)">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="margin-bottom:var(--sp-sm)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div style="font-weight:600;margin-bottom:4px">Arrastra archivos aquí</div>
+          <div class="text-sm text-2">o haz clic para seleccionar · JPG, PNG, PDF (max 5MB)</div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:var(--sp-md)" onclick="showToast('info','Selector de archivos abierto')">Seleccionar archivos</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:var(--sp-sm)">
+          <div style="display:flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-sm);background:var(--bg-subtle);border-radius:var(--radius-md)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span style="flex:1;font-size:13px">evidencia_uld.jpg</span>
+            <span class="text-xs text-muted">245 KB</span>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('error','Archivo eliminado')">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5: Firmas -->
+      <div class="step-content" data-step="5" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-lg)">
+          <div>
+            <div class="form-label">Firma del muelle</div>
+            <div style="border:2px dashed var(--border);border-radius:var(--radius-md);height:120px;display:grid;place-items:center;background:var(--bg-subtle);cursor:pointer" onclick="showToast('info','Pad de firma abierto')">
+              <span class="text-sm text-muted">Haz clic para firmar</span>
+            </div>
+            <input class="form-input" style="margin-top:var(--sp-sm)" placeholder="Nombre" value="Juan Santos" />
+          </div>
+          <div>
+            <div class="form-label">Firma del entregado</div>
+            <div style="border:2px dashed var(--border);border-radius:var(--radius-md);height:120px;display:grid;place-items:center;background:var(--bg-subtle);cursor:pointer" onclick="showToast('info','Pad de firma abierto')">
+              <span class="text-sm text-muted">Haz clic para firmar</span>
+            </div>
+            <input class="form-input" style="margin-top:var(--sp-sm)" placeholder="Nombre" value="María Díaz" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" id="receiptPrevBtn" onclick="prevReceiptStep()" style="visibility:hidden">← Anterior</button>
+      <div style="display:flex;gap:var(--sp-sm)">
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-receipt')">Cancelar</button>
+        <button class="btn btn-secondary btn-sm" onclick="showToast('info','Guardado como borrador')">Guardar borrador</button>
+        <button class="btn btn-primary btn-sm" id="receiptNextBtn" onclick="nextReceiptStep()">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: User form -->
+<div class="modal-overlay" id="modal-user">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><div class="modal-title">Editar Usuario</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-user')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Nombre completo</label><input class="form-input" value="Emmanuel Santana" /></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="esantana@rannik.com" /></div>
+      <div class="form-group"><label class="form-label">Rol</label><select class="form-input form-select"><option>Super User</option><option selected>Admin</option><option>Operations</option><option>Traffic</option><option>Load Planner</option><option>Warehouse Assistant</option><option>Read Only</option></select></div>
+      <div class="form-group"><label class="form-label">Sitios asignados</label><div style="display:flex;flex-direction:column;gap:4px"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked /> SDQ - Santo Domingo</label><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" /> STI - Santiago</label><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked /> MIA - Miami</label></div></div>
+      <div class="form-group"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked /> Activo</label></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-user')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal('modal-user');showToast('success','Usuario guardado')">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: MAWB Edit -->
+<div class="modal-overlay" id="modal-mawb-edit">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><div class="modal-title" id="mawbEditTitle">Editar MAWB</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-mawb-edit')">✕</button></div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md)">
+        <div class="form-group"><label class="form-label">MAWB</label><input class="form-input" id="mEditAwb" value="406-05912981" readonly /></div>
+        <div class="form-group"><label class="form-label">Estado</label><select class="form-input form-select" id="mEditStatus"><option>Reservada</option><option selected>Recibida</option><option>Retenida</option><option>Despachada</option></select></div>
+        <div class="form-group"><label class="form-label">Shipper</label><input class="form-input" id="mEditShipper" value="RANNIK AIR CARGO" /></div>
+        <div class="form-group"><label class="form-label">Consignee</label><input class="form-input" id="mEditConsignee" value="UPS AIR CARGO" /></div>
+        <div class="form-group"><label class="form-label">Piezas</label><input class="form-input" id="mEditPieces" type="number" value="12" /></div>
+        <div class="form-group"><label class="form-label">Peso (kg)</label><input class="form-input" id="mEditWeight" type="number" value="245.5" /></div>
+        <div class="form-group"><label class="form-label">Destino</label><input class="form-input" id="mEditDest" value="MIA" /></div>
+        <div class="form-group"><label class="form-label">Commodity</label><select class="form-input form-select" id="mEditCommodity"><option selected>DRY CARGO</option><option>LIVE PLANTS</option><option>DANGEROUS GOODS</option><option>PERISHABLE</option></select></div>
+      </div>
+      <div class="form-group" style="margin-top:var(--sp-md)"><label class="form-label">Notas</label><textarea class="form-input" rows="2" placeholder="Observaciones..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-mawb-edit')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="saveMawbEdit()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Scan panel -->
+<div class="modal-overlay" id="modal-scan">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><div class="modal-title">Escanear Piezas</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-scan')">✕</button></div>
+    <div class="modal-body">
+      <div style="margin-bottom:var(--sp-md)">
+        <label class="form-label">ULD destino</label>
+        <select class="form-input form-select"><option>PMC88201LH (62% vol)</option><option>PAH44201FD (30% vol)</option></select>
+      </div>
+      <div style="position:relative;margin-bottom:var(--sp-md)">
+        <input class="form-input" id="scanInput" placeholder="Escanea código de barras o MAWB..." autofocus style="font-family:var(--font-mono);font-size:15px;padding:12px 16px" />
+        <div style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--text-muted);background:var(--bg-subtle);padding:2px 6px;border-radius:4px">Enter</div>
+      </div>
+      <div style="background:var(--bg-subtle);border-radius:var(--radius-md);padding:var(--sp-md);margin-bottom:var(--sp-md)">
+        <div style="font-size:12px;font-weight:600;margin-bottom:var(--sp-sm);color:var(--text-2)">Último escaneo</div>
+        <div style="display:flex;align-items:center;gap:var(--sp-md)">
+          <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--success-soft);display:grid;place-items:center;color:var(--success)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div><div style="font-weight:600">406-05912981</div><div class="text-sm text-2">Pieza #7 de 12 · DRY CARGO · MIA</div></div>
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:var(--sp-sm);color:var(--text-2)">Historial de escaneo (7)</div>
+      <div style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:4px" id="scanHistory">
+        <div style="display:flex;align-items:center;gap:var(--sp-sm);padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px"><span class="tabular-nums font-mono" style="color:var(--text-muted)">#7</span><span style="flex:1" class="text-mono">406-05912981</span><span class="badge badge-success" style="font-size:10px">OK</span><span class="text-xs text-muted">14:32:05</span></div>
+        <div style="display:flex;align-items:center;gap:var(--sp-sm);padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px"><span class="tabular-nums font-mono" style="color:var(--text-muted)">#6</span><span style="flex:1" class="text-mono">406-05912981</span><span class="badge badge-success" style="font-size:10px">OK</span><span class="text-xs text-muted">14:31:58</span></div>
+        <div style="display:flex;align-items:center;gap:var(--sp-sm);padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px"><span class="tabular-nums font-mono" style="color:var(--text-muted)">#5</span><span style="flex:1" class="text-mono">406-05912970</span><span class="badge badge-success" style="font-size:10px">OK</span><span class="text-xs text-muted">14:31:42</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-scan')">Cerrar</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('warning','Última pieza deshecha')">Deshacer última</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal('modal-scan');showToast('success','Escaneo finalizado')">Finalizar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: ULD Detail -->
+<div class="modal-overlay" id="modal-uld">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><div class="modal-title" id="uldDetailTitle">ULD Detail</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-uld')">✕</button></div>
+    <div class="modal-body" id="uldDetailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-uld')">Cerrar</button>
+      <button class="btn btn-primary btn-sm" onclick="closeModal('modal-uld');showToast('success','ULD sellado')">Sellar ULD</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ============================================================
+   AeroCargo OPS · Mockup v4 — Interactivity
+   ============================================================ */
+
+// ---------- Data ----------
+const MAWB_DATA = [
+  { awb:'406-05912981', shipper:'RANNIK AIR CARGO', pieces:12, weight:245.5, dest:'MIA', status:'Recibida', statusCls:'badge-info' },
+  { awb:'406-05912970', shipper:'RANNIK AIR CARGO', pieces:8,  weight:180.0, dest:'LHR', status:'Retenida', statusCls:'badge-warning' },
+  { awb:'406-05857585', shipper:'RANNIK AIR CARGO', pieces:5,  weight:92.3,  dest:'SIN', status:'Despachada', statusCls:'badge-success' },
+  { awb:'406-05930175', shipper:'RANNIK AIR CARGO', pieces:15, weight:310.0, dest:'FRA', status:'Reservada', statusCls:'badge-neutral' },
+  { awb:'406-05941230', shipper:'RANNIK AIR CARGO', pieces:6,  weight:134.2, dest:'JFK', status:'Recibida', statusCls:'badge-info' },
+  { awb:'406-05955600', shipper:'RANNIK AIR CARGO', pieces:10, weight:210.8, dest:'MAD', status:'Reservada', statusCls:'badge-neutral' },
+];
+const ULD_DATA = [
+  { uid:'PMC88201LH', type:'PMC', vol:62, gross:2450, tare:140, pieces:7,  status:'OPEN',   statusCls:'badge-info' },
+  { uid:'PAH44201FD', type:'PAH', vol:30, gross:980,  tare:120, pieces:3,  status:'OPEN',   statusCls:'badge-info' },
+  { uid:'AAY55316UPS',type:'AAY', vol:92, gross:1850, tare:95,  pieces:11, status:'SEALED', statusCls:'badge-warning' },
+  { uid:'AAD4540UPS', type:'AAD', vol:100,gross:2600, tare:110, pieces:14, status:'LOADED', statusCls:'badge-success' },
+  { uid:'PMC99002LH', type:'PMC', vol:12, gross:420,  tare:140, pieces:2,  status:'OPEN',   statusCls:'badge-info' },
+  { uid:'PAJ77101FD', type:'PAJ', vol:78, gross:1620, tare:130, pieces:9,  status:'SEALED', statusCls:'badge-warning' },
+];
+
+// ---------- Toast ----------
+function showToast(type, msg) {
+  const c = document.getElementById('toastContainer');
+  if (!c) return;
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || 'info');
+  t.innerHTML = `<span class="toast-message">${msg}</span><button class="toast-close" onclick="this.parentElement.remove()">✕</button>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, 3200);
+}
+
+// ---------- View switching ----------
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + view);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.view === view);
+  });
+  try { localStorage.setItem('ac_view', view); } catch(e){}
+  const titles = { dashboard:'Dashboard Operativo', mawbs:'MAWBs', receipts:'Recibos de Bodega', ulds:'ULDs', flights:'Vuelos', bookings:'Bookings', loadplanning:'Load Planning', settings:'Configuración' };
+  const titleEl = document.querySelector('.page-header h1');
+  // topbar keeps its own; update first h1 of active view only if needed
+  showToast('info', 'Vista: ' + (titles[view] || view));
+}
+
+// ---------- Theme ----------
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('ac_theme', next); } catch(e){}
+  showToast('info', next === 'dark' ? 'Tema oscuro activado' : 'Tema claro activado');
+}
+function persistState() {
+  try {
+    localStorage.setItem('ac_mawbData', JSON.stringify(MAWB_DATA));
+    localStorage.setItem('ac_uldData', JSON.stringify(ULD_DATA));
+  } catch(e){}
+}
+function restoreState() {
+  try {
+    const t = localStorage.getItem('ac_theme');
+    if (t) document.documentElement.setAttribute('data-theme', t);
+    const v = localStorage.getItem('ac_view');
+    if (v) showView(v);
+    const m = localStorage.getItem('ac_mawbData');
+    if (m) { const parsed = JSON.parse(m); if (Array.isArray(parsed) && parsed.length) { MAWB_DATA.length = 0; parsed.forEach(x => MAWB_DATA.push(x)); } }
+    const u = localStorage.getItem('ac_uldData');
+    if (u) { const parsed = JSON.parse(u); if (Array.isArray(parsed) && parsed.length) { ULD_DATA.length = 0; parsed.forEach(x => ULD_DATA.push(x)); } }
+  } catch(e){}
+}
+
+// ---------- Command palette ----------
+function openCommandPalette() {
+  const o = document.getElementById('cmdPalette');
+  if (o) { o.classList.add('open'); cmdSelected = 0; const i = o.querySelector('input'); if (i) { i.value=''; setTimeout(() => { i.focus(); filterCmdPalette(''); }, 50); }
+  }
+}
+function filterCmdPalette(q) {
+  const term = (q||'').toLowerCase();
+  document.querySelectorAll('#cmdPalette .command-palette-item').forEach(it => {
+    it.style.display = it.textContent.toLowerCase().includes(term) ? '' : 'none';
+  });
+}
+function closeCommandPalette() {
+  const o = document.getElementById('cmdPalette');
+  if (o) o.classList.remove('open');
+}
+let cmdSelected = 0;
+function cmdItems() { return Array.from(document.querySelectorAll('#cmdPalette .command-palette-item')); }
+function cmdHighlight() {
+  cmdItems().forEach((it, i) => it.classList.toggle('selected', i === cmdSelected));
+}
+function cmdMove(dir) {
+  const items = cmdItems(); if (!items.length) return;
+  cmdSelected = (cmdSelected + dir + items.length) % items.length;
+  cmdHighlight();
+  items[cmdSelected].scrollIntoView({ block:'nearest' });
+}
+function cmdActivate() {
+  const items = cmdItems(); if (items[cmdSelected]) items[cmdSelected].click();
+}
+document.addEventListener('keydown', (e) => {
+  const cp = document.getElementById('cmdPalette');
+  const open = cp && cp.classList.contains('open');
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandPalette(); cmdSelected = 0; setTimeout(cmdHighlight, 60); return; }
+  if (open) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); cmdMove(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdMove(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); cmdActivate(); }
+    else if (e.key === 'Escape') { closeCommandPalette(); }
+    return;
+  }
+  if (e.key === 'Escape') { closeModal('modal-receipt'); closeModal('modal-user'); closeModal('modal-scan'); }
+});
+
+// ---------- Modals ----------
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.add('open');
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (m) m.classList.remove('open');
+}
+// click outside closes
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.modal-overlay.open').forEach(m => {
+    if (e.target === m) m.classList.remove('open');
+  });
+  const cp = document.getElementById('cmdPalette');
+  if (cp && cp.classList.contains('open') && e.target === cp) cp.classList.remove('open');
+});
+
+// ---------- Receipt wizard ----------
+let receiptStep = 1;
+function openReceiptWizard(mawb, flight) {
+  receiptStep = 1;
+  if (mawb) {
+    const m = document.getElementById('rMawb'); if (m) m.value = mawb;
+    const f = document.getElementById('rFlight'); if (f) f.value = flight || '';
+    const t = document.getElementById('receiptTitle'); if (t) t.textContent = 'Editar Recibo de Bodega';
+    const s = document.getElementById('receiptSubtitle'); if (s) s.textContent = 'MAWB ' + mawb + ' · ' + (flight || '');
+  } else {
+    const t = document.getElementById('receiptTitle'); if (t) t.textContent = 'Nuevo Recibo de Bodega';
+    const s = document.getElementById('receiptSubtitle'); if (s) s.textContent = 'Selecciona un MAWB para comenzar';
+  }
+  updateReceiptStep();
+  openModal('modal-receipt');
+}
+function updateReceiptStep() {
+  document.querySelectorAll('.step-content').forEach(c => {
+    c.style.display = (parseInt(c.dataset.step) === receiptStep) ? '' : 'none';
+  });
+  document.querySelectorAll('#stepIndicator .step').forEach(s => {
+    const n = parseInt(s.dataset.step);
+    s.classList.remove('active','done');
+    if (n === receiptStep) s.classList.add('active');
+    else if (n < receiptStep) s.classList.add('done');
+  });
+  document.querySelectorAll('#stepIndicator .connector').forEach((conn, i) => {
+    conn.classList.toggle('done', i + 1 < receiptStep);
+  });
+  const prev = document.getElementById('receiptPrevBtn');
+  const next = document.getElementById('receiptNextBtn');
+  if (prev) prev.style.visibility = receiptStep > 1 ? 'visible' : 'hidden';
+  if (next) next.textContent = receiptStep >= 5 ? 'Emitir recibo' : 'Siguiente →';
+}
+function nextReceiptStep() {
+  if (receiptStep < 5) { receiptStep++; updateReceiptStep(); }
+  else { closeModal('modal-receipt'); showToast('success', 'Recibo emitido correctamente'); }
+}
+function prevReceiptStep() {
+  if (receiptStep > 1) { receiptStep--; updateReceiptStep(); }
+}
+
+// ---------- Chips ----------
+let activeStatusFilter = 'Todos';
+function toggleChip(el) {
+  const parent = el.parentElement;
+  if (parent) parent.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  activeStatusFilter = el.textContent.trim().split(/\s+/)[0];
+  applyMawbFilters();
+}
+function applyMawbFilters() {
+  const tbody = document.getElementById('mawbTableBody');
+  if (!tbody) return;
+  const search = (document.querySelector('#view-mawbs .toolbar-right input')?.value || '').toLowerCase();
+  tbody.querySelectorAll('tr').forEach(tr => {
+    const txt = tr.textContent.toLowerCase();
+    const statusCell = tr.querySelectorAll('td')[5]?.textContent.trim() || '';
+    const matchSearch = !search || txt.includes(search);
+    const matchStatus = activeStatusFilter === 'Todos' || statusCell === activeStatusFilter ||
+      (activeStatusFilter === 'Reservadas' && statusCell === 'Reservada') ||
+      (activeStatusFilter === 'Recibidas' && statusCell === 'Recibida') ||
+      (activeStatusFilter === 'Despachadas' && statusCell === 'Despachada');
+    tr.style.display = (matchSearch && matchStatus) ? '' : 'none';
+  });
+}
+// hook search input to applyMawbFilters
+(function(){
+  const inp = document.querySelector('#view-mawbs .toolbar-right input');
+  if (inp) inp.addEventListener('input', applyMawbFilters);
+})();
+
+// ---------- MAWB filter ----------
+function filterMawbs(q) { applyMawbFilters(); }
+
+// ---------- Scan panel ----------
+function toggleScanPanel() {
+  openModal('modal-scan');
+  setTimeout(() => { const i = document.getElementById('scanInput'); if (i) i.focus(); }, 100);
+}
+
+// ---------- Settings tabs ----------
+function showSettingsTab(tab, btn) {
+  document.querySelectorAll('.settings-tab').forEach(t => t.style.display = 'none');
+  const el = document.getElementById('settings-' + tab);
+  if (el) el.style.display = '';
+  if (btn && btn.parentElement) {
+    btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+}
+
+// ---------- Add piece row ----------
+let pieceCounter = 3;
+function addPieceRow() {
+  const tbody = document.getElementById('pieceTableBody');
+  if (!tbody) return;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="tabular-nums">${pieceCounter}</td>
+    <td><input class="form-input" style="width:70px" value="0" /></td>
+    <td><input class="form-input" style="width:70px" value="0" /></td>
+    <td><input class="form-input" style="width:70px" value="0" /></td>
+    <td><input class="form-input" style="width:60px" value="1" /></td>
+    <td><input class="form-input" style="width:70px" value="0" /></td>
+    <td class="tabular-nums font-semibold">0.0</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove();showToast('info','Pieza eliminada')">✕</button></td>`;
+  tbody.appendChild(tr);
+  pieceCounter++;
+  showToast('success', 'Pieza #' + (pieceCounter-1) + ' agregada');
+}
+
+// ---------- Populate MAWB table ----------
+function renderMawbTable() {
+  const tbody = document.getElementById('mawbTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = MAWB_DATA.map(m => `
+    <tr onclick="openReceiptWizard('${m.awb}','')">
+      <td class="font-semibold text-mono">${m.awb}</td>
+      <td class="text-sm">${m.shipper}</td>
+      <td class="tabular-nums">${m.pieces}</td>
+      <td class="tabular-nums">${m.weight.toFixed(1)} kg</td>
+      <td>${m.dest}</td>
+      <td><span class="badge ${m.statusCls}"><span class="dot"></span>${m.status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openMawbEdit('${m.awb}')">Editar</button></td>
+    </tr>`).join('');
+}
+
+// ---------- MAWB edit modal ----------
+function openMawbEdit(awb) {
+  const m = MAWB_DATA.find(x => x.awb === awb);
+  if (!m) return;
+  document.getElementById('mawbEditTitle').textContent = 'Editar MAWB · ' + m.awb;
+  document.getElementById('mEditAwb').value = m.awb;
+  document.getElementById('mEditShipper').value = m.shipper;
+  document.getElementById('mEditPieces').value = m.pieces;
+  document.getElementById('mEditWeight').value = m.weight;
+  document.getElementById('mEditDest').value = m.dest;
+  const st = document.getElementById('mEditStatus');
+  if (st) st.value = m.status;
+  openModal('modal-mawb-edit');
+}
+function saveMawbEdit() {
+  const awb = document.getElementById('mEditAwb').value;
+  const m = MAWB_DATA.find(x => x.awb === awb);
+  if (m) {
+    m.shipper = document.getElementById('mEditShipper').value;
+    m.pieces = parseInt(document.getElementById('mEditPieces').value) || m.pieces;
+    m.weight = parseFloat(document.getElementById('mEditWeight').value) || m.weight;
+    m.dest = document.getElementById('mEditDest').value;
+    m.status = document.getElementById('mEditStatus').value;
+    renderMawbTable();
+    persistState();
+  }
+  closeModal('modal-mawb-edit');
+  showToast('success', 'MAWB ' + awb + ' actualizada');
+}
+
+// ---------- ULD detail modal ----------
+function openUldDetail(uid) {
+  const u = ULD_DATA.find(x => x.uid === uid);
+  if (!u) return;
+  document.getElementById('uldDetailTitle').textContent = u.uid + ' · ' + u.type;
+  document.getElementById('uldDetailBody').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md);font-size:13px">
+      <div><span class="text-2">Estado:</span> <strong>${u.status}</strong></div>
+      <div><span class="text-2">Volumen:</span> <strong>${u.vol}%</strong></div>
+      <div><span class="text-2">Peso bruto:</span> <strong>${u.gross} lbs</strong></div>
+      <div><span class="text-2">Tara:</span> <strong>${u.tare} lbs</strong></div>
+      <div><span class="text-2">Peso neto:</span> <strong>${u.gross - u.tare} lbs</strong></div>
+      <div><span class="text-2">Piezas:</span> <strong>${u.pieces}</strong></div>
+    </div>
+    <div style="margin-top:var(--sp-md)">
+      <div class="form-label">MAWBs asignadas</div>
+      <div style="font-size:12px;color:var(--text-2)">406-05912981 (7 pcs) · 406-05941230 (5 pcs)</div>
+    </div>
+    <div style="margin-top:var(--sp-md)">
+      <div class="progress-bar"><div class="fill ${u.vol>=100?'danger':u.vol>=90?'warning':'primary'}" style="width:${Math.min(u.vol,100)}%"></div></div>
+    </div>`;
+  openModal('modal-uld');
+}
+
+// ---------- Populate ULD grid ----------
+function renderUldGrid() {
+  const grid = document.getElementById('uldGrid');
+  if (!grid) return;
+  grid.innerHTML = ULD_DATA.map(u => {
+    const barCls = u.vol >= 100 ? 'danger' : u.vol >= 90 ? 'warning' : 'primary';
+    return `
+    <div class="card" style="cursor:pointer" onclick="openUldDetail('${u.uid}')">
+      <div class="card-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-sm)">
+          <span class="font-semibold text-mono">${u.uid}</span>
+          <span class="badge ${u.statusCls}"><span class="dot"></span>${u.status}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:var(--sp-sm)">${u.type} · ${u.pieces} pcs · ${u.gross} lbs gross</div>
+        <div class="progress-bar" style="margin-bottom:6px"><div class="fill ${barCls}" style="width:${Math.min(u.vol,100)}%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted)">
+          <span>${u.vol}% volumen</span>
+          <span>Tara ${u.tare} lbs</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- Global search ----------
+function globalSearch(q) {
+  const term = (q||'').toLowerCase().trim();
+  if (!term) return;
+  // if on mawbs view, filter table
+  const mawbsView = document.getElementById('view-mawbs');
+  if (mawbsView && mawbsView.classList.contains('active')) {
+    applyMawbFilters();
+    return;
+  }
+  // otherwise open command palette with term
+  if (term.length >= 2) {
+    openCommandPalette();
+    const inp = document.querySelector('#cmdPalette input');
+    if (inp) { inp.value = term; filterCmdPalette(term); }
+  }
+}
+
+// ---------- Init ----------
+document.addEventListener('DOMContentLoaded', () => {
+  restoreState();
+  renderMawbTable();
+  renderUldGrid();
+  showToast('info', 'Bienvenido a AeroCargo OPS · Mockup v5');
+});
+</script>
+
+</body>
+</html>

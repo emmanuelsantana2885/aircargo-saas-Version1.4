@@ -9,7 +9,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 
 @SpringBootApplication(scanBasePackages = {"com.aircargo.authservice", "com.aircargo.common"})
-@EntityScan(basePackages = {"com.aircargo.authservice.entity", "com.aircargo.authservice.event",
+@EntityScan(basePackages = {
+        "com.aircargo.authservice.infrastructure.persistence.entity",
         "com.aircargo.common.entity"})
 @EnableCaching
 @EnableScheduling

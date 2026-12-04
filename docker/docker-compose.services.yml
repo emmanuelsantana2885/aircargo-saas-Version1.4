@@ -188,3 +188,17 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+
+  aircargo-frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    container_name: aircargo-frontend
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: "0.5"
+    ports:
+      - "${FRONTEND_PORT:-80}:8080"
+    depends_on:
+      aircargo-gateway:
+        condition: service_healthy

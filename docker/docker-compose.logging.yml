@@ -1,0 +1,28 @@
+# ────────────────────────────────────────────────────────────────
+# Aircargo — Logging single-host (Fluent Bit)
+#
+#   docker compose -f docker/docker-compose.logging.yml up -d
+#
+# Agrega los logs rotados de los 10 servicios (~/aircargo-logs/*.log)
+# y los envía a stdout (o a Loki si se descomenta el output en
+# fluent-bit.conf). Para producción multi-nodo usar el stack Loki+Vector
+# de k8s (deploy/observability/loki/).
+# ────────────────────────────────────────────────────────────────
+
+services:
+  fluent-bit:
+    image: fluent/fluent-bit:3.1
+    container_name: aircargo-fluent-bit
+    restart: unless-stopped
+    volumes:
+      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ${AIRcargo_LOGS_DIR:-/home/ubuntu/aircargo-logs}:/var/log/aircargo:ro
+    ports:
+      - "2020:2020"
+    mem_limit: 256m
+    cpus: "0.5"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "25m"
+        max-file: "3"
