@@ -1,0 +1,146 @@
+CREATE TABLE outbox_action (
+    action_id TEXT NOT NULL PRIMARY KEY,
+    owner_user_id TEXT NOT NULL,
+    site_id TEXT NOT NULL,
+    action_type TEXT NOT NULL,
+    local_entity_id TEXT,
+    payload_ciphertext BLOB NOT NULL,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    created_at_epoch_ms INTEGER NOT NULL,
+    retry_expires_at_epoch_ms INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    attempt_count INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT
+);
+
+CREATE TABLE outbox_dependency (
+    action_id TEXT NOT NULL REFERENCES outbox_action(action_id) ON DELETE CASCADE,
+    depends_on_action_id TEXT NOT NULL REFERENCES outbox_action(action_id),
+    PRIMARY KEY (action_id, depends_on_action_id)
+);
+
+CREATE TABLE local_uld_mapping (
+    owner_user_id TEXT NOT NULL,
+    site_id TEXT NOT NULL,
+    local_uld_id TEXT NOT NULL,
+    server_uld_id TEXT NOT NULL,
+    PRIMARY KEY (owner_user_id, site_id, local_uld_id)
+);
+
+CREATE INDEX outbox_action_scope_status_created
+ON outbox_action(owner_user_id, site_id, status, created_at_epoch_ms);
+
+insertAction:
+INSERT INTO outbox_action (
+    action_id,
+    owner_user_id,
+    site_id,
+    action_type,
+    local_entity_id,
+    payload_ciphertext,
+    idempotency_key,
+    created_at_epoch_ms,
+    retry_expires_at_epoch_ms,
+    status,
+    attempt_count,
+    last_error
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL);
+
+insertDependency:
+INSERT INTO outbox_dependency(action_id, depends_on_action_id)
+VALUES (?, ?);
+
+selectActionById:
+SELECT
+    action_id AS actionId,
+    owner_user_id AS ownerUserId,
+    site_id AS siteId,
+    action_type AS actionType,
+    local_entity_id AS localEntityId,
+    payload_ciphertext AS payloadCiphertext,
+    idempotency_key AS idempotencyKey,
+    created_at_epoch_ms AS createdAtEpochMs,
+    retry_expires_at_epoch_ms AS retryExpiresAtEpochMs,
+    status,
+    attempt_count AS attemptCount,
+    last_error AS lastError
+FROM outbox_action
+WHERE action_id = ?;
+
+selectActionsForScope:
+SELECT
+    action_id AS actionId,
+    owner_user_id AS ownerUserId,
+    site_id AS siteId,
+    action_type AS actionType,
+    local_entity_id AS localEntityId,
+    payload_ciphertext AS payloadCiphertext,
+    idempotency_key AS idempotencyKey,
+    created_at_epoch_ms AS createdAtEpochMs,
+    retry_expires_at_epoch_ms AS retryExpiresAtEpochMs,
+    status,
+    attempt_count AS attemptCount,
+    last_error AS lastError
+FROM outbox_action
+WHERE owner_user_id = ? AND site_id = ?
+ORDER BY created_at_epoch_ms, action_id;
+
+selectDependenciesForAction:
+SELECT depends_on_action_id AS dependencyActionId
+FROM outbox_dependency
+WHERE action_id = ?;
+
+selectDependentActions:
+SELECT action_id AS dependentActionId
+FROM outbox_dependency
+WHERE depends_on_action_id = ?;
+
+deletePendingAction:
+DELETE FROM outbox_action
+WHERE action_id = ? AND status = 'PENDING';
+
+setActionStatus:
+UPDATE outbox_action
+SET status = ?, last_error = ?
+WHERE action_id = ?;
+
+markActionSynced:
+UPDATE outbox_action
+SET status = 'SYNCED', payload_ciphertext = zeroblob(0), last_error = NULL
+WHERE action_id = ?;
+
+markInProgress:
+UPDATE outbox_action
+SET status = 'IN_PROGRESS', attempt_count = attempt_count + 1
+WHERE action_id = ? AND status = 'PENDING';
+
+expireActions:
+UPDATE outbox_action
+SET status = 'NEEDS_RECONCILIATION', last_error = 'Offline retry window expired'
+WHERE owner_user_id = ? AND site_id = ?
+  AND status IN ('PENDING', 'IN_PROGRESS')
+  AND retry_expires_at_epoch_ms <= ?;
+
+recoverInterruptedActions:
+UPDATE outbox_action
+SET status = CASE
+        WHEN retry_expires_at_epoch_ms <= ? THEN 'NEEDS_RECONCILIATION'
+        ELSE 'PENDING'
+    END,
+    last_error = CASE
+        WHEN retry_expires_at_epoch_ms <= ? THEN 'Offline retry window expired during interrupted sync'
+        ELSE NULL
+    END
+WHERE owner_user_id = ? AND site_id = ? AND status = 'IN_PROGRESS';
+
+upsertLocalUld:
+INSERT INTO local_uld_mapping(owner_user_id, site_id, local_uld_id, server_uld_id)
+VALUES (?, ?, ?, ?)
+ON CONFLICT(owner_user_id, site_id, local_uld_id)
+DO UPDATE SET server_uld_id = excluded.server_uld_id;
+
+selectServerUldId:
+SELECT server_uld_id
+FROM local_uld_mapping
+WHERE owner_user_id = ? AND site_id = ? AND local_uld_id = ?;

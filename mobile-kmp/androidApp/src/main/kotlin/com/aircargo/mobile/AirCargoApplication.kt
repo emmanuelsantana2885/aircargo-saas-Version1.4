@@ -1,0 +1,61 @@
+package com.aircargo.mobile
+
+import android.app.Application
+import com.aircargo.mobile.shared.auth.AuthSessionManager
+import com.aircargo.mobile.shared.auth.SecureSessionStore
+import com.aircargo.mobile.shared.auth.AuthState
+import com.aircargo.mobile.shared.network.GatewayAuthService
+import com.aircargo.mobile.shared.network.GatewayScanningService
+import com.aircargo.mobile.shared.network.createPlatformHttpClient
+import com.aircargo.mobile.shared.security.AndroidSecureKeyValueStore
+import com.aircargo.mobile.shared.offline.OutboxRepository
+import com.aircargo.mobile.shared.offline.OutboxSyncCoordinator
+import com.aircargo.mobile.shared.offline.createOutboxRepository
+import com.aircargo.mobile.shared.scanning.ScanContextStore
+import com.aircargo.mobile.shared.scanning.ScanWorkflowController
+import com.aircargo.mobile.shared.scanning.ScanningOutboxSender
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class AirCargoApplication : Application() {
+    private val secureStorageDelegate = lazy { AndroidSecureKeyValueStore(this) }
+    private val httpClientDelegate = lazy { createPlatformHttpClient() }
+    private val sessionManagerDelegate = lazy {
+        val service = GatewayAuthService(httpClientDelegate.value, BuildConfig.API_BASE_URL)
+        val store = SecureSessionStore(secureStorageDelegate.value)
+        AuthSessionManager(
+            service = service,
+            store = store,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+    val sessionManager: AuthSessionManager get() = sessionManagerDelegate.value
+    val outboxRepository: OutboxRepository by lazy {
+        createOutboxRepository(this) { System.currentTimeMillis() }
+    }
+    val scanWorkflowController: ScanWorkflowController by lazy {
+        val service = GatewayScanningService(httpClientDelegate.value, BuildConfig.API_BASE_URL)
+        val outbox = outboxRepository
+        val currentAccessToken = {
+            (sessionManager.state.value as? AuthState.Active)?.session?.accessToken
+        }
+        ScanWorkflowController(
+            service = service,
+            outboxRepository = outbox,
+            syncCoordinator = OutboxSyncCoordinator(
+                repository = outbox,
+                sender = ScanningOutboxSender(service, currentAccessToken),
+                nowEpochMillis = { System.currentTimeMillis() },
+            ),
+            contextStore = ScanContextStore(secureStorageDelegate.value),
+            accessToken = currentAccessToken,
+            nowEpochMillis = { System.currentTimeMillis() },
+        )
+    }
+
+    override fun onTerminate() {
+        if (sessionManagerDelegate.isInitialized()) sessionManager.close()
+        super.onTerminate()
+    }
+}
