@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * </ol>
  *
  * <p>Sin cabecera {@code Idempotency-Key} no se hace nada: el comportamiento es el de siempre.
- * Las filas de más de 24 h se purgan de forma oportunista en cada {@code claim}.
+ * Las filas de más de siete días se purgan de forma oportunista en cada {@code claim}.
  */
 public class JdbcIdempotencyService {
 
@@ -35,6 +35,7 @@ public class JdbcIdempotencyService {
 
     /** Tope del header: la columna es VARCHAR(120). */
     private static final int MAX_KEY_LENGTH = 120;
+    private static final int RETENTION_DAYS = 7;
 
     private final JdbcTemplate jdbc;
     private final String table;
@@ -119,7 +120,8 @@ public class JdbcIdempotencyService {
 
     private void purgeExpired() {
         try {
-            jdbc.update("DELETE FROM " + table + " WHERE created_at < now() - interval '24 hours'");
+            jdbc.update("DELETE FROM " + table + " WHERE created_at < now() - interval '"
+                    + RETENTION_DAYS + " days'");
         } catch (RuntimeException e) {
             // La purga es higiene, nunca debe romper la operación de negocio.
             log.debug("Purga de idempotencia omitida: {}", e.getMessage());

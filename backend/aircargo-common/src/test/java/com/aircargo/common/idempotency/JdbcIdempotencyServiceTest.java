@@ -79,6 +79,15 @@ class JdbcIdempotencyServiceTest {
     }
 
     @Test
+    void claim_purgesRecordsAfterSevenDayOfflineRetryWindow() {
+        when(jdbc.update(anyString(), anyString(), anyString())).thenReturn(1);
+
+        service.claim("k1", "scan/piece");
+
+        verify(jdbc).update(argThat((String sql) -> sql.contains("interval '7 days'")));
+    }
+
+    @Test
     void complete_storesStatusAndBody() {
         service.complete("k1", 201, "{\"id\":\"1\"}");
 

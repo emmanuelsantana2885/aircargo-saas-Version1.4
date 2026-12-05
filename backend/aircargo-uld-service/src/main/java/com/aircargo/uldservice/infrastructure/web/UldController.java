@@ -3,14 +3,18 @@ package com.aircargo.uldservice.infrastructure.web;
 import com.aircargo.common.auth.AirlineScope;
 import com.aircargo.common.auth.UserPrincipal;
 import com.aircargo.common.dto.PageResponse;
+import com.aircargo.common.idempotency.JdbcIdempotencyService;
+import com.aircargo.common.idempotency.StoredResponse;
 import com.aircargo.uldservice.application.dto.TransferRequest;
 import com.aircargo.uldservice.application.dto.UldDTO;
 import com.aircargo.uldservice.domain.model.UldStatus;
 import com.aircargo.uldservice.application.command.UldCommandHandler;
 import com.aircargo.uldservice.application.query.UldQueryService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -26,10 +31,17 @@ public class UldController {
 
     private final UldQueryService uldQueryService;
     private final UldCommandHandler uldCommandHandler;
+    private final JdbcIdempotencyService idempotencyService;
+    private final ObjectMapper objectMapper;
 
-    public UldController(UldQueryService uldQueryService, UldCommandHandler uldCommandHandler) {
+    public UldController(UldQueryService uldQueryService,
+                         UldCommandHandler uldCommandHandler,
+                         JdbcIdempotencyService idempotencyService,
+                         ObjectMapper objectMapper) {
         this.uldQueryService = uldQueryService;
         this.uldCommandHandler = uldCommandHandler;
+        this.idempotencyService = idempotencyService;
+        this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -67,11 +79,41 @@ public class UldController {
     }
 
     @PostMapping
-    public ResponseEntity<UldDTO> create(@Valid @RequestBody UldDTO dto,
-                                          @AuthenticationPrincipal UserPrincipal principal,
-                                          HttpServletRequest request) {
-        UldDTO created = uldCommandHandler.create(dto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<?> create(@Valid @RequestBody UldDTO dto,
+                                    @AuthenticationPrincipal UserPrincipal principal,
+                                    HttpServletRequest request,
+                                    @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyHeader) {
+        String key = JdbcIdempotencyService.normalize(idempotencyHeader);
+        Optional<StoredResponse> replayed = idempotencyService.replay(key);
+        if (replayed.isPresent()) {
+            return replayResponse(replayed.get());
+        }
+        if (!idempotencyService.claim(key, "ulds/create")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Operation in progress with the same Idempotency-Key"));
+        }
+        try {
+            UldDTO created = uldCommandHandler.create(dto);
+            idempotencyService.complete(key, HttpStatus.CREATED.value(), toJson(created));
+            return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        } catch (RuntimeException e) {
+            idempotencyService.release(key);
+            throw e;
+        }
+    }
+
+    private ResponseEntity<String> replayResponse(StoredResponse stored) {
+        return ResponseEntity.status(stored.status())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(stored.body());
+    }
+
+    private String toJson(Object body) {
+        try {
+            return objectMapper.writeValueAsString(body);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Unable to store idempotent response", e);
+        }
     }
 
     @PutMapping("/{id}")

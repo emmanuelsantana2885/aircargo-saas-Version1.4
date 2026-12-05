@@ -99,19 +99,35 @@ public class WarehouseController {
     }
 
     @PostMapping("/draft")
-    public ResponseEntity<WarehouseReceiptDTO> saveDraft(@Valid @RequestBody WarehouseReceiptDTO dto,
-                                                          @AuthenticationPrincipal UserPrincipal principal,
-                                                          HttpServletRequest request) {
-        WarehouseReceiptDTO draft = warehouseCommand.saveDraft(dto, actorId(principal), actorName(principal));
-        auditService.log(
-                principal != null ? principal.getUserIdAsUuid() : null,
-                principal != null ? principal.email() : "system",
-                principal != null ? principal.fullName() : "system",
-                "RECEIPT_DRAFT", "RECEIPT", draft.getId().toString(),
-                "{\"mawbId\":\"" + draft.getMawbId() + "\"}",
-                request.getRemoteAddr()
-        );
-        return ResponseEntity.ok(draft);
+    public ResponseEntity<?> saveDraft(@Valid @RequestBody WarehouseReceiptDTO dto,
+                                       @AuthenticationPrincipal UserPrincipal principal,
+                                       HttpServletRequest request,
+                                       @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyHeader) {
+        String key = JdbcIdempotencyService.normalize(idempotencyHeader);
+        Optional<StoredResponse> replayed = idempotencyService.replay(key);
+        if (replayed.isPresent()) {
+            return replayResponse(replayed.get());
+        }
+        if (!idempotencyService.claim(key, "warehouse/receipts/draft")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Operación en curso con la misma Idempotency-Key"));
+        }
+        try {
+            WarehouseReceiptDTO draft = warehouseCommand.saveDraft(dto, actorId(principal), actorName(principal));
+            auditService.log(
+                    principal != null ? principal.getUserIdAsUuid() : null,
+                    principal != null ? principal.email() : "system",
+                    principal != null ? principal.fullName() : "system",
+                    "RECEIPT_DRAFT", "RECEIPT", draft.getId().toString(),
+                    "{\"mawbId\":\"" + draft.getMawbId() + "\"}",
+                    request.getRemoteAddr()
+            );
+            idempotencyService.complete(key, HttpStatus.OK.value(), toJson(draft));
+            return ResponseEntity.ok(draft);
+        } catch (RuntimeException e) {
+            idempotencyService.release(key);
+            throw e;
+        }
     }
 
     @PutMapping("/{receiptId}")

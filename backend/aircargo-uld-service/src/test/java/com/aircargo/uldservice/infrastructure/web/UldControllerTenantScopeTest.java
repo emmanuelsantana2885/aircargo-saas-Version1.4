@@ -1,12 +1,14 @@
 package com.aircargo.uldservice.infrastructure.web;
 
 import com.aircargo.common.auth.UserPrincipal;
+import com.aircargo.common.idempotency.JdbcIdempotencyService;
 import com.aircargo.uldservice.application.command.UldCommandHandler;
 import com.aircargo.uldservice.application.dto.UldDTO;
 import com.aircargo.uldservice.application.query.UldQueryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +29,8 @@ class UldControllerTenantScopeTest {
 
     private final UldQueryService uldQueryService = mock(UldQueryService.class);
     private final UldCommandHandler uldCommandHandler = mock(UldCommandHandler.class);
-    private final UldController controller = new UldController(uldQueryService, uldCommandHandler);
+    private final UldController controller = new UldController(
+            uldQueryService, uldCommandHandler, mock(JdbcIdempotencyService.class), new ObjectMapper());
 
     private static UserPrincipal user(UUID airline) {
         return new UserPrincipal("11111111-1111-1111-1111-111111111111", "OPERATIONS",
