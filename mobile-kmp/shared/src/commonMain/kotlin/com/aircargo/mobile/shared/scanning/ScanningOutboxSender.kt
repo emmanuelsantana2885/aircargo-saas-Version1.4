@@ -21,8 +21,8 @@ class ScanningOutboxSender(
             OfflineActionType.ULD_UPDATE -> sendUldUpdate(command, token)
             OfflineActionType.SCAN_PIECE -> sendPiece(command, token)
             OfflineActionType.RECEIPT_DRAFT_SAVE,
-            OfflineActionType.RECEIPT_EMIT,
-            -> DeliveryResult.Retryable("The receiving sync transport is not available yet")
+            OfflineActionType.RECEIPT_EMIT ->
+                DeliveryResult.Retryable("The receiving sync transport is not available yet")
         }
     }
 
@@ -83,11 +83,3 @@ class ScanningOutboxSender(
     private inline fun <reified T> decode(payload: ByteArray): T? =
         runCatching { json.decodeFromString<T>(payload.decodeToString()) }.getOrNull()
 }
-
-@kotlinx.serialization.Serializable
-data class QueuedPieceScan(
-    val uldId: String? = null,
-    val awbNumber: String,
-    val source: String = "BARCODE",
-    val hawbNumber: String? = null,
-)

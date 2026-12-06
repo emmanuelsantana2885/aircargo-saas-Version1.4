@@ -2,6 +2,7 @@ package com.aircargo.mobile.shared.permissions
 
 enum class MobileArea {
     SCANNING,
+    ULD,
     RECEIVING,
     FLIGHTS,
     BOOKINGS,
@@ -14,6 +15,10 @@ class PermissionPolicy(permissionCodes: Iterable<String>) {
     fun canAccess(area: MobileArea): Boolean = when (area) {
         MobileArea.SCANNING -> permissions.any {
             it in setOf("CAN_SCAN_ULD", "CAN_CREATE_ULD", "CAN_UPDATE_ULD", "CAN_DELETE_ULD")
+        }
+
+        MobileArea.ULD -> permissions.any {
+            it in setOf("CAN_READ_ULD", "CAN_CREATE_ULD", "CAN_UPDATE_ULD", "CAN_DELETE_ULD")
         }
 
         MobileArea.RECEIVING -> "CAN_CREATE_RECEIPT" in permissions

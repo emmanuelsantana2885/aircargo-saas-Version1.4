@@ -5,7 +5,7 @@ import com.aircargo.mobile.shared.auth.AuthSessionManager
 import com.aircargo.mobile.shared.auth.SecureSessionStore
 import com.aircargo.mobile.shared.auth.AuthState
 import com.aircargo.mobile.shared.network.GatewayAuthService
-import com.aircargo.mobile.shared.network.GatewayScanningService
+import com.aircargo.mobile.shared.scanning.GatewayScanningService
 import com.aircargo.mobile.shared.network.createPlatformHttpClient
 import com.aircargo.mobile.shared.security.AndroidSecureKeyValueStore
 import com.aircargo.mobile.shared.offline.OutboxRepository
@@ -14,6 +14,8 @@ import com.aircargo.mobile.shared.offline.createOutboxRepository
 import com.aircargo.mobile.shared.scanning.ScanContextStore
 import com.aircargo.mobile.shared.scanning.ScanWorkflowController
 import com.aircargo.mobile.shared.scanning.ScanningOutboxSender
+import com.aircargo.mobile.shared.warehouse.GatewayWarehouseService
+import com.aircargo.mobile.shared.warehouse.WarehouseService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +33,9 @@ class AirCargoApplication : Application() {
         )
     }
     val sessionManager: AuthSessionManager get() = sessionManagerDelegate.value
+    val warehouseService: WarehouseService by lazy {
+        GatewayWarehouseService(httpClientDelegate.value, BuildConfig.API_BASE_URL)
+    }
     val outboxRepository: OutboxRepository by lazy {
         createOutboxRepository(this) { System.currentTimeMillis() }
     }

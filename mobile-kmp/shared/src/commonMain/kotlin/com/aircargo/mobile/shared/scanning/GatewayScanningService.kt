@@ -97,15 +97,17 @@ class GatewayScanningService(
         return ScanApiResult(status.value, body = responseBody)
     }
 
-    private suspend fun HttpResponse.errorMessage(): String {
-        val apiError = try {
+    private suspend fun HttpResponse.codecScanApiError(): ScanApiError? {
+        return try {
             body<ScanApiError>()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
         } catch (_: Exception) {
             null
         }
-        return apiError?.error ?: apiError?.message ?: "Request failed (${status.value})"
+    }
+
+    private suspend fun HttpResponse.errorMessage(): String {
+        val apiError = codecScanApiError()
+        return apiError?.messageOrError ?: "Request failed (${status.value})"
     }
 
     private companion object {

@@ -1,8 +1,8 @@
 package com.aircargo.mobile.shared.scanning
 
 import com.aircargo.mobile.shared.offline.DeliveryResult
-import com.aircargo.mobile.shared.offline.OfflineAction
 import com.aircargo.mobile.shared.offline.OfflineActionStatus
+import com.aircargo.mobile.shared.offline.OutboxAction
 import com.aircargo.mobile.shared.offline.OfflineActionType
 import com.aircargo.mobile.shared.offline.SyncCommand
 import kotlinx.coroutines.test.runTest
@@ -94,7 +94,7 @@ class ScanningOutboxSenderTest {
         payload: ByteArray,
         idempotencyKey: String = "idempotency-key",
         localEntityId: String? = null,
-    ) = OfflineAction(
+    ) = OutboxAction(
         actionId = "action-1",
         ownerUserId = "user-1",
         siteId = "site-1",

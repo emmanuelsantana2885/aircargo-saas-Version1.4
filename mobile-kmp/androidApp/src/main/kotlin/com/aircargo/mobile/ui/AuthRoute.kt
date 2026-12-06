@@ -2,15 +2,24 @@ package com.aircargo.mobile.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Apartment
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -25,20 +34,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.aircargo.mobile.scanning.ScanningScreen
 import com.aircargo.mobile.shared.auth.AuthSite
 import com.aircargo.mobile.shared.auth.AuthSessionManager
 import com.aircargo.mobile.shared.auth.AuthState
 import com.aircargo.mobile.shared.auth.SignInResult
 import com.aircargo.mobile.shared.scanning.ScanWorkflowController
+import com.aircargo.mobile.shared.warehouse.WarehouseService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun AuthRoute(manager: AuthSessionManager, scanController: ScanWorkflowController) {
+fun AuthRoute(
+    manager: AuthSessionManager,
+    scanController: ScanWorkflowController,
+    warehouseService: WarehouseService,
+) {
     val state by manager.state.collectAsState()
     val scope = rememberCoroutineScope()
     var showingScanner by remember { mutableStateOf(false) }
@@ -83,7 +99,8 @@ fun AuthRoute(manager: AuthSessionManager, scanController: ScanWorkflowControlle
                 else -> {
                     val siteName = session.sites.firstOrNull { it.id == session.selectedSiteId }?.name.orEmpty()
                     AirCargoApp(
-                        permissionCodes = session.permissions.toSet(),
+                        session = session,
+                        service = warehouseService,
                         siteName = siteName,
                         isOffline = current.isOffline,
                         onSignOut = { scope.launch { manager.logout() } },
@@ -194,10 +211,19 @@ private fun SignInScreen(manager: AuthSessionManager) {
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                if (enrollment == null) "Sign in to your site" else "Set up two-factor authentication",
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (enrollment == null) Icons.Outlined.Lock else Icons.Outlined.VerifiedUser,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    if (enrollment == null) "Sign in to your site" else "Set up two-factor authentication",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            }
             Text("Use your AirCargo account. Mobile access follows backend permissions.")
             OutlinedTextField(
                 value = email,
@@ -241,14 +267,19 @@ private fun SignInScreen(manager: AuthSessionManager) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (busy) CircularProgressIndicator()
-                else Text(
-                    when {
-                        enrollment != null -> "Verify and finish setup"
-                        needsTotp -> "Verify and continue"
-                        else -> "Continue"
-                    },
-                )
+                if (busy) {
+                    CircularProgressIndicator()
+                } else {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when {
+                            enrollment != null -> "Verify and finish setup"
+                            needsTotp -> "Verify and continue"
+                            else -> "Continue"
+                        },
+                    )
+                }
             }
         }
     }
@@ -277,6 +308,8 @@ private fun SiteSelectionScreen(manager: AuthSessionManager, sites: List<AuthSit
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    Icon(Icons.Outlined.Apartment, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(if (site.code.isBlank()) site.name else "${site.name} · ${site.code}")
                 }
             }

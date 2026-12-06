@@ -15,7 +15,12 @@ class MainActivity : ComponentActivity() {
         sessionManager = (application as AirCargoApplication).sessionManager
         setContent {
             MaterialTheme {
-                AuthRoute(sessionManager, (application as AirCargoApplication).scanWorkflowController)
+                val app = application as AirCargoApplication
+                AuthRoute(
+                    manager = sessionManager,
+                    scanController = app.scanWorkflowController,
+                    warehouseService = app.warehouseService,
+                )
             }
         }
     }

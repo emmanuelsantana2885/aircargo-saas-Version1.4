@@ -60,18 +60,18 @@ class ScanWorkflowController(
             )
             if (mappedId != null) activeUld = activeUld.copy(serverUldId = mappedId)
         }
-        val history = contextStore.readHistory(session.userId, siteId, nowEpochMillis())
-            .filter { entry ->
-                activeUld == null || entry.serverUldId == activeUld.serverUldId ||
-                    entry.localUldId == activeUld.localUldId
-            }
+        val rawHistory = contextStore.readHistory(session.userId, siteId, nowEpochMillis())
+        val filteredHistory = rawHistory.filter { entry ->
+            activeUld == null || entry.serverUldId == activeUld.serverUldId ||
+                entry.localUldId == activeUld.localUldId
+        }
         mutableState.value = ScanWorkflowState(
             selectedFlight = cachedFlight,
-            step = activeUld?.nextStep() ?: ScanStep.ULD,
+            step = activeUld?.nextStep ?: ScanStep.ULD,
             activeUld = activeUld,
             isCreatingNewUld = activeUld?.localUldId != null && activeUld.serverUldId == null,
             isOffline = isOffline,
-            history = history,
+            history = filteredHistory,
             notice = if (isOffline) "Offline: captured actions will remain pending until confirmed." else null,
         )
         loadFlights()
@@ -127,6 +127,8 @@ class ScanWorkflowController(
         }
     }
 
+    // Shared-flight helpers -------------------------------------------------------------
+
     suspend fun selectFlight(flight: FlightSummary) {
         val currentSession = session ?: return
         val siteId = currentSession.selectedSiteId ?: return
@@ -140,7 +142,7 @@ class ScanWorkflowController(
     }
 
     suspend fun startNewUld() {
-        if (session?.permissions?.let { PermissionPolicy(it).canAccess(MobileArea.scanning) } != true) {
+        if (session?.permissions?.let { PermissionPolicy(it).canAccess(MobileArea.SCANNING) } != true) {
             setError("Your account is not authorized to scan ULDs.")
             return
         }
@@ -273,7 +275,7 @@ class ScanWorkflowController(
             if (cached?.serverUldId != null && cached.uldNumber.equals(upper, ignoreCase = true)) {
                 mutableState.value = mutableState.value.copy(
                     activeUld = cached,
-                    step = cached.nextStep(),
+                    step = cached.nextStep,
                     isOffline = true,
                     notice = "Using the previously verified ULD while offline.",
                 )
@@ -294,7 +296,7 @@ class ScanWorkflowController(
                 storeActiveUld(currentSession, cached)
                 mutableState.value = mutableState.value.copy(
                     activeUld = cached,
-                    step = cached.nextStep(),
+                    step = cached.nextStep,
                     notice = "Using the previously verified ULD while offline.",
                 )
             } else {
@@ -388,7 +390,7 @@ class ScanWorkflowController(
         }
         if (active.createActionId != null && active.serverUldId == null) {
             val createAction = outboxRepository.getAction(active.createActionId)
-            if (createAction?.status in setOf(
+            if (createAction != null && createAction.status in setOf(
                     OfflineActionStatus.REJECTED,
                     OfflineActionStatus.NEEDS_RECONCILIATION,
                 )
@@ -464,7 +466,7 @@ class ScanWorkflowController(
         ) {
             val serverId = outboxRepository.resolveServerUldId(
                 currentSession.userId,
-                currentSession.selectedSiteId!!,
+                currentSession.selectedSiteId,
                 activeUld.localUldId!!,
             )
             activeUld.copy(serverUldId = serverId)
@@ -535,7 +537,5 @@ class ScanWorkflowController(
     private fun setError(message: String) {
         mutableState.value = mutableState.value.copy(error = message, notice = null)
     }
-}
 
-private fun ActiveScanUld.nextStep(): ScanStep =
-    if (sealNumber.isNullOrBlank()) ScanStep.SEAL else ScanStep.PIECE
+}

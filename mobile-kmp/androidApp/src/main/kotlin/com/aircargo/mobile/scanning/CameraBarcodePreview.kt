@@ -30,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 
 @Composable
@@ -86,11 +84,7 @@ fun CameraBarcodePreview(onCodeDetected: (String) -> Unit) {
 
     DisposableEffect(lifecycleOwner, hasCameraPermission) {
         val executor = ContextCompat.getMainExecutor(context)
-        val scanner = BarcodeScanning.getClient(
-            BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_ALL)
-                .build(),
-        )
+        val scanner = BarcodeScanning.getClient()
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         var cameraProvider: ProcessCameraProvider? = null
         var imageAnalysis: ImageAnalysis? = null
