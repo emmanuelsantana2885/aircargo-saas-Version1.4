@@ -76,6 +76,17 @@ reportes de tests/lint si falla. Se dispara con push y PR que toquen `mobile-kmp
 o el propio workflow, y también a mano (`workflow_dispatch`). Concurrencia por
 rama con `cancel-in-progress`.
 
+**Ejecutado en GitHub el 7 de diciembre de 2026** (commit `48b8df7`):
+
+| Run | Resultado | Qué demuestra |
+|-----|-----------|---------------|
+| [47845888515](https://github.com/emmanuelsantana2885/aircargo-saas-Version1.4/actions/runs/47845888515) | ✅ success | Los 4 pasos verdes (tests, lint, APK, subida del artefacto) |
+| [47847483867](https://github.com/emmanuelsantana2885/aircargo-saas-Version1.4/actions/runs/47847483867) | ❌ failure | El gate rechaza: se rompió un test a propósito en una rama desechable; el paso de tests falló, lint y APK se omitieron y el reporte se subió |
+
+La rama de la prueba en rojo se publicó como `develop` (el push sólo dispara en
+`main` y `develop`) y se eliminó del remoto al terminar, así que el repositorio
+sólo conserva `main`.
+
 ## 4. Entorno medido
 
 | Componente | Versión |
