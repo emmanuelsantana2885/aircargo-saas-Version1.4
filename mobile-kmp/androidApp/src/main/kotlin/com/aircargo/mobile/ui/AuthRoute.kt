@@ -36,14 +36,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.aircargo.mobile.R
 import com.aircargo.mobile.scanning.ScanningScreen
 import com.aircargo.mobile.shared.auth.AuthSite
 import com.aircargo.mobile.shared.auth.AuthSessionManager
 import com.aircargo.mobile.shared.auth.AuthState
 import com.aircargo.mobile.shared.auth.SignInResult
+import com.aircargo.mobile.shared.offline.OfflineActionStatus
+import com.aircargo.mobile.shared.offline.OutboxRepository
+import com.aircargo.mobile.shared.offline.OutboxSyncCoordinator
 import com.aircargo.mobile.shared.scanning.ScanWorkflowController
 import com.aircargo.mobile.shared.warehouse.WarehouseService
 import kotlinx.coroutines.CancellationException
@@ -54,6 +59,8 @@ fun AuthRoute(
     manager: AuthSessionManager,
     scanController: ScanWorkflowController,
     warehouseService: WarehouseService,
+    outboxRepository: OutboxRepository,
+    outboxSyncCoordinator: OutboxSyncCoordinator,
 ) {
     val state by manager.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -67,27 +74,36 @@ fun AuthRoute(
     when (val current = state) {
         AuthState.Restoring -> CenteredMessage {
             CircularProgressIndicator()
-            Text("Restoring secure session")
+            Text(stringResource(R.string.auth_restoring))
         }
 
         AuthState.SignedOut -> SignInScreen(manager)
 
         is AuthState.Active -> {
             val session = current.session
+            var pendingCounts by remember(session.userId) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+            LaunchedEffect(session.userId, session.sites) {
+                pendingCounts = session.sites.associate { site ->
+                    site.id to outboxRepository.listForScope(session.userId, site.id).count {
+                        it.status == OfflineActionStatus.PENDING ||
+                            it.status == OfflineActionStatus.NEEDS_RECONCILIATION
+                    }
+                }
+            }
             when {
                 session.mustChangePassword -> MessageScreen(
-                    title = "Password update required",
-                    message = "Complete the required password change in the AirCargo web app, then sign in again.",
+                    title = stringResource(R.string.auth_password_update_title),
+                    message = stringResource(R.string.auth_password_update_message),
                     onSignOut = { scope.launch { manager.logout() } },
                 )
 
                 session.sites.isEmpty() -> MessageScreen(
-                    title = "No site access",
-                    message = "This account has no assigned active sites. Contact an administrator.",
+                    title = stringResource(R.string.auth_no_site_title),
+                    message = stringResource(R.string.auth_no_site_message),
                     onSignOut = { scope.launch { manager.logout() } },
                 )
 
-                session.selectedSiteId == null -> SiteSelectionScreen(manager, session.sites)
+                session.selectedSiteId == null -> SiteSelectionScreen(manager, session.sites, pendingCounts)
 
                 showingScanner -> ScanningScreen(
                     controller = scanController,
@@ -101,6 +117,8 @@ fun AuthRoute(
                     AirCargoApp(
                         session = session,
                         service = warehouseService,
+                        outboxRepository = outboxRepository,
+                        outboxSyncCoordinator = outboxSyncCoordinator,
                         siteName = siteName,
                         isOffline = current.isOffline,
                         onSignOut = { scope.launch { manager.logout() } },
@@ -123,6 +141,14 @@ private fun SignInScreen(manager: AuthSessionManager) {
     var busy by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val errorMfaEnrollmentStart = stringResource(R.string.auth_error_mfa_enrollment_start)
+    val errorEmailPasswordRequired = stringResource(R.string.auth_error_credentials_required)
+    val errorTotpRequired = stringResource(R.string.auth_error_totp_required)
+    val errorSignIn = stringResource(R.string.auth_error_sign_in)
+    val errorCodeRequired = stringResource(R.string.auth_error_code_required)
+    val mfaReadyMessage = stringResource(R.string.auth_mfa_ready)
+    val errorMfaVerification = stringResource(R.string.auth_error_mfa_verification)
+    val errorMfaEnrollment = stringResource(R.string.auth_error_mfa_enrollment)
 
     suspend fun beginEnrollment(enrollToken: String) {
         val response = manager.setupMfaEnrollment(enrollToken)
@@ -138,14 +164,14 @@ private fun SignInScreen(manager: AuthSessionManager) {
             totpCode = ""
             errorMessage = null
         } else {
-            errorMessage = payload?.error ?: payload?.message ?: "Unable to start MFA enrollment. Sign in again."
+            errorMessage = payload?.error ?: payload?.message ?: errorMfaEnrollmentStart
         }
     }
 
     fun signIn(code: String? = null) {
         if (busy) return
         if (email.isBlank() || password.isBlank()) {
-            errorMessage = "Enter your email and password."
+            errorMessage = errorEmailPasswordRequired
             return
         }
         busy = true
@@ -156,7 +182,7 @@ private fun SignInScreen(manager: AuthSessionManager) {
                     SignInResult.SignedIn -> Unit
                     is SignInResult.MfaRequired -> {
                         needsTotp = true
-                        errorMessage = result.message ?: "Enter the current code from your authenticator app."
+                        errorMessage = result.message ?: errorTotpRequired
                     }
 
                     is SignInResult.EnrollmentRequired -> beginEnrollment(result.enrollToken)
@@ -165,7 +191,7 @@ private fun SignInScreen(manager: AuthSessionManager) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                errorMessage = error.message ?: "Unable to complete sign in."
+                errorMessage = error.message ?: errorSignIn
             } finally {
                 busy = false
             }
@@ -176,7 +202,7 @@ private fun SignInScreen(manager: AuthSessionManager) {
         val setup = enrollment ?: return
         if (busy) return
         if (totpCode.isBlank()) {
-            errorMessage = "Enter a code from your authenticator app."
+            errorMessage = errorCodeRequired
             return
         }
         busy = true
@@ -188,21 +214,21 @@ private fun SignInScreen(manager: AuthSessionManager) {
                     enrollment = null
                     needsTotp = true
                     totpCode = ""
-                    errorMessage = "MFA is set up. Enter a current code and sign in to continue."
+                    errorMessage = mfaReadyMessage
                 } else {
-                    errorMessage = response.payload?.error ?: response.payload?.message ?: "MFA verification failed."
+                    errorMessage = response.payload?.error ?: response.payload?.message ?: errorMfaVerification
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                errorMessage = error.message ?: "Unable to complete MFA enrollment."
+                errorMessage = error.message ?: errorMfaEnrollment
             } finally {
                 busy = false
             }
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("AirCargo sign in") }) }) { contentPadding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.auth_sign_in_title)) }) }) { contentPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -220,15 +246,15 @@ private fun SignInScreen(manager: AuthSessionManager) {
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    if (enrollment == null) "Sign in to your site" else "Set up two-factor authentication",
+                    if (enrollment == null) stringResource(R.string.auth_sign_in_heading) else stringResource(R.string.auth_mfa_setup_heading),
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
-            Text("Use your AirCargo account. Mobile access follows backend permissions.")
+            Text(stringResource(R.string.auth_sign_in_subtitle))
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.auth_email)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 enabled = enrollment == null && !busy,
                 singleLine = true,
@@ -237,14 +263,14 @@ private fun SignInScreen(manager: AuthSessionManager) {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Password") },
+                label = { Text(stringResource(R.string.auth_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 enabled = enrollment == null && !busy,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             enrollment?.let { setup ->
-                Text("Add this account to an authenticator app using the setup key:")
+                Text(stringResource(R.string.auth_mfa_setup_instruction))
                 Text(setup.secret, style = MaterialTheme.typography.titleMedium)
                 setup.otpAuthUrl?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
@@ -252,7 +278,7 @@ private fun SignInScreen(manager: AuthSessionManager) {
                 OutlinedTextField(
                     value = totpCode,
                     onValueChange = { totpCode = it.filter(Char::isDigit).take(8) },
-                    label = { Text("Authenticator code") },
+                    label = { Text(stringResource(R.string.auth_authenticator_code)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     enabled = !busy,
@@ -274,9 +300,9 @@ private fun SignInScreen(manager: AuthSessionManager) {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         when {
-                            enrollment != null -> "Verify and finish setup"
-                            needsTotp -> "Verify and continue"
-                            else -> "Continue"
+                            enrollment != null -> stringResource(R.string.action_verify_finish)
+                            needsTotp -> stringResource(R.string.action_verify_continue)
+                            else -> stringResource(R.string.action_continue)
                         },
                     )
                 }
@@ -287,10 +313,15 @@ private fun SignInScreen(manager: AuthSessionManager) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SiteSelectionScreen(manager: AuthSessionManager, sites: List<AuthSite>) {
+private fun SiteSelectionScreen(
+    manager: AuthSessionManager,
+    sites: List<AuthSite>,
+    pendingCounts: Map<String, Int>,
+) {
     val scope = rememberCoroutineScope()
+    val errorChooseSite = stringResource(R.string.auth_error_choose_site)
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    Scaffold(topBar = { TopAppBar(title = { Text("Choose operating site") }) }) { contentPadding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.auth_choose_site_title)) }) }) { contentPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -298,23 +329,32 @@ private fun SiteSelectionScreen(manager: AuthSessionManager, sites: List<AuthSit
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Select the site for this session.")
+            Text(stringResource(R.string.auth_choose_site_subtitle))
             sites.forEach { site ->
                 Button(
                     onClick = {
                         scope.launch {
-                            if (!manager.selectSite(site.id)) errorMessage = "Choose an assigned site."
+                            if (!manager.selectSite(site.id)) errorMessage = errorChooseSite
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(Icons.Outlined.Apartment, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (site.code.isBlank()) site.name else "${site.name} · ${site.code}")
+                    Text(if (site.code.isBlank()) site.name else stringResource(R.string.auth_site_label, site.name, site.code))
+                    val pending = pendingCounts[site.id] ?: 0
+                    if (pending > 0) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.auth_pending_sync, pending),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                 }
             }
             errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            TextButton(onClick = { scope.launch { manager.logout() } }) { Text("Sign out") }
+            TextButton(onClick = { scope.launch { manager.logout() } }) { Text(stringResource(R.string.action_sign_out)) }
         }
     }
 }
@@ -331,7 +371,7 @@ private fun MessageScreen(title: String, message: String, onSignOut: () -> Unit)
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(message, style = MaterialTheme.typography.bodyLarge)
-            TextButton(onClick = onSignOut) { Text("Sign out") }
+            TextButton(onClick = onSignOut) { Text(stringResource(R.string.action_sign_out)) }
         }
     }
 }

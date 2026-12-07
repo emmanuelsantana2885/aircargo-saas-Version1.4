@@ -37,17 +37,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.aircargo.mobile.R
 import com.aircargo.mobile.shared.auth.MobileSession
+import com.aircargo.mobile.shared.offline.OutboxRepository
+import com.aircargo.mobile.shared.offline.OutboxSyncCoordinator
 import com.aircargo.mobile.shared.permissions.MobileArea
 import com.aircargo.mobile.shared.permissions.PermissionPolicy
 import com.aircargo.mobile.shared.warehouse.WarehouseService
+
+private const val WORKSPACE_SYNC = "SYNC"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AirCargoApp(
     session: MobileSession,
     service: WarehouseService,
+    outboxRepository: OutboxRepository,
+    outboxSyncCoordinator: OutboxSyncCoordinator,
     siteName: String,
     isOffline: Boolean,
     onSignOut: () -> Unit,
@@ -59,6 +67,17 @@ fun AirCargoApp(
     var openWorkspace by remember { mutableStateOf<String?>(null) }
 
     when (openWorkspace) {
+        WORKSPACE_SYNC -> {
+            SyncStatusScreen(
+                repository = outboxRepository,
+                coordinator = outboxSyncCoordinator,
+                ownerUserId = session.userId,
+                siteId = session.selectedSiteId.orEmpty(),
+                onExit = { openWorkspace = null },
+            )
+            return
+        }
+
         MobileArea.ULD.name -> {
             UldFormScreen(
                 service = service,
@@ -87,12 +106,15 @@ fun AirCargoApp(
                 TopAppBar(
                     title = {
                         Column {
-                            Text("AirCargo operations")
+                            Text(stringResource(R.string.app_title))
                             Text(siteName, style = MaterialTheme.typography.labelMedium)
                         }
                     },
                     actions = {
-                        TextButton(onClick = onSignOut) { Text("Sign out") }
+                        TextButton(onClick = { openWorkspace = WORKSPACE_SYNC }) {
+                            Text(stringResource(R.string.sync_title))
+                        }
+                        TextButton(onClick = onSignOut) { Text(stringResource(R.string.action_sign_out)) }
                     },
                 )
             },
@@ -103,8 +125,8 @@ fun AirCargoApp(
                             NavigationBarItem(
                                 selected = area == selectedArea,
                                 onClick = { selectedArea = area },
-                                icon = { Icon(area.icon(), contentDescription = area.label()) },
-                                label = { Text(area.label()) },
+                                icon = { Icon(area.icon(), contentDescription = areaLabel(area)) },
+                                label = { Text(areaLabel(area)) },
                             )
                         }
                     }
@@ -122,8 +144,8 @@ fun AirCargoApp(
                             NavigationRailItem(
                                 selected = area == selectedArea,
                                 onClick = { selectedArea = area },
-                                icon = { Icon(area.icon(), contentDescription = area.label()) },
-                                label = { Text(area.shortLabel()) },
+                                icon = { Icon(area.icon(), contentDescription = areaLabel(area)) },
+                                label = { Text(areaShortLabel(area)) },
                             )
                         }
                     }
@@ -136,13 +158,13 @@ fun AirCargoApp(
                 ) {
                     if (isOffline) {
                         Text(
-                            text = "Offline · cached information only; writes remain pending until the server confirms them.",
+                            text = stringResource(R.string.app_offline_banner),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                     if (areas.isEmpty()) {
                         Text(
-                            text = "No mobile workflows are enabled for this account.",
+                            text = stringResource(R.string.app_no_workflows),
                             style = MaterialTheme.typography.headlineSmall,
                         )
                     } else {
@@ -150,22 +172,22 @@ fun AirCargoApp(
                             when (area) {
                                 MobileArea.SCANNING -> AreaIntro(
                                     area = area,
-                                    body = "Follow the ULD → seal → MAWB/HAWB sequence. Offline writes stay pending until confirmed.",
-                                    action = "Open scanner",
+                                    body = stringResource(R.string.app_scan_description),
+                                    action = stringResource(R.string.app_scan_open),
                                     onAction = onOpenScanner,
                                 )
 
                                 MobileArea.ULD -> AreaIntro(
                                     area = area,
-                                    body = "Build the ULD manifest: type and tare from the airline config, seal, weights and operators.",
-                                    action = "Open ULD workspace",
+                                    body = stringResource(R.string.app_uld_description),
+                                    action = stringResource(R.string.app_uld_open),
                                     onAction = { openWorkspace = area.name },
                                 )
 
                                 MobileArea.RECEIVING -> AreaIntro(
                                     area = area,
-                                    body = "Capture the warehouse receipt against a MAWB: checklists, pieces and chargeable weight.",
-                                    action = "Open reception sheet",
+                                    body = stringResource(R.string.app_receipt_description),
+                                    action = stringResource(R.string.app_receipt_open),
                                     onAction = { openWorkspace = area.name },
                                 )
 
@@ -191,7 +213,7 @@ private fun AreaIntro(area: MobileArea, body: String, action: String, onAction: 
                 tint = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.width(12.dp))
-            Text(area.label(), style = MaterialTheme.typography.headlineMedium)
+            Text(areaLabel(area), style = MaterialTheme.typography.headlineMedium)
         }
         Text(body, style = MaterialTheme.typography.bodyLarge)
         Button(onClick = onAction) {
@@ -205,9 +227,9 @@ private fun AreaIntro(area: MobileArea, body: String, action: String, onAction: 
 @Composable
 private fun WorkflowPlaceholder(area: MobileArea) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(area.label(), style = MaterialTheme.typography.headlineMedium)
+        Text(areaLabel(area), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "This authorized workflow will be connected in its planned delivery stage.",
+            stringResource(R.string.app_workflow_pending),
             style = MaterialTheme.typography.bodyLarge,
         )
     }
@@ -218,8 +240,8 @@ private fun HandoffNotice(policy: PermissionPolicy) {
     val canScan = policy.canAccess(MobileArea.SCANNING)
     val canReceive = policy.canAccess(MobileArea.RECEIVING)
     val notice = when {
-        canScan && !canReceive -> "After scanning, hand the shipment to a warehouse-authorized user for receipt capture."
-        canReceive && !canScan -> "Scanning is performed by an operations/traffic-authorized user; continue with receipt capture."
+        canScan && !canReceive -> stringResource(R.string.app_handoff_scan)
+        canReceive && !canScan -> stringResource(R.string.app_handoff_receipt)
         else -> null
     }
     if (notice != null) {
@@ -240,20 +262,26 @@ private fun MobileArea.icon(): ImageVector = when (this) {
     MobileArea.AIR_WAYBILLS -> Icons.Outlined.Description
 }
 
-private fun MobileArea.label(): String = when (this) {
-    MobileArea.SCANNING -> "Scanning"
-    MobileArea.ULD -> "ULDs"
-    MobileArea.RECEIVING -> "Receipts"
-    MobileArea.FLIGHTS -> "Flights"
-    MobileArea.BOOKINGS -> "Bookings"
-    MobileArea.AIR_WAYBILLS -> "MAWB / HAWB"
-}
+@Composable
+private fun areaLabel(area: MobileArea): String = stringResource(
+    when (area) {
+        MobileArea.SCANNING -> R.string.area_scanning
+        MobileArea.ULD -> R.string.area_uld
+        MobileArea.RECEIVING -> R.string.area_receiving
+        MobileArea.FLIGHTS -> R.string.area_flights
+        MobileArea.BOOKINGS -> R.string.area_bookings
+        MobileArea.AIR_WAYBILLS -> R.string.area_air_waybills
+    },
+)
 
-private fun MobileArea.shortLabel(): String = when (this) {
-    MobileArea.SCANNING -> "Scan"
-    MobileArea.ULD -> "ULD"
-    MobileArea.RECEIVING -> "Receipt"
-    MobileArea.FLIGHTS -> "Flight"
-    MobileArea.BOOKINGS -> "Book"
-    MobileArea.AIR_WAYBILLS -> "AWB"
-}
+@Composable
+private fun areaShortLabel(area: MobileArea): String = stringResource(
+    when (area) {
+        MobileArea.SCANNING -> R.string.area_scanning_short
+        MobileArea.ULD -> R.string.area_uld_short
+        MobileArea.RECEIVING -> R.string.area_receiving_short
+        MobileArea.FLIGHTS -> R.string.area_flights_short
+        MobileArea.BOOKINGS -> R.string.area_bookings_short
+        MobileArea.AIR_WAYBILLS -> R.string.area_air_waybills_short
+    },
+)

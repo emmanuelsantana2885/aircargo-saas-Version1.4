@@ -3,8 +3,8 @@ package com.aircargo.mobile
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import com.aircargo.mobile.ui.AuthRoute
+import com.aircargo.mobile.ui.theme.AirCargoTheme
 import com.aircargo.mobile.shared.auth.AuthSessionManager
 
 class MainActivity : ComponentActivity() {
@@ -14,12 +14,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         sessionManager = (application as AirCargoApplication).sessionManager
         setContent {
-            MaterialTheme {
+            AirCargoTheme {
                 val app = application as AirCargoApplication
                 AuthRoute(
                     manager = sessionManager,
                     scanController = app.scanWorkflowController,
                     warehouseService = app.warehouseService,
+                    outboxRepository = app.outboxRepository,
+                    outboxSyncCoordinator = app.outboxSyncCoordinator,
                 )
             }
         }

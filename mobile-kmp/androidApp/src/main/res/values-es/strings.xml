@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared actions -->
+    <string name="action_done">Listo</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_sign_out">Cerrar sesión</string>
+    <string name="action_new">Nuevo</string>
+    <string name="action_refresh">Actualizar</string>
+    <string name="action_continue">Continuar</string>
+    <string name="action_verify_continue">Verificar y continuar</string>
+    <string name="action_verify_finish">Verificar y finalizar</string>
+
+    <!-- App shell -->
+    <string name="app_name">AirCargo</string>
+    <string name="app_title">Operaciones AirCargo</string>
+    <string name="app_offline_banner">Sin conexión · solo información en caché; las escrituras quedan pendientes hasta que el servidor las confirme.</string>
+    <string name="app_no_workflows">No hay flujos móviles habilitados para esta cuenta.</string>
+    <string name="app_scan_description">Sigue la secuencia ULD → sello → MAWB/HAWB. Las escrituras sin conexión quedan pendientes hasta confirmarse.</string>
+    <string name="app_scan_open">Abrir escáner</string>
+    <string name="app_uld_description">Arma el manifiesto del ULD: tipo y tara desde la configuración de la aerolínea, sello, pesos y operadores.</string>
+    <string name="app_uld_open">Abrir espacio ULD</string>
+    <string name="app_receipt_description">Captura el recibo de bodega contra una MAWB: listas de verificación, piezas y peso cobrable.</string>
+    <string name="app_receipt_open">Abrir hoja de recepción</string>
+    <string name="app_workflow_pending">Este flujo autorizado se conectará en su etapa de entrega planificada.</string>
+    <string name="app_handoff_scan">Tras escanear, entrega el envío a un usuario autorizado de bodega para capturar el recibo.</string>
+    <string name="app_handoff_receipt">El escaneo lo realiza un usuario autorizado de operaciones/tráfico; continúa con la captura del recibo.</string>
+
+    <!-- Mobile areas -->
+    <string name="area_scanning">Escaneo</string>
+    <string name="area_scanning_short">Esc.</string>
+    <string name="area_uld">ULDs</string>
+    <string name="area_uld_short">ULD</string>
+    <string name="area_receiving">Recibos</string>
+    <string name="area_receiving_short">Recibo</string>
+    <string name="area_flights">Vuelos</string>
+    <string name="area_flights_short">Vuelo</string>
+    <string name="area_bookings">Reservas</string>
+    <string name="area_bookings_short">Reserva</string>
+    <string name="area_air_waybills">MAWB / HAWB</string>
+    <string name="area_air_waybills_short">AWB</string>
+
+    <!-- Authentication -->
+    <string name="auth_restoring">Restaurando sesión segura</string>
+    <string name="auth_password_update_title">Actualización de contraseña requerida</string>
+    <string name="auth_password_update_message">Completa el cambio de contraseña requerido en la web de AirCargo y vuelve a iniciar sesión.</string>
+    <string name="auth_no_site_title">Sin acceso a sitios</string>
+    <string name="auth_no_site_message">Esta cuenta no tiene sitios activos asignados. Contacta a un administrador.</string>
+    <string name="auth_error_mfa_enrollment_start">No se pudo iniciar el enrolamiento MFA. Inicia sesión de nuevo.</string>
+    <string name="auth_error_credentials_required">Ingresa tu correo y contraseña.</string>
+    <string name="auth_error_totp_required">Ingresa el código actual de tu app autenticadora.</string>
+    <string name="auth_error_sign_in">No se pudo completar el inicio de sesión.</string>
+    <string name="auth_error_code_required">Ingresa un código de tu app autenticadora.</string>
+    <string name="auth_mfa_ready">MFA está configurado. Ingresa un código actual e inicia sesión para continuar.</string>
+    <string name="auth_error_mfa_verification">Falló la verificación MFA.</string>
+    <string name="auth_error_mfa_enrollment">No se pudo completar el enrolamiento MFA.</string>
+    <string name="auth_sign_in_title">Inicio de sesión AirCargo</string>
+    <string name="auth_sign_in_heading">Inicia sesión en tu sitio</string>
+    <string name="auth_mfa_setup_heading">Configura la autenticación de dos factores</string>
+    <string name="auth_sign_in_subtitle">Usa tu cuenta AirCargo. El acceso móvil sigue los permisos del backend.</string>
+    <string name="auth_email">Correo</string>
+    <string name="auth_password">Contraseña</string>
+    <string name="auth_mfa_setup_instruction">Agrega esta cuenta a una app autenticadora con la clave de configuración:</string>
+    <string name="auth_authenticator_code">Código del autenticador</string>
+    <string name="auth_choose_site_title">Elige el sitio de operación</string>
+    <string name="auth_choose_site_subtitle">Selecciona el sitio para esta sesión.</string>
+    <string name="auth_error_choose_site">Elige un sitio asignado.</string>
+    <string name="auth_site_label">%1$s · %2$s</string>
+    <string name="auth_pending_sync">%1$d en cola</string>
+
+    <!-- Camera -->
+    <string name="camera_permission_denied">Se denegó el permiso de cámara. Usa la entrada manual de código de barras.</string>
+    <string name="camera_unavailable">El acceso a la cámara no está disponible. La entrada manual de código de barras sigue disponible abajo.</string>
+    <string name="camera_enable">Activar cámara</string>
+    <string name="camera_error_read">No se pudo leer este código de barras.</string>
+    <string name="camera_error_start">No se pudo iniciar la cámara del dispositivo.</string>
+
+    <!-- Guided scanning -->
+    <string name="scanning_title">Escaneo guiado de ULD</string>
+    <string name="scanning_exit">Salir del escaneo</string>
+    <string name="scanning_step">Paso %1$d de 3 · %2$s</string>
+    <string name="scanning_offline">Sin conexión · las acciones capturadas quedan pendientes hasta que el servidor las confirme.</string>
+    <string name="scanning_create_uld">Crear ULD nuevo</string>
+    <string name="scanning_lookup_hint">Los ULD existentes se buscan antes de escanear; los códigos desconocidos nunca se crean automáticamente.</string>
+    <string name="scanning_active_uld">ULD %1$s</string>
+    <string name="scanning_active_type_seal">Tipo %1$s · Sello %2$s</string>
+    <string name="scanning_seal_not_recorded">no registrado</string>
+    <string name="scanning_pending_creation">Creación de ULD en servidor pendiente</string>
+    <string name="scanning_server_uld">ULD del servidor %1$s</string>
+    <string name="scanning_close_camera">Cerrar cámara</string>
+    <string name="scanning_scan_camera">Escanear con cámara</string>
+    <string name="scanning_action_barcode">Enviar %1$s</string>
+    <string name="scanning_history">Historial de escaneos</string>
+    <string name="scanning_undo">Deshacer última pieza</string>
+    <string name="scanning_finish">Finalizar ULD</string>
+    <string name="scanning_select_flight">Selecciona un vuelo disponible</string>
+    <string name="scanning_step_title_uld">Escanear ULD</string>
+    <string name="scanning_step_title_seal">Escanear sello</string>
+    <string name="scanning_step_title_piece">Escanear MAWB / HAWB</string>
+    <string name="scanning_input_uld">Código de ULD</string>
+    <string name="scanning_input_seal">Código de sello</string>
+    <string name="scanning_input_piece">Código de MAWB / HAWB</string>
+
+    <!-- Warehouse receipt -->
+    <string name="receipt_title">Recepción de bodega</string>
+    <string name="receipt_close">Cerrar recepción</string>
+    <string name="receipt_error_no_pieces">Agrega al menos una fila de pieza antes de emitir el recibo.</string>
+    <string name="receipt_error_positive_pieces">Cada fila de pieza necesita una cantidad positiva de piezas.</string>
+    <string name="receipt_error_offline">El recibo no se puede emitir sin conexión. Reconéctate e inténtalo de nuevo.</string>
+    <string name="receipt_emitted_message">Recibo %1$s para %2$s.</string>
+    <string name="receipt_error_emit">No se pudo emitir el recibo.</string>
+    <string name="receipt_find_mawb">Buscar MAWB / embarcador</string>
+    <string name="receipt_no_mawbs">No hay MAWBs disponibles para esta cuenta.</string>
+    <string name="receipt_select_mawb">Selecciona una MAWB</string>
+    <string name="receipt_select_mawb_hint">La recepción parte de la guía aérea máster: sus partes, ruta y piezas declaradas alimentan la hoja.</string>
+    <string name="receipt_declared_pcs">%1$d pzas declaradas</string>
+    <string name="receipt_pending_reception">Recepción pendiente</string>
+    <string name="receipt_existing_warning">Ya existe un recibo %1$s para esta MAWB. Emitir de nuevo lo reemplaza con una corrección.</string>
+    <string name="receipt_offline">Sin conexión · los recibos deben emitirse en línea.</string>
+    <string name="receipt_shipment">Envío</string>
+    <string name="receipt_shipper">Embarcador</string>
+    <string name="receipt_consignee">Consignatario</string>
+    <string name="receipt_agent">Agente</string>
+    <string name="receipt_origin">Origen</string>
+    <string name="receipt_destination">Destino</string>
+    <string name="receipt_reported_pcs">Pzas reportadas</string>
+    <string name="receipt_greatest_lb">Mayor lb de AWB</string>
+    <string name="receipt_shipper_weight">Peso del embarcador</string>
+    <string name="receipt_checklist">Lista de verificación de reserva</string>
+    <string name="receipt_flag_cash_only">Solo efectivo</string>
+    <string name="receipt_flag_booked_in_acoms">Reservado en ACOMS</string>
+    <string name="receipt_flag_docs_provided">Documentos entregados</string>
+    <string name="receipt_flag_customs_completed">Aduana de exportación completada</string>
+    <string name="receipt_flag_pre_built">Pre-construido</string>
+    <string name="receipt_flag_loose_tender">Entrega suelta</string>
+    <string name="receipt_optional_functions">Funciones opcionales</string>
+    <string name="receipt_seal_number">Número de sello</string>
+    <string name="receipt_dock_bay">Muelle / bahía</string>
+    <string name="receipt_pieces">Piezas</string>
+    <string name="receipt_pieces_hint">Dimensiones en pulgadas, peso de balanza en libras por pieza. Cobrable por fila = el mayor entre peso escalado y dimensional.</string>
+    <string name="receipt_add_piece">Agregar fila de pieza</string>
+    <string name="receipt_clear_rows">Limpiar filas</string>
+    <string name="receipt_totals">Totales</string>
+    <string name="receipt_totals_pieces">Piezas: %1$s</string>
+    <string name="receipt_totals_actual">Real: %1$s lb · %2$s kg</string>
+    <string name="receipt_totals_chargeable">Cobrable: %1$s lb · %2$s kg</string>
+    <string name="receipt_pieces_mismatch">Las piezas capturadas difieren de las %1$s declaradas en la MAWB.</string>
+    <string name="receipt_handover">Entrega</string>
+    <string name="receipt_delivered_by">Entregado por</string>
+    <string name="receipt_id_number">Número de ID</string>
+    <string name="receipt_received_by">Recibido por</string>
+    <string name="receipt_broker">Corredor</string>
+    <string name="receipt_broker_id">ID del corredor</string>
+    <string name="receipt_dock_signature">Ref. de firma de muelle</string>
+    <string name="receipt_observations">Observaciones</string>
+    <string name="receipt_remarks">Notas</string>
+    <string name="receipt_emit">Emitir recibo</string>
+    <string name="receipt_emit_correction">Emitir corrección</string>
+    <string name="receipt_row">Fila %1$d</string>
+    <string name="receipt_remove_row">Quitar fila</string>
+    <string name="receipt_piece_pieces">Piezas</string>
+    <string name="receipt_piece_length">L pulg</string>
+    <string name="receipt_piece_width">An pulg</string>
+    <string name="receipt_piece_height">Al pulg</string>
+    <string name="receipt_piece_scale">Balanza lb/pza</string>
+    <string name="receipt_piece_volume">Volumen %1$s pulg³ · dim %2$s lb / %3$s kg · balanza %4$s lb · cobrable %5$s lb</string>
+    <string name="receipt_received">Recibido</string>
+    <string name="receipt_mawb_pcs">%1$d pzas</string>
+    <string name="receipt_selected">seleccionado</string>
+
+    <!-- ULD workspace -->
+    <string name="uld_title">Espacio de trabajo ULD</string>
+    <string name="uld_close">Cerrar espacio ULD</string>
+    <string name="uld_error_number_required">Ingresa el número de ULD.</string>
+    <string name="uld_error_flight_required">Selecciona un vuelo antes de crear un ULD.</string>
+    <string name="uld_created_message">ULD %1$s creado.</string>
+    <string name="uld_updated_message">ULD actualizado.</string>
+    <string name="uld_error_save">No se pudo guardar el ULD.</string>
+    <string name="uld_find">Buscar ULD</string>
+    <string name="uld_empty">Aún no hay ULDs en este vuelo. Crea uno para iniciar el manifiesto.</string>
+    <string name="uld_new">Nuevo ULD</string>
+    <string name="uld_heading">ULD %1$s</string>
+    <string name="uld_offline">Sin conexión · las escrituras de ULD se rechazarán hasta que vuelva la conexión.</string>
+    <string name="uld_capacity">Bruto %1$s lb de %2$s lb de capacidad (%3$d%%)</string>
+    <string name="uld_number">Número de ULD</string>
+    <string name="uld_type">Tipo</string>
+    <string name="uld_status">Estado</string>
+    <string name="uld_seal">Sello</string>
+    <string name="uld_position">Posición</string>
+    <string name="uld_config">Config</string>
+    <string name="uld_destination">Destino</string>
+    <string name="uld_tare_lb">Tara lb</string>
+    <string name="uld_gross_lb">Bruto lb</string>
+    <string name="uld_net_lb">Neto lb</string>
+    <string name="uld_net_kg">Neto kg</string>
+    <string name="uld_loaded_by">Cargado por</string>
+    <string name="uld_weighed_by">Pesado por</string>
+    <string name="uld_confirmed_with">Confirmado con</string>
+    <string name="uld_notes">Notas</string>
+    <string name="uld_create">Crear ULD</string>
+    <string name="uld_save">Guardar cambios</string>
+    <string name="uld_tare_hint">La tara proviene de la configuración de tipo ULD de la aerolínea; sobrescríbela cuando la etiqueta física difiera.</string>
+    <string name="uld_all_flights">Todos los vuelos</string>
+    <string name="uld_row_editing">editando</string>
+
+    <!-- Sync status -->
+    <string name="sync_title">Sincronización</string>
+    <string name="sync_pending">Pendientes: %1$d</string>
+    <string name="sync_needs_reconciliation">Requieren revisión: %1$d</string>
+    <string name="sync_rejected">Rechazadas: %1$d</string>
+    <string name="sync_synced">Sincronizadas: %1$d</string>
+    <string name="sync_empty">Nada en cola para este sitio.</string>
+    <string name="sync_retry">Reintentar ahora</string>
+    <string name="sync_syncing">Sincronizando…</string>
+    <string name="sync_result">Sincronizadas %1$d · rechazadas %2$d · revisión %3$d</string>
+    <string name="sync_attempts">Intentos: %1$d</string>
+    <string name="sync_error">Falló la sincronización.</string>
+    <string name="sync_action_uld_create">Crear ULD</string>
+    <string name="sync_action_uld_update">Actualizar ULD</string>
+    <string name="sync_action_scan_piece">Escaneo de pieza</string>
+    <string name="sync_action_receipt_draft">Borrador de recibo</string>
+    <string name="sync_action_receipt_emit">Emitir recibo</string>
+    <string name="sync_status_pending">Pendiente</string>
+    <string name="sync_status_in_progress">En proceso</string>
+    <string name="sync_status_synced">Sincronizado</string>
+    <string name="sync_status_rejected">Rechazado</string>
+    <string name="sync_status_needs_reconciliation">Requiere revisión</string>
+</resources>

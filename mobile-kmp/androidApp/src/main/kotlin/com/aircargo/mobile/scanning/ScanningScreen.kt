@@ -50,9 +50,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aircargo.mobile.R
 import com.aircargo.mobile.shared.auth.MobileSession
 import com.aircargo.mobile.shared.scanning.ScanStep
 import com.aircargo.mobile.shared.scanning.ScanWorkflowController
@@ -85,15 +87,15 @@ fun ScanningScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("Guided ULD scan")
+                        Text(stringResource(R.string.scanning_title))
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onExit) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Exit scanning")
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.scanning_exit))
                     }
                 },
-                actions = { TextButton(onClick = onExit) { Text("Done") } },
+                actions = { TextButton(onClick = onExit) { Text(stringResource(R.string.action_done)) } },
             )
         },
     ) { contentPadding ->
@@ -114,14 +116,14 @@ fun ScanningScreen(
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "Step ${state.step.ordinal + 1} of 3 · ${state.step.title()}",
+                    stringResource(R.string.scanning_step, state.step.ordinal + 1, stringResource(scanStepTitleRes(state.step))),
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
             if (isOffline || state.isOffline) {
                 Card {
                     Text(
-                        "Offline · captured actions stay pending until the server confirms them.",
+                        stringResource(R.string.scanning_offline),
                         modifier = Modifier.padding(16.dp),
                     )
                 }
@@ -140,10 +142,10 @@ fun ScanningScreen(
                     ) {
                         Icon(Icons.Outlined.AddBox, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Create new ULD")
+                        Text(stringResource(R.string.scanning_create_uld))
                     }
                     Text(
-                        "Existing ULDs are looked up before scanning; unknown codes are never auto-created.",
+                        stringResource(R.string.scanning_lookup_hint),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -155,11 +157,18 @@ fun ScanningScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text("ULD ${active.uldNumber}", style = MaterialTheme.typography.titleLarge)
-                        Text("Type ${active.uldType} · Seal ${active.sealNumber ?: "not recorded"}")
+                        Text(stringResource(R.string.scanning_active_uld, active.uldNumber), style = MaterialTheme.typography.titleLarge)
                         Text(
-                            if (active.serverUldId == null) "Pending server ULD creation"
-                            else "Server ULD ${active.serverUldId}",
+                            stringResource(
+                                R.string.scanning_active_type_seal,
+                                active.uldType,
+                                active.sealNumber ?: stringResource(R.string.scanning_seal_not_recorded),
+                            ),
+                        )
+                        val serverUldId = active.serverUldId
+                        Text(
+                            if (serverUldId == null) stringResource(R.string.scanning_pending_creation)
+                            else stringResource(R.string.scanning_server_uld, serverUldId),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -174,18 +183,18 @@ fun ScanningScreen(
                         }
                     }
                 }
-                TextButton(onClick = { showCamera = false }) { Text("Close camera") }
+                TextButton(onClick = { showCamera = false }) { Text(stringResource(R.string.scanning_close_camera)) }
             } else {
                 OutlinedButton(onClick = { showCamera = true }, enabled = !state.isBusy) {
                     Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Scan with camera")
+                    Text(stringResource(R.string.scanning_scan_camera))
                 }
             }
             OutlinedTextField(
                 value = code,
                 onValueChange = { code = it },
-                label = { Text(state.step.inputLabel()) },
+                label = { Text(stringResource(scanStepInputRes(state.step))) },
                 singleLine = true,
                 enabled = !state.isBusy,
                 keyboardOptions = KeyboardOptions(
@@ -212,12 +221,12 @@ fun ScanningScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isBusy) CircularProgressIndicator()
-                else Text("${state.step.actionLabel()} barcode")
+                else Text(stringResource(R.string.scanning_action_barcode, stringResource(scanStepInputRes(state.step))))
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             state.notice?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             if (state.history.isNotEmpty()) {
-                Text("Scan history", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.scanning_history), style = MaterialTheme.typography.titleMedium)
                 state.history.asReversed().forEach { entry ->
                     Card {
                         Row(
@@ -241,13 +250,13 @@ fun ScanningScreen(
                     ) {
                         Icon(Icons.Outlined.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Undo last piece")
+                        Text(stringResource(R.string.scanning_undo))
                     }
                     TextButton(
                         enabled = !state.isBusy,
                         onClick = { scope.launch { controller.resetActiveUld() } },
                     ) {
-                        Text("Finish ULD")
+                        Text(stringResource(R.string.scanning_finish))
                     }
                 }
             }
@@ -268,7 +277,7 @@ private fun FlightPicker(
             enabled = state.flights.isNotEmpty() && !state.isBusy,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(state.selectedFlight?.displayName ?: "Select an available flight")
+            Text(state.selectedFlight?.displayName ?: stringResource(R.string.scanning_select_flight))
         }
         DropdownMenu(
             expanded = expanded,
@@ -293,20 +302,14 @@ private fun ScanStep.icon(): androidx.compose.ui.graphics.vector.ImageVector = w
     ScanStep.PIECE -> Icons.Outlined.QrCodeScanner
 }
 
-private fun ScanStep.title(): String = when (this) {
-    ScanStep.ULD -> "Scan ULD"
-    ScanStep.SEAL -> "Scan seal"
-    ScanStep.PIECE -> "Scan MAWB / HAWB"
+private fun scanStepTitleRes(step: ScanStep): Int = when (step) {
+    ScanStep.ULD -> R.string.scanning_step_title_uld
+    ScanStep.SEAL -> R.string.scanning_step_title_seal
+    ScanStep.PIECE -> R.string.scanning_step_title_piece
 }
 
-private fun ScanStep.inputLabel(): String = when (this) {
-    ScanStep.ULD -> "ULD barcode"
-    ScanStep.SEAL -> "Seal barcode"
-    ScanStep.PIECE -> "MAWB / HAWB barcode"
-}
-
-private fun ScanStep.actionLabel(): String = when (this) {
-    ScanStep.ULD -> "Submit ULD"
-    ScanStep.SEAL -> "Submit seal"
-    ScanStep.PIECE -> "Submit piece"
+private fun scanStepInputRes(step: ScanStep): Int = when (step) {
+    ScanStep.ULD -> R.string.scanning_input_uld
+    ScanStep.SEAL -> R.string.scanning_input_seal
+    ScanStep.PIECE -> R.string.scanning_input_piece
 }

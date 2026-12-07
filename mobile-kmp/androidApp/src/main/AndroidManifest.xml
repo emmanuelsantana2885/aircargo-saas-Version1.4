@@ -1,10 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- La cámara es opcional: el escaneo tiene entrada manual y la app debe instalarse en equipos sin cámara. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
     <application
-        android:label="AirCargo"
+        android:label="@string/app_name"
         android:name=".AirCargoApplication"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/Theme.AirCargo"
         android:allowBackup="false">
         <activity
             android:name=".MainActivity"

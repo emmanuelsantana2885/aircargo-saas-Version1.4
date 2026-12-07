@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -26,18 +27,27 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aircargo.mobile.R
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 
+// `proxy.image` está marcado como experimental por CameraX: se acepta el opt-in de forma explícita.
+@androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 fun CameraBarcodePreview(onCodeDetected: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentCallback by rememberUpdatedState(onCodeDetected)
+    val permissionDeniedMessage = stringResource(R.string.camera_permission_denied)
+    val unavailableMessage = stringResource(R.string.camera_unavailable)
+    val enableCameraLabel = stringResource(R.string.camera_enable)
+    val readErrorMessage = stringResource(R.string.camera_error_read)
+    val startErrorMessage = stringResource(R.string.camera_error_start)
     val previewView = remember {
         PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
     }
@@ -52,17 +62,17 @@ fun CameraBarcodePreview(onCodeDetected: (String) -> Unit) {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasCameraPermission = granted
-        if (!granted) cameraError = "Camera permission was denied. Use manual barcode entry instead."
+        if (!granted) cameraError = permissionDeniedMessage
     }
 
     if (!hasCameraPermission) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                cameraError ?: "Camera access is not available. Manual barcode entry is still available below.",
+                cameraError ?: unavailableMessage,
                 style = MaterialTheme.typography.bodyMedium,
             )
             Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                Text("Enable camera")
+                Text(enableCameraLabel)
             }
         }
         return
@@ -132,7 +142,7 @@ fun CameraBarcodePreview(onCodeDetected: (String) -> Unit) {
                                     }
                                 }
                                 .addOnFailureListener { error ->
-                                    cameraError = error.message ?: "Unable to read this barcode."
+                                    cameraError = error.message ?: readErrorMessage
                                 }
                                 .addOnCompleteListener {
                                     processingFrame = false
@@ -149,7 +159,7 @@ fun CameraBarcodePreview(onCodeDetected: (String) -> Unit) {
                     analysis,
                 )
             } catch (error: Exception) {
-                cameraError = error.message ?: "Unable to start the device camera."
+                cameraError = error.message ?: startErrorMessage
             }
         }, executor)
 

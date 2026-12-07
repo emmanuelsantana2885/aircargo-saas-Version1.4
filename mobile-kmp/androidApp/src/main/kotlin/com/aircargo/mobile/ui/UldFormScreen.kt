@@ -40,6 +40,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,9 +50,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aircargo.mobile.R
 import com.aircargo.mobile.shared.auth.MobileSession
 import com.aircargo.mobile.shared.scanning.FlightSummary
 import com.aircargo.mobile.shared.warehouse.Uld
@@ -80,6 +84,7 @@ fun UldFormScreen(
     onExit: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var flights by remember { mutableStateOf<List<FlightSummary>>(emptyList()) }
     var selectedFlight by remember { mutableStateOf<FlightSummary?>(null) }
     var ulds by remember { mutableStateOf<List<Uld>>(emptyList()) }
@@ -89,6 +94,7 @@ fun UldFormScreen(
     var draft by remember { mutableStateOf(UldDraft()) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     BackHandler(onBack = onExit)
@@ -138,12 +144,12 @@ fun UldFormScreen(
     fun save() {
         if (saving) return
         if (draft.uldNumber.isBlank()) {
-            error = "Enter the ULD number."
+            error = context.getString(R.string.uld_error_number_required)
             return
         }
         val flight = selectedFlight
         if (draft.id == null && flight == null) {
-            error = "Select a flight before creating a ULD."
+            error = context.getString(R.string.uld_error_flight_required)
             return
         }
         saving = true
@@ -162,11 +168,15 @@ fun UldFormScreen(
                 }
                 if (result.isSuccessful) {
                     val saved = result.body
-                    message = if (draft.id == null) "ULD ${saved?.uldNumber ?: draft.uldNumber} created." else "ULD updated."
+                    message = if (draft.id == null) {
+                        context.getString(R.string.uld_created_message, saved?.uldNumber ?: draft.uldNumber)
+                    } else {
+                        context.getString(R.string.uld_updated_message)
+                    }
                     draft = saved?.let { UldDraft.from(it) } ?: draft
                     reloadUlds()
                 } else {
-                    error = result.error ?: "Unable to save the ULD."
+                    error = result.error ?: context.getString(R.string.uld_error_save)
                 }
             } finally {
                 saving = false
@@ -181,14 +191,16 @@ fun UldFormScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Inventory2, contentDescription = null, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("ULD workspace")
+                        Text(stringResource(R.string.uld_title))
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onExit) { Icon(Icons.Outlined.Close, contentDescription = "Close ULD workspace") }
+                    IconButton(onClick = onExit) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.uld_close))
+                    }
                 },
                 actions = {
-                    TextButton(onClick = onExit) { Text("Done") }
+                    TextButton(onClick = onExit) { Text(stringResource(R.string.action_done)) }
                 },
             )
         },
@@ -200,62 +212,77 @@ fun UldFormScreen(
         ) {
             val wide = maxWidth >= 760.dp
             val listPane = @Composable {
-                Column(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = {
+                        scope.launch {
+                            refreshing = true
+                            try {
+                                reloadUlds()
+                            } finally {
+                                refreshing = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxHeight(),
                 ) {
-                    FlightChip(
-                        flights = flights,
-                        selected = selectedFlight,
-                        onSelect = { selectedFlight = it },
-                    )
-                    OutlinedTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        label = { Text("Find ULD") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = ::startNew, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("New")
-                        }
-                        OutlinedButton(onClick = { scope.launch { loading = true; reloadUlds(); loading = false } }) {
-                            Text("Refresh")
-                        }
-                    }
-                    if (loading) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        ulds
-                            .filter { uld ->
-                                search.isBlank() ||
-                                    uld.uldNumber.contains(search, ignoreCase = true) ||
-                                    (uld.sealNumber?.contains(search, ignoreCase = true) == true)
+                        FlightChip(
+                            flights = flights,
+                            selected = selectedFlight,
+                            onSelect = { selectedFlight = it },
+                        )
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            label = { Text(stringResource(R.string.uld_find)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = ::startNew, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.action_new))
                             }
-                            .forEach { uld ->
-                                UldRow(
-                                    uld = uld,
-                                    selected = draft.id == uld.id,
-                                    onClick = { edit(uld) },
+                            OutlinedButton(onClick = { scope.launch { loading = true; reloadUlds(); loading = false } }) {
+                                Text(stringResource(R.string.action_refresh))
+                            }
+                        }
+                        if (loading) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            ulds
+                                .filter { uld ->
+                                    search.isBlank() ||
+                                        uld.uldNumber.contains(search, ignoreCase = true) ||
+                                        (uld.sealNumber?.contains(search, ignoreCase = true) == true)
+                                }
+                                .forEach { uld ->
+                                    UldRow(
+                                        uld = uld,
+                                        selected = draft.id == uld.id,
+                                        onClick = { edit(uld) },
+                                    )
+                                }
+                            if (ulds.isEmpty() && !loading) {
+                                Text(
+                                    stringResource(R.string.uld_empty),
+                                    style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
-                        if (ulds.isEmpty() && !loading) {
-                            Text(
-                                "No ULDs on this flight yet. Create one to start the manifest.",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
                         }
                     }
                 }
@@ -325,13 +352,13 @@ private fun UldSheet(
     isOffline: Boolean,
     onSave: () -> Unit,
 ) {
-    val heading = if (draft.id == null) "New ULD" else "ULD ${draft.uldNumber}"
+    val heading = if (draft.id == null) stringResource(R.string.uld_new) else stringResource(R.string.uld_heading, draft.uldNumber)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
         Text(heading, style = MaterialTheme.typography.headlineSmall)
         Text(draft.status, style = MaterialTheme.typography.labelLarge)
     }
     if (isOffline) {
-        Text("Offline · ULD writes will be rejected until the connection returns.", color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.uld_offline), color = MaterialTheme.colorScheme.error)
     }
     val config = typeConfigs.firstOrNull { it.uldType.equals(draft.uldType, ignoreCase = true) }
     val capacity = draft.capacityLbs ?: config?.maxGross ?: UldTypeConfigCache.getConfigFor(draft.uldType).maxGross
@@ -343,19 +370,26 @@ private fun UldSheet(
                 progress = { (pct / 100.0).toFloat().coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("Gross ${formatLbs(gross)} lb of ${formatLbs(capacity)} lb capacity (${pct.toInt().coerceIn(0, 100)}%)")
+            Text(
+                stringResource(
+                    R.string.uld_capacity,
+                    formatLbs(gross),
+                    formatLbs(capacity),
+                    pct.toInt().coerceIn(0, 100),
+                ),
+            )
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = draft.uldNumber,
             onValueChange = { onChange(draft.copy(uldNumber = it.uppercase())) },
-            label = { Text("ULD number") },
+            label = { Text(stringResource(R.string.uld_number)) },
             singleLine = true,
             modifier = Modifier.weight(1.4f),
         )
         DropdownField(
-            label = "Type",
+            label = stringResource(R.string.uld_type),
             value = draft.uldType,
             options = typeCodes,
             onSelect = { code ->
@@ -372,7 +406,7 @@ private fun UldSheet(
             modifier = Modifier.weight(1f),
         )
         DropdownField(
-            label = "Status",
+            label = stringResource(R.string.uld_status),
             value = draft.status,
             options = UldStatus.entries.map { it.name },
             onSelect = { onChange(draft.copy(status = it)) },
@@ -383,40 +417,40 @@ private fun UldSheet(
         OutlinedTextField(
             value = draft.sealNumber,
             onValueChange = { onChange(draft.copy(sealNumber = it)) },
-            label = { Text("Seal") },
+            label = { Text(stringResource(R.string.uld_seal)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
             value = draft.position,
             onValueChange = { onChange(draft.copy(position = it)) },
-            label = { Text("Position") },
+            label = { Text(stringResource(R.string.uld_position)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
             value = draft.config,
             onValueChange = { onChange(draft.copy(config = it)) },
-            label = { Text("Config") },
+            label = { Text(stringResource(R.string.uld_config)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
             value = draft.destination,
             onValueChange = { onChange(draft.copy(destination = it.uppercase())) },
-            label = { Text("Destination") },
+            label = { Text(stringResource(R.string.uld_destination)) },
             singleLine = true,
             modifier = Modifier.weight(0.8f),
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        WeightField("Tare lb", draft.tareLbs, Modifier.weight(1f)) { onChange(draft.copy(tareLbs = it)) }
-        WeightField("Gross lb", draft.grossLbs, Modifier.weight(1f)) { onChange(draft.copy(grossLbs = it)) }
+        WeightField(stringResource(R.string.uld_tare_lb), draft.tareLbs, Modifier.weight(1f)) { onChange(draft.copy(tareLbs = it)) }
+        WeightField(stringResource(R.string.uld_gross_lb), draft.grossLbs, Modifier.weight(1f)) { onChange(draft.copy(grossLbs = it)) }
         OutlinedTextField(
             value = draft.netLbs?.let(::formatLbs) ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text("Net lb") },
+            label = { Text(stringResource(R.string.uld_net_lb)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -424,7 +458,7 @@ private fun UldSheet(
             value = draft.netKg?.let(::formatLbs) ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text("Net kg") },
+            label = { Text(stringResource(R.string.uld_net_kg)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -433,21 +467,21 @@ private fun UldSheet(
         OutlinedTextField(
             value = draft.loadedBy,
             onValueChange = { onChange(draft.copy(loadedBy = it)) },
-            label = { Text("Loaded by") },
+            label = { Text(stringResource(R.string.uld_loaded_by)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
             value = draft.weighedBy,
             onValueChange = { onChange(draft.copy(weighedBy = it)) },
-            label = { Text("Weighed by") },
+            label = { Text(stringResource(R.string.uld_weighed_by)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         OutlinedTextField(
             value = draft.confirmedWith,
             onValueChange = { onChange(draft.copy(confirmedWith = it)) },
-            label = { Text("Confirmed with") },
+            label = { Text(stringResource(R.string.uld_confirmed_with)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -455,7 +489,7 @@ private fun UldSheet(
     OutlinedTextField(
         value = draft.notes,
         onValueChange = { onChange(draft.copy(notes = it)) },
-        label = { Text("Notes") },
+        label = { Text(stringResource(R.string.uld_notes)) },
         minLines = 2,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -468,10 +502,10 @@ private fun UldSheet(
             } else {
                 Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (draft.id == null) "Create ULD" else "Save changes")
+                Text(stringResource(if (draft.id == null) R.string.uld_create else R.string.uld_save))
             }
         }
-        Text("Tare comes from the airline ULD type config; override it when the physical tag differs.")
+        Text(stringResource(R.string.uld_tare_hint))
     }
 }
 
@@ -494,6 +528,7 @@ private fun WeightField(
 
 @Composable
 private fun UldRow(uld: Uld, selected: Boolean, onClick: () -> Unit) {
+    val context = LocalContext.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -509,7 +544,7 @@ private fun UldRow(uld: Uld, selected: Boolean, onClick: () -> Unit) {
                     append(uld.statusLabel)
                     uld.grossWeightLbs?.let { append(" · ").append(formatLbs(it)).append(" lb") }
                     uld.volumePct?.let { append(" · ").append(it).append('%') }
-                    if (selected) append(" · editing")
+                    if (selected) append(" · ").append(context.getString(R.string.uld_row_editing))
                 },
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -526,10 +561,10 @@ private fun FlightChip(
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(selected?.displayName ?: "All flights")
+            Text(selected?.displayName ?: stringResource(R.string.uld_all_flights))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text("All flights") }, onClick = { expanded = false; onSelect(null) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.uld_all_flights)) }, onClick = { expanded = false; onSelect(null) })
             flights.forEach { flight ->
                 DropdownMenuItem(
                     text = { Text(flight.displayName) },

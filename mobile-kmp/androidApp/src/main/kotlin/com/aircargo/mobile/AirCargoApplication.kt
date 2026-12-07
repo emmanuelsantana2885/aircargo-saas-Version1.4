@@ -39,20 +39,24 @@ class AirCargoApplication : Application() {
     val outboxRepository: OutboxRepository by lazy {
         createOutboxRepository(this) { System.currentTimeMillis() }
     }
+    private val currentAccessToken: () -> String? = {
+        (sessionManager.state.value as? AuthState.Active)?.session?.accessToken
+    }
+    private val scanningService: GatewayScanningService by lazy {
+        GatewayScanningService(httpClientDelegate.value, BuildConfig.API_BASE_URL)
+    }
+    val outboxSyncCoordinator: OutboxSyncCoordinator by lazy {
+        OutboxSyncCoordinator(
+            repository = outboxRepository,
+            sender = ScanningOutboxSender(scanningService, currentAccessToken),
+            nowEpochMillis = { System.currentTimeMillis() },
+        )
+    }
     val scanWorkflowController: ScanWorkflowController by lazy {
-        val service = GatewayScanningService(httpClientDelegate.value, BuildConfig.API_BASE_URL)
-        val outbox = outboxRepository
-        val currentAccessToken = {
-            (sessionManager.state.value as? AuthState.Active)?.session?.accessToken
-        }
         ScanWorkflowController(
-            service = service,
-            outboxRepository = outbox,
-            syncCoordinator = OutboxSyncCoordinator(
-                repository = outbox,
-                sender = ScanningOutboxSender(service, currentAccessToken),
-                nowEpochMillis = { System.currentTimeMillis() },
-            ),
+            service = scanningService,
+            outboxRepository = outboxRepository,
+            syncCoordinator = outboxSyncCoordinator,
             contextStore = ScanContextStore(secureStorageDelegate.value),
             accessToken = currentAccessToken,
             nowEpochMillis = { System.currentTimeMillis() },

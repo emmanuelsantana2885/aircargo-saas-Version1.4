@@ -42,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,9 +52,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.aircargo.mobile.R
 import com.aircargo.mobile.shared.auth.MobileSession
 import com.aircargo.mobile.shared.warehouse.MawbSummary
 import com.aircargo.mobile.shared.warehouse.ReceiptFormConfig
@@ -84,6 +88,7 @@ fun ReceiptFormScreen(
     onExit: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var mawbs by remember { mutableStateOf<List<MawbSummary>>(emptyList()) }
     var receipts by remember { mutableStateOf<List<WarehouseReceipt>>(emptyList()) }
     var formConfig by remember { mutableStateOf(ReceiptFormConfig()) }
@@ -91,6 +96,7 @@ fun ReceiptFormScreen(
     var selected by remember { mutableStateOf<MawbSummary?>(null) }
     var draft by remember { mutableStateOf(ReceiptDraft()) }
     var loading by remember { mutableStateOf(true) }
+    var refreshing by remember { mutableStateOf(false) }
     var emitting by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -124,15 +130,15 @@ fun ReceiptFormScreen(
         val mawb = selected ?: return
         if (emitting) return
         if (draft.pieces.isEmpty()) {
-            error = "Add at least one piece row before emitting the receipt."
+            error = context.getString(R.string.receipt_error_no_pieces)
             return
         }
         if (draft.pieces.any { it.pieces.toIntOrNull() == null || it.pieces.toIntOrNull()!! <= 0 }) {
-            error = "Every piece row needs a positive piece count."
+            error = context.getString(R.string.receipt_error_positive_pieces)
             return
         }
         if (isOffline) {
-            error = "The receipt cannot be emitted offline. Reconnect and try again."
+            error = context.getString(R.string.receipt_error_offline)
             return
         }
         emitting = true
@@ -143,10 +149,14 @@ fun ReceiptFormScreen(
                 val payload = draft.toPayload(mawb, session.airlineId)
                 val result = service.emitReceipt(session.accessToken, payload, Uuid.random().toString())
                 if (result.isSuccessful) {
-                    message = "Receipt ${result.body?.status ?: "EMITTED"} for ${mawb.displayName}."
+                    message = context.getString(
+                        R.string.receipt_emitted_message,
+                        result.body?.status ?: "EMITTED",
+                        mawb.displayName,
+                    )
                     reload()
                 } else {
-                    error = result.error ?: "The receipt could not be emitted."
+                    error = result.error ?: context.getString(R.string.receipt_error_emit)
                 }
             } finally {
                 emitting = false
@@ -161,13 +171,15 @@ fun ReceiptFormScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.ReceiptLong, contentDescription = null, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("Warehouse reception")
+                        Text(stringResource(R.string.receipt_title))
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onExit) { Icon(Icons.Outlined.Close, contentDescription = "Close reception") }
+                    IconButton(onClick = onExit) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.receipt_close))
+                    }
                 },
-                actions = { TextButton(onClick = onExit) { Text("Done") } },
+                actions = { TextButton(onClick = onExit) { Text(stringResource(R.string.action_done)) } },
             )
         },
     ) { contentPadding ->
@@ -178,46 +190,61 @@ fun ReceiptFormScreen(
         ) {
             val wide = maxWidth >= 820.dp
             val listPane = @Composable {
-                Column(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = {
+                        scope.launch {
+                            refreshing = true
+                            try {
+                                reload()
+                            } finally {
+                                refreshing = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxHeight(),
                 ) {
-                    OutlinedTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        label = { Text("Find MAWB / shipper") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        mawbs
-                            .filter { mawb ->
-                                search.isBlank() ||
-                                    mawb.awbNumber.contains(search, ignoreCase = true) ||
-                                    mawb.shipperName?.contains(search, ignoreCase = true) == true ||
-                                    mawb.consigneeName?.contains(search, ignoreCase = true) == true
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { search = it },
+                            label = { Text(stringResource(R.string.receipt_find_mawb)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            mawbs
+                                .filter { mawb ->
+                                    search.isBlank() ||
+                                        mawb.awbNumber.contains(search, ignoreCase = true) ||
+                                        mawb.shipperName?.contains(search, ignoreCase = true) == true ||
+                                        mawb.consigneeName?.contains(search, ignoreCase = true) == true
+                                }
+                                .forEach { mawb ->
+                                    MawbRow(
+                                        mawb = mawb,
+                                        selected = selected?.id == mawb.id,
+                                        received = mawb.isReceived || receipts.any {
+                                            it.mawbId == mawb.id || it.mawbNumber == mawb.awbNumber
+                                        },
+                                        onClick = { selectMawb(mawb) },
+                                    )
+                                }
+                            if (mawbs.isEmpty() && !loading) {
+                                Text(stringResource(R.string.receipt_no_mawbs), style = MaterialTheme.typography.bodyMedium)
                             }
-                            .forEach { mawb ->
-                                MawbRow(
-                                    mawb = mawb,
-                                    selected = selected?.id == mawb.id,
-                                    received = mawb.isReceived || receipts.any {
-                                        it.mawbId == mawb.id || it.mawbNumber == mawb.awbNumber
-                                    },
-                                    onClick = { selectMawb(mawb) },
-                                )
-                            }
-                        if (mawbs.isEmpty() && !loading) {
-                            Text("No MAWBs are available for this account.", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -287,8 +314,8 @@ private fun ReceiptSheet(
     if (mawb == null) {
         Card {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Select a MAWB", style = MaterialTheme.typography.headlineSmall)
-                Text("Reception starts from the master air waybill: its parties, route and declared pieces seed the sheet.")
+                Text(stringResource(R.string.receipt_select_mawb), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.receipt_select_mawb_hint))
             }
         }
         return
@@ -303,57 +330,57 @@ private fun ReceiptSheet(
             Text(
                 listOfNotNull(
                     mawb.routeLabel,
-                    mawb.pieces?.let { "$it declared pcs" },
+                    mawb.pieces?.let { stringResource(R.string.receipt_declared_pcs, it) },
                     mawb.status,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Text(existing?.stageLabel ?: "Pending reception", style = MaterialTheme.typography.labelLarge)
+        Text(existing?.stageLabel ?: stringResource(R.string.receipt_pending_reception), style = MaterialTheme.typography.labelLarge)
     }
     existing?.let {
         Card {
             Text(
-                "A ${it.stageLabel.lowercase()} receipt already exists for this MAWB. Emitting again supersedes it with a correction.",
+                stringResource(R.string.receipt_existing_warning, it.stageLabel.lowercase()),
                 modifier = Modifier.padding(14.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
     if (isOffline) {
-        Text("Offline · receipts must be emitted online.", color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.receipt_offline), color = MaterialTheme.colorScheme.error)
     }
 
-    SectionTitle("Shipment")
+    SectionTitle(stringResource(R.string.receipt_shipment))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        SheetField("Shipper", draft.shipperName, Modifier.weight(1f)) { onChange(draft.copy(shipperName = it)) }
-        SheetField("Consignee", draft.consigneeName, Modifier.weight(1f)) { onChange(draft.copy(consigneeName = it)) }
-        SheetField("Agent", draft.agentName, Modifier.weight(0.8f)) { onChange(draft.copy(agentName = it)) }
+        SheetField(stringResource(R.string.receipt_shipper), draft.shipperName, Modifier.weight(1f)) { onChange(draft.copy(shipperName = it)) }
+        SheetField(stringResource(R.string.receipt_consignee), draft.consigneeName, Modifier.weight(1f)) { onChange(draft.copy(consigneeName = it)) }
+        SheetField(stringResource(R.string.receipt_agent), draft.agentName, Modifier.weight(0.8f)) { onChange(draft.copy(agentName = it)) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        SheetField("Origin", draft.origin, Modifier.weight(0.6f), transform = { it.uppercase().take(3) }) {
+        SheetField(stringResource(R.string.receipt_origin), draft.origin, Modifier.weight(0.6f), transform = { it.uppercase().take(3) }) {
             onChange(draft.copy(origin = it))
         }
-        SheetField("Destination", draft.destination, Modifier.weight(0.6f), transform = { it.uppercase().take(3) }) {
+        SheetField(stringResource(R.string.receipt_destination), draft.destination, Modifier.weight(0.6f), transform = { it.uppercase().take(3) }) {
             onChange(draft.copy(destination = it))
         }
-        DecimalField("Reported pcs", draft.reportedPieces, Modifier.weight(0.8f)) { onChange(draft.copy(reportedPieces = it)) }
-        DecimalField("AWB greatest lb", draft.greatestWeight, Modifier.weight(1f)) {
+        DecimalField(stringResource(R.string.receipt_reported_pcs), draft.reportedPieces, Modifier.weight(0.8f)) { onChange(draft.copy(reportedPieces = it)) }
+        DecimalField(stringResource(R.string.receipt_greatest_lb), draft.greatestWeight, Modifier.weight(1f)) {
             onChange(draft.copy(greatestWeight = it))
         }
-        DecimalField("Shipper weight", draft.shipperWeight, Modifier.weight(1f)) {
+        DecimalField(stringResource(R.string.receipt_shipper_weight), draft.shipperWeight, Modifier.weight(1f)) {
             onChange(draft.copy(shipperWeight = it))
         }
     }
 
-    SectionTitle("Reservation checklist")
+    SectionTitle(stringResource(R.string.receipt_checklist))
     val flags = listOf(
-        "cashOnly" to "Cash only",
-        "bookedInAcoms" to "Booked in ACOMS",
-        "docsProvided" to "Documents provided",
-        "customsCompleted" to "Export customs completed",
-        "preBuilt" to "Pre-built",
-        "looseTender" to "Loose tender",
+        "cashOnly" to stringResource(R.string.receipt_flag_cash_only),
+        "bookedInAcoms" to stringResource(R.string.receipt_flag_booked_in_acoms),
+        "docsProvided" to stringResource(R.string.receipt_flag_docs_provided),
+        "customsCompleted" to stringResource(R.string.receipt_flag_customs_completed),
+        "preBuilt" to stringResource(R.string.receipt_flag_pre_built),
+        "looseTender" to stringResource(R.string.receipt_flag_loose_tender),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
         flags.take(3).forEach { (key, label) ->
@@ -371,20 +398,20 @@ private fun ReceiptSheet(
     }
 
     if (formConfig.showsSealNumber || formConfig.showsDockBay || draft.sealNumber.isNotBlank()) {
-        SectionTitle("Optional functions")
+        SectionTitle(stringResource(R.string.receipt_optional_functions))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             if (formConfig.showsSealNumber) {
-                SheetField("Seal number", draft.sealNumber, Modifier.weight(1f)) { onChange(draft.copy(sealNumber = it)) }
+                SheetField(stringResource(R.string.receipt_seal_number), draft.sealNumber, Modifier.weight(1f)) { onChange(draft.copy(sealNumber = it)) }
             }
             if (formConfig.showsDockBay) {
-                SheetField("Dock / bay", draft.dockBay, Modifier.weight(1f)) { onChange(draft.copy(dockBay = it)) }
+                SheetField(stringResource(R.string.receipt_dock_bay), draft.dockBay, Modifier.weight(1f)) { onChange(draft.copy(dockBay = it)) }
             }
         }
     }
 
-    SectionTitle("Pieces")
+    SectionTitle(stringResource(R.string.receipt_pieces))
     Text(
-        "Dimensions in inches, scale weight in pounds per piece. Chargeable per row = greater of scaled and dimensional weight.",
+        stringResource(R.string.receipt_pieces_hint),
         style = MaterialTheme.typography.bodySmall,
     )
     draft.pieces.forEachIndexed { index, piece ->
@@ -403,20 +430,20 @@ private fun ReceiptSheet(
         ) {
             Icon(Icons.Outlined.Inventory, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Add piece row")
+            Text(stringResource(R.string.receipt_add_piece))
         }
-        TextButton(onClick = { onChange(draft.copy(pieces = emptyList())) }) { Text("Clear rows") }
+        TextButton(onClick = { onChange(draft.copy(pieces = emptyList())) }) { Text(stringResource(R.string.receipt_clear_rows)) }
     }
 
     Card {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Totals", fontWeight = FontWeight.SemiBold)
-            Text("Pieces: ${draft.totalPieces}")
-            Text("Actual: ${fmt(draft.actualLbs)} lb · ${fmt(draft.actualKg)} kg")
-            Text("Chargeable: ${fmt(draft.chargeableLbs)} lb · ${fmt(draft.chargeableKg)} kg")
+            Text(stringResource(R.string.receipt_totals), fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.receipt_totals_pieces, draft.totalPieces.toString()))
+            Text(stringResource(R.string.receipt_totals_actual, fmt(draft.actualLbs), fmt(draft.actualKg)))
+            Text(stringResource(R.string.receipt_totals_chargeable, fmt(draft.chargeableLbs), fmt(draft.chargeableKg)))
             if (draft.declaredPiecesMismatch) {
                 Text(
-                    "Captured pieces differ from the ${draft.reportedPieces} declared on the MAWB.",
+                    stringResource(R.string.receipt_pieces_mismatch, draft.reportedPieces),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -424,32 +451,32 @@ private fun ReceiptSheet(
         }
     }
 
-    SectionTitle("Handover")
+    SectionTitle(stringResource(R.string.receipt_handover))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        SheetField("Delivered by", draft.deliveredByName, Modifier.weight(1f)) {
+        SheetField(stringResource(R.string.receipt_delivered_by), draft.deliveredByName, Modifier.weight(1f)) {
             onChange(draft.copy(deliveredByName = it))
         }
-        SheetField("ID number", draft.deliveredByIdNum, Modifier.weight(0.7f)) {
+        SheetField(stringResource(R.string.receipt_id_number), draft.deliveredByIdNum, Modifier.weight(0.7f)) {
             onChange(draft.copy(deliveredByIdNum = it))
         }
-        SheetField("Received by", draft.receivedByName, Modifier.weight(1f)) {
+        SheetField(stringResource(R.string.receipt_received_by), draft.receivedByName, Modifier.weight(1f)) {
             onChange(draft.copy(receivedByName = it))
         }
-        SheetField("ID number", draft.receivedByIdNum, Modifier.weight(0.7f)) {
+        SheetField(stringResource(R.string.receipt_id_number), draft.receivedByIdNum, Modifier.weight(0.7f)) {
             onChange(draft.copy(receivedByIdNum = it))
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        SheetField("Broker", draft.brokerName, Modifier.weight(1f)) { onChange(draft.copy(brokerName = it)) }
-        SheetField("Broker ID", draft.brokerIdNum, Modifier.weight(0.7f)) { onChange(draft.copy(brokerIdNum = it)) }
-        SheetField("Dock signature ref", draft.dockSignature, Modifier.weight(1f)) {
+        SheetField(stringResource(R.string.receipt_broker), draft.brokerName, Modifier.weight(1f)) { onChange(draft.copy(brokerName = it)) }
+        SheetField(stringResource(R.string.receipt_broker_id), draft.brokerIdNum, Modifier.weight(0.7f)) { onChange(draft.copy(brokerIdNum = it)) }
+        SheetField(stringResource(R.string.receipt_dock_signature), draft.dockSignature, Modifier.weight(1f)) {
             onChange(draft.copy(dockSignature = it))
         }
     }
-    SheetField("Observations", draft.observations, Modifier.fillMaxWidth(), minLines = 2) {
+    SheetField(stringResource(R.string.receipt_observations), draft.observations, Modifier.fillMaxWidth(), minLines = 2) {
         onChange(draft.copy(observations = it))
     }
-    SheetField("Remarks", draft.remarks, Modifier.fillMaxWidth(), minLines = 2) {
+    SheetField(stringResource(R.string.receipt_remarks), draft.remarks, Modifier.fillMaxWidth(), minLines = 2) {
         onChange(draft.copy(remarks = it))
     }
 
@@ -461,7 +488,7 @@ private fun ReceiptSheet(
         } else {
             Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (existing == null) "Emit receipt" else "Emit correction")
+            Text(stringResource(if (existing == null) R.string.receipt_emit else R.string.receipt_emit_correction))
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -477,23 +504,29 @@ private fun PieceRowEditor(
     Card {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Row ${index + 1}", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.receipt_row, index + 1), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 IconButton(onClick = onRemove) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove row")
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.receipt_remove_row))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                DecimalField("Pieces", piece.pieces, Modifier.weight(0.8f)) { onChange(piece.copy(pieces = it)) }
-                DecimalField("L in", piece.length, Modifier.weight(1f)) { onChange(piece.copy(length = it)) }
-                DecimalField("W in", piece.width, Modifier.weight(1f)) { onChange(piece.copy(width = it)) }
-                DecimalField("H in", piece.height, Modifier.weight(1f)) { onChange(piece.copy(height = it)) }
-                DecimalField("Scale lb/pc", piece.scaleLbs, Modifier.weight(1.1f)) {
+                DecimalField(stringResource(R.string.receipt_piece_pieces), piece.pieces, Modifier.weight(0.8f)) { onChange(piece.copy(pieces = it)) }
+                DecimalField(stringResource(R.string.receipt_piece_length), piece.length, Modifier.weight(1f)) { onChange(piece.copy(length = it)) }
+                DecimalField(stringResource(R.string.receipt_piece_width), piece.width, Modifier.weight(1f)) { onChange(piece.copy(width = it)) }
+                DecimalField(stringResource(R.string.receipt_piece_height), piece.height, Modifier.weight(1f)) { onChange(piece.copy(height = it)) }
+                DecimalField(stringResource(R.string.receipt_piece_scale), piece.scaleLbs, Modifier.weight(1.1f)) {
                     onChange(piece.copy(scaleLbs = it))
                 }
             }
             Text(
-                "Volume ${fmt(piece.volume)} in³ · dim ${fmt(piece.dimLbs)} lb / ${fmt(piece.dimKg)} kg · " +
-                    "scaled ${fmt(piece.scaleLbsTotal)} lb · chargeable ${fmt(piece.chargeableLbs)} lb",
+                stringResource(
+                    R.string.receipt_piece_volume,
+                    fmt(piece.volume),
+                    fmt(piece.dimLbs),
+                    fmt(piece.dimKg),
+                    fmt(piece.scaleLbsTotal),
+                    fmt(piece.chargeableLbs),
+                ),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -567,16 +600,16 @@ private fun MawbRow(mawb: MawbSummary, selected: Boolean, received: Boolean, onC
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Received", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.receipt_received), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
             Text(
                 listOfNotNull(
                     mawb.routeLabel,
-                    mawb.pieces?.let { "$it pcs" },
+                    mawb.pieces?.let { stringResource(R.string.receipt_mawb_pcs, it) },
                     mawb.shipperName,
-                    if (selected) "selected" else null,
+                    if (selected) stringResource(R.string.receipt_selected) else null,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
             )
