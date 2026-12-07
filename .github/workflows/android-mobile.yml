@@ -6,12 +6,12 @@ on:
     branches: [main, develop]
     paths:
       - 'mobile-kmp/**'
-      - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/android-mobile.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'mobile-kmp/**'
-      - '.github/workflows/mobile-ci.yml'
+      - '.github/workflows/android-mobile.yml'
   workflow_dispatch:
 
 permissions:
