@@ -1,6 +1,36 @@
+# Gradle / Kotlin
 .gradle/
+.kotlin/
+build/
 **/build/
-local.properties
+captures/
+*.hprof
+
+# IDE
 .idea/
 *.iml
+*.ipr
+*.iws
+
+# Ruta local del SDK de Android (contiene rutas absolutas de la máquina)
+local.properties
+
+# Material de firma: nunca se versiona
+*.jks
+*.keystore
+keystore.properties
+
+# Artefactos instalables
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# iOS (Xcode)
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Sistema
 .DS_Store
+Thumbs.db
