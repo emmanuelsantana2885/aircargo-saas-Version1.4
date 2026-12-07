@@ -26,6 +26,29 @@ These three commands are the gate for every change; the last recorded run and it
 
 Test results land in `shared/build/test-results/` (`TEST-*.xml`, one suite per file) and lint in `androidApp/build/reports/lint-results-debug.txt`. CI keeps uploads for 7 days because build artifacts expire faster than anyone expects.
 
+## Medición en emulador
+
+El arranque se mide con un script que ya está en el repo, para que cada fase se compare contra la misma vara y no contra impresiones:
+
+```shell
+export ANDROID_HOME=$HOME/Android/Sdk
+$ANDROID_HOME/emulator/emulator -avd AirCargo_Tablet_API_37.0 \
+  -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -no-audio &
+adb wait-for-device
+./gradlew :androidApp:assembleDebug
+./scripts/measure-startup.sh            # 5 arranques fríos + 3 calientes
+COLD_RUNS=10 ./scripts/measure-startup.sh
+```
+
+El script descarta cualquier muestra cuyo `LaunchState` no sea `COLD`, informa mediana y rango, el PSS tras arrancar y los crashes/ANR de la sesión.
+
+Dos cosas que cuestan tiempo si se redescubren a mano:
+
+- Con la GPU del host (`-gpu host`) el emulador de esta máquina muere con *«Your GPU cannot be used for hardware rendering»*; hay que usar `-gpu swiftshader_indirect` y `-no-window`.
+- Nunca uses `pkill -f "qemu-system-x86_64"`: el patrón aparece en la propia línea de comandos y el `pkill` se mata a sí mismo. Usa `pkill -f "[q]emu-system-x86_64"`.
+
+Los números del emulador son una **vara de regresión**, no la certificación de NFR-01: la tablet de referencia y `Macrobenchmark` llegan en F20.
+
 ## Version and release policy
 
 `versionCode` / `versionName` live in `androidApp/build.gradle.kts` and follow semantic versioning bound to the delivery phases:

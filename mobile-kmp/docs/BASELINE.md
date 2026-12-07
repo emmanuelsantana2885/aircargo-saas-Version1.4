@@ -101,25 +101,58 @@ sólo conserva `main`.
 | Compose BOM | 2025.11.00 |
 | Sistema | Linux (x86_64) |
 
-## 5. Limitaciones registradas
+## 5. Arranque medido en emulador
 
-1. **Sin medición de arranque.** No hay emulador ni dispositivo conectado, así
-   que no se miden tiempo de arranque en frío, memoria ni fotogramas perdidos.
-   El plan lo dejaba como riesgo conocido; el CI baja el riesgo de regresión
-   funcional, no de rendimiento. La primera medición real se hará cuando exista
-   un AVD estable y se anotará aquí como segunda columna.
+Primera medición real de la línea base. No sustituye a NFR-01 (≤ 2,5 s en la
+tablet de referencia con Macrobenchmark, F20): es la vara de regresión de esta
+máquina, repetible con `./scripts/measure-startup.sh`.
+
+**Dispositivo:** AVD `AirCargo_Tablet_API_37.0` · `sdk_gphone64_x86_64` · API 37 ·
+1920 × 1200 @ 240 dpi · renderizado software (`swiftshader_indirect`, sin ventana).
+**Método:** `am start -W`; `TotalTime` es el tiempo hasta el primer fotograma.
+Frío = proceso muerto antes de cada corrida (`force-stop` + `am kill`); caliente =
+proceso vivo y actividad en segundo plano. Se descarta cualquier muestra cuyo
+`LaunchState` no sea `COLD`.
+
+| Métrica | Valor |
+|---------|-------|
+| Arranque frío (mediana de 5) | **1.177 ms** |
+| Arranque frío (min–max) | 1.171–1.240 ms |
+| Arranque caliente (mediana de 3) | **40 ms** |
+| PSS tras arrancar | 115.298 KB (≈ 113 MiB) |
+| Crashes / ANR durante la medición | **0** |
+
+Muestras frías (ms): 1.171 · 1.177 · 1.177 · 1.181 · 1.240.
+El primer arranque tras instalar el APK, con el perfil aún sin asentar, dio
+1.861 ms; por eso la muestra se toma con la app ya instalada.
+
+Lo que la medición demuestra, y lo que no:
+
+- **Sí:** el APK instala, arranca, dibuja la pantalla de acceso y no lanza
+  excepción ni ANR; el arranque es medible y estable (±5 % entre corridas), así
+  que sirve para detectar regresiones en las fases siguientes.
+- **No:** el emulador con renderizado software no representa el coste de GPU de
+  una tablet real, y el APK es de debug (sin R8 ni baseline profile). El número
+  no certifica NFR-01; eso llega en F20.
+
+## 6. Limitaciones registradas
+
+1. **Arranque medido solo en emulador.** Hay cifra y es repetible (§5), pero no
+   hay dispositivo físico ni emulador de referencia homologado: el coste de GPU
+   y el perfil de CPU de una tablet real no están representados. F20 mide con
+   Macrobenchmark en el equipo de referencia.
 2. **Targets iOS omitidos.** `allTests` marca `iosArm64` e `iosSimulatorArm64`
    como SKIPPED en Linux. Compilar u operar iOS exige macOS con Xcode.
-3. **PR de prueba no ejecutado.** El DoD pedía un PR que rompiera un test para
-   ver el pipeline en rojo. No se creó porque el repo local no tiene remoto
-   configurado desde esta máquina; queda como verificación pendiente del primer
-   PR real. El workflow sí falla cuando una tarea falla: no hay `continue-on-error`
-   ni pasos tolerantes.
+3. **Prueba del gate en rojo hecha sin PR.** Se verificó con una rama desechable
+   publicada como `develop` (el push solo dispara en `main` y `develop`) y se
+   eliminó después; no se abrió un PR real porque `gh` no está autenticado en
+   esta máquina. El efecto comprobado es el mismo: un test roto deja el pipeline
+   en rojo y omite lint y APK.
 4. **APK sin firmar más allá de debug.** La política de firma y los códigos de
    versión están documentados en el README; el keystore de release no existe aún
    y no debe versionarse.
 
-## 6. Qué debe seguir igual
+## 7. Qué debe seguir igual
 
 - `:shared:allTests` en verde y por encima de 32 tests: cada fase que añada
   lógica de dominio añade pruebas, no reemplaza.
