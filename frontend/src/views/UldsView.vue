@@ -7,7 +7,7 @@
           <p class="ds-subtitle">{{ t('ulds.subtitle') }}</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="uld-header-controls flex items-center gap-2 flex-wrap">
         <span v-if="pendingReceiptCount > 0"
           class="text-[13px] font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg">
           &#9888; {{ t('ulds.pendingReceipts', { n: pendingReceiptCount }) }}
@@ -39,7 +39,9 @@
           </div>
         </FilterBar>
         <button @click="createNewBlankUld"
-          class="ds-btn-primary">
+          :disabled="!flightFilterId.value"
+          class="ds-btn-primary" :class="{ 'opacity-50 cursor-not-allowed': !flightFilterId.value }"
+          :title="!flightFilterId.value ? t('ulds.selectFlightFirst') : ''">
           <span class="text-[12px] font-sans">&#65291;</span> {{ t('ulds.createUld') }}
         </button>
       </div>
@@ -70,18 +72,23 @@
     </div>
 
     <section class="ds-table-section mb-1.5">
-      <EmptyState v-if="appStore.loading && !localUlds.length" :title="t('ulds.loading')" loading />
-
-      <EmptyState v-else-if="filteredUlDs.length === 0" :title="t('ulds.emptyCreate')" :hint="t('ulds.emptyHint')" :icon="icons.Package">
-        <button @click="createNewBlankUld" class="ds-btn-primary mt-1">
-          <span class="text-[12px] font-sans">&#65291;</span> {{ t('ulds.createUld') }}
-        </button>
-      </EmptyState>
-
-      <div v-else class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+      <div>
+        <div v-show="viewMode === 'loading'" class="flex-1 min-h-0 flex flex-col items-center justify-center pt-20 px-6">
+          <EmptyState :title="t('ulds.loading')" loading />
+        </div>
+        <div v-show="viewMode === 'selectFlight'" class="flex-1 min-h-0 flex flex-col items-center justify-center pt-20 px-6">
+          <EmptyState :title="t('ulds.selectFlight')" :hint="t('ulds.selectFlightHint')" :icon="icons.PlaneDeparture" />
+        </div>
+        <div v-show="viewMode === 'empty'" class="flex-1 min-h-0 flex flex-col items-center justify-center pt-20 px-6">
+          <EmptyState :title="t('ulds.emptyCreate')" :hint="t('ulds.emptyHint')" :icon="icons.Package">
+            <button @click="createNewBlankUld" class="ds-btn-primary mt-1">
+              <span class="text-[12px] font-sans">&#65291;</span> {{ t('ulds.createUld') }}
+            </button>
+          </EmptyState>
+        </div>
+        <div v-show="viewMode === 'panel'" class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
         <div ref="detailPanel" class="ds-split-detail">
-          <template v-if="expandedUld">
-            <div v-for="uld in [expandedUld]" :key="'f-'+uld.uid" class="p-4">
+            <div v-for="uld in expandedUld ? [expandedUld] : []" :key="'f-'+uld.uid" class="p-4">
               <div class="uld-sheet ds-form-sheet max-w-5xl mx-auto p-3 pb-44 md:p-6 md:pb-44 lg:p-6 lg:pb-6 font-mono text-sm relative">
                   <div class="ds-form-head">
                     <span class="ds-form-eyebrow">{{ t('ulds.palletSheetHeader') }}</span>
@@ -560,15 +567,14 @@
                 </div>
               </div>
             </div>
-          </template>
 
           <EmptyState v-if="!expandedUldId" :title="t('ulds.selectToEdit')" :hint="t('ulds.selectHint')" :icon="icons.Package" />
         </div>
 
         <aside class="shrink-0 w-full lg:w-[420px] border-t-2 lg:border-t-0 lg:border-l-2 border-strong bg-surface-hover/60 flex flex-col min-h-0">
-          <div class="flex items-center gap-2 px-3 pt-2 pb-1.5 shrink-0 flex-wrap">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-secondary">{{ t('ulds.summary') }}</span>
-            <span class="ds-chip !py-0 !px-1.5 text-[10px]">{{ t('ulds.listCount', filteredUlDs.length) }}</span>
+          <div class="uld-aside-head shrink-0">
+            <span class="uld-aside-title">{{ t('ulds.summary') }}</span>
+            <span class="uld-aside-chip">{{ t('ulds.listCount', filteredUlDs.length) }}</span>
             <span v-if="fullUldCount > 0" class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 rounded uppercase border border-emerald-200 bg-emerald-50 text-emerald-700">
               &#10003; {{ t('ulds.fullCount', fullUldCount) }}
             </span>
@@ -577,65 +583,63 @@
             </span>
             <span class="ml-auto text-[9px] font-bold uppercase tracking-wider text-tertiary" title="Ordenados por peso bruto desc">&#8595; {{ t('ulds.byGross') }}</span>
           </div>
-          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-1.5 pb-2 flex flex-col gap-1 content-start">
+          <div class="uld-aside-list">
             <div v-for="uld in sortedUlDsByGross" :key="uld.uid"
               @click="openUldContextMenu(uld, $event)"
               @contextmenu.prevent="openUldContextMenu(uld, $event)"
-              class="ds-list-card flex-wrap cursor-pointer"
-              :class="[expandedUldId === uld.uid
-                ? 'border-slate-950 ring-1 ring-slate-950 row-selected'
-                : 'border-strong hover:border-slate-400 hover:shadow-sm',
-                uld._isFirstDated ? 'border-t-2 border-t-slate-950 mt-1' : '',
-                uld.volumePct >= 100 ? 'border-emerald-300 ring-1 ring-emerald-100' : '']"
+              class="uld-aside-card cursor-pointer"
+              :class="[expandedUldId === uld.uid ? 'row-selected' : '',
+                uld._isFirstDated ? 'border-t-2' : '',
+                uld.volumePct >= 100 ? 'border-emerald-300' : '']"
               :style="uldStatusBorderStyle(uld.status)">
 
-              <span class="text-[13px] font-bold text-primary font-mono truncate min-w-0 leading-tight flex items-center gap-1.5 flex-1">
-                {{ uld.uldNumber || t('ulds.newUld') }}
-                <span v-if="uldAgeInDays(uld.createdAt) !== null"
-                  class="text-[10px] font-bold px-1 py-px rounded leading-none"
-                  :class="uldAgeBadgeClass(uldAgeInDays(uld.createdAt))">
-                  {{ uldAgeInDays(uld.createdAt) }}d
+                <span class="uld-aside-number flex items-center gap-1.5">
+                  {{ uld.uldNumber || t('ulds.newUld') }}
+                  <span v-if="uldAgeInDays(uld.createdAt) !== null"
+                    class="age-badge"
+                    :class="uldAgeInDays(uld.createdAt) < 7 ? 'uld-age-new' : uldAgeInDays(uld.createdAt) <= 30 ? 'uld-age-mid' : 'uld-age-old'">
+                    {{ uldAgeInDays(uld.createdAt) }}d
+                  </span>
                 </span>
-              </span>
-              <span class="text-[10px] font-bold px-1 py-px rounded uppercase whitespace-nowrap leading-none shrink-0"
-                :class="statusBadgeClass(uld.status)">{{ t('ulds.status.' + uld.status) }}</span>
-              <button type="button" class="shrink-0 w-6 h-6 flex items-center justify-center rounded hover:bg-surface-hover text-secondary"
-                :title="t('ulds.contextMenu.title')" :aria-label="t('ulds.contextMenu.title')"
-                aria-haspopup="menu" @click.stop="openUldContextMenu(uld, $event)">
-                <span class="text-[16px] leading-none font-bold tracking-tighter" aria-hidden="true">&#8942;</span>
-              </button>
+                <span class="uld-aside-status" :class="statusBadgeClass(uld.status)">{{ t('ulds.status.' + uld.status) }}</span>
+                <button type="button" class="shrink-0 w-6 h-6 flex items-center justify-center rounded hover:bg-surface-hover text-secondary"
+                  :title="t('ulds.contextMenu.title')" :aria-label="t('ulds.contextMenu.title')"
+                  aria-haspopup="menu" @click.stop="openUldContextMenu(uld, $event)">
+                  <span class="text-[16px] leading-none font-bold tracking-tighter" aria-hidden="true">&#8942;</span>
+                </button>
 
-              <div class="flex items-center gap-x-2 text-[11px] font-mono text-secondary truncate w-full leading-tight min-w-0">
-                <span class="font-bold text-slate-700 tabular-nums">{{ Number(uld.grossWeightLbs || 0).toLocaleString() }} lb</span>
-                <span class="text-tertiary">|</span>
-                <span class="truncate">{{ flightLabel(uld) }}</span>
-                <span v-if="uld.route" class="text-tertiary truncate">{{ uld.route.replace(' -> ', '→') }}</span>
-                <span class="text-tertiary">·</span>
-                <span class="shrink-0">{{ t('ulds.mawbCount', (uld.mawbs || []).length) }}</span>
-              </div>
-
-              <div class="flex items-center gap-x-1.5 text-[10px] font-mono text-secondary truncate w-full leading-tight min-w-0">
-                <span class="whitespace-nowrap shrink-0">{{ t('ulds.form.weighedBy') }}: <b class="text-slate-700">{{ uld.weighedBy || '—' }}</b></span>
-                <span class="text-tertiary">|</span>
-                <span class="whitespace-nowrap shrink-0">{{ t('ulds.form.loadedBy') }}: <b class="text-slate-700">{{ uld.loadedBy || '—' }}</b></span>
-                <span class="text-tertiary">|</span>
-                <span class="truncate">{{ t('ulds.form.sealedBy') }}: <b class="text-slate-700 truncate">{{ uld.confirmedWith || '—' }}</b></span>
-              </div>
-
-              <div class="flex items-center gap-1 w-full">
-                <div class="flex-1 h-[3px] bg-surface-hover rounded-full overflow-hidden">
-                  <div class="h-full rounded-full transition-all duration-300"
-                    :class="uld.volumePct >= 100 ? 'bg-emerald-500' : uld.volumePct >= 90 ? 'bg-slate-600' : 'bg-slate-950'"
-                    :style="{ width: Math.min(uld.volumePct, 100) + '%' }"></div>
+                <div class="uld-aside-meta">
+                  <div class="flex items-center gap-x-2 truncate">
+                    <span class="weight">{{ Number(uld.grossWeightLbs || 0).toLocaleString() }} lb</span>
+                    <span class="text-tertiary">|</span>
+                    <span class="flight truncate">{{ flightLabel(uld) }}</span>
+                    <span v-if="uld.route" class="text-tertiary truncate">{{ uld.route.replace(' -> ', '→') }}</span>
+                    <span class="text-tertiary">·</span>
+                    <span class="shrink-0">{{ t('ulds.mawbCount', (uld.mawbs || []).length) }}</span>
+                  </div>
+                  <div class="operators truncate">
+                    <span class="whitespace-nowrap shrink-0">{{ t('ulds.form.weighedBy') }}: <b>{{ uld.weighedBy || '—' }}</b></span>
+                    <span class="text-tertiary">|</span>
+                    <span class="whitespace-nowrap shrink-0">{{ t('ulds.form.loadedBy') }}: <b>{{ uld.loadedBy || '—' }}</b></span>
+                    <span class="text-tertiary">|</span>
+                    <span class="truncate">{{ t('ulds.form.sealedBy') }}: <b class="truncate">{{ uld.confirmedWith || '—' }}</b></span>
+                  </div>
                 </div>
-                <span class="text-[12px] font-mono font-bold leading-none"
-                  :class="uld.volumePct >= 100 ? 'text-emerald-600' : 'text-tertiary'">{{ uld.volumePct }}%</span>
-              </div>
+
+                <div class="uld-aside-progress">
+                  <div class="track">
+                    <div class="bar"
+                      :class="uld.volumePct >= 100 ? 'bg-emerald-500' : uld.volumePct >= 90 ? 'bg-slate-600' : 'bg-slate-950'"
+                      :style="{ width: Math.min(uld.volumePct, 100) + '%' }"></div>
+                  </div>
+                  <span class="pct" :class="uld.volumePct >= 100 ? 'text-emerald-600' : 'text-tertiary'">{{ uld.volumePct }}%</span>
+                </div>
             </div>
           </div>
         </aside>
       </div>
-    </section>
+    </div>
+  </section>
 
     <Teleport to="body">
       <div v-if="uldMenuOpen && uldMenuUld" ref="uldMenuRef"
@@ -853,11 +857,18 @@ const flightFilterId = ref('')
 // ULDs crudos del vuelo filtrado (cargados aparte para no pisar appStore.ulds).
 const planUlds = ref([])
 
+function formatDateShort(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return d.toLocaleDateString('es-DO', { year: 'numeric', month: '2-digit', day: '2-digit' })
+}
+
 function flightOptionLabel(f) {
   if (!f) return ''
   const code = airlineCodeById(f.airlineId)
   const route = f.origin && f.destination ? ` (${f.origin}\u2192${f.destination})` : ''
-  return `${code}-${f.flightNumber || ''}${route}`
+  const date = f.flightDate ? ` · ${formatDateShort(f.flightDate)}` : ''
+  return `${code}-${f.flightNumber || ''}${route}${date}`
 }
 
 const flightOptions = computed(() => {
@@ -960,6 +971,15 @@ const filteredUlDs = computed(() => {
 
 const fullUldCount = computed(() => filteredUlDs.value.filter(u => u.volumePct >= 100).length)
 const nearFullUldCount = computed(() => filteredUlDs.value.filter(u => u.volumePct >= 90 && u.volumePct < 100).length)
+
+// Modo de vista del panel principal (solo uno visible a la vez):
+// loading → selectFlight → empty → panel
+const viewMode = computed(() => {
+  if (appStore.loading && !localUlds.value.length) return 'loading'
+  if (!flightFilterId.value) return 'selectFlight'
+  if (filteredUlDs.value.length === 0) return 'empty'
+  return 'panel'
+})
 
 const scanStepLabel = computed(() => {
   const map = { uld: t('ulds.scan.stepUld'), seal: t('ulds.scan.stepSeal'), mawb: t('ulds.scan.stepMawb') }
@@ -1818,13 +1838,6 @@ function uldAgeInDays(createdAt) {
   return Math.floor((now - created) / (1000 * 60 * 60 * 24))
 }
 
-function uldAgeBadgeClass(days) {
-  if (days === null) return ''
-  if (days < 7) return 'bg-surface-hover text-secondary border border-strong'
-  if (days <= 30) return 'bg-surface-hover text-secondary border border-strong'
-  return 'bg-surface-hover text-secondary border border-strong'
-}
-
 function uldStatusBorderStyle(status) {
   const map = {
     SEALED: 'border-l-2 border-l-amber-400',
@@ -2029,4 +2042,174 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   outline: none;
 }
 .uld-ctx-item:active { background: var(--surface-hover-strong, #e2e8f0); }
+
+/* ── Mejoras visuales: vista ULD (aside + header) ────────────────────────── */
+
+/* Header: grupo de controles más aireado y el filtro de vuelo destacado */
+.uld-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.uld-header-controls .ds-input {
+  min-width: 200px;
+}
+.uld-header-controls .ds-btn-primary {
+  min-height: 40px;
+}
+
+/* Aside: cabecera de resumen */
+.uld-aside-head {
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-strong, #cbd5e1);
+  background: var(--surface, #fff);
+  flex-shrink: 0;
+}
+.uld-aside-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3, #94a3b8);
+}
+.uld-aside-chip {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+
+/* Aside: lista de cards */
+.uld-aside-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 1px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Card del ULD en el aside: jerarquía clara y hover suave */
+.uld-aside-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-height: 108px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.1s ease;
+  cursor: pointer;
+}
+.uld-aside-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong, #cbd5e1);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.10);
+}
+.uld-aside-card:active {
+  background: var(--surface-hover, #f1f5f9);
+}
+.uld-aside-card.row-selected {
+  border-color: var(--text, #0f172a);
+  box-shadow: 0 0 0 1px var(--text, #0f172a);
+  background: #f8fafc;
+}
+.uld-aside-card .border-t-2 {
+  border-top-width: 2px;
+}
+
+/* Número de ULD grande y legible */
+.uld-aside-number {
+  font-family: var(--font-family-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+.uld-aside-number .age-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  line-height: 1;
+  vertical-align: 1px;
+}
+
+/* Estado del ULD (chip) */
+.uld-aside-status {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1.5px 6px;
+  border-radius: 6px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Línea de datos (peso + vuelo + operadores) */
+.uld-aside-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10px;
+  font-family: var(--font-family-mono);
+  color: var(--muted, #52617a);
+}
+.uld-aside-meta .weight {
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  font-variant-numeric: tabular-nums;
+}
+.uld-aside-meta .flight {
+  color: var(--text-3, #94a3b8);
+}
+.uld-aside-meta .operators {
+  color: var(--text-3, #94a3b8);
+  line-height: 1.3;
+}
+.uld-aside-meta .operators b {
+  color: var(--text, #0f172a);
+}
+
+/* Barra de progreso de volumen en el aside */
+.uld-aside-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.uld-aside-progress .track {
+  flex: 1;
+  height: 5px;
+  background: var(--surface-hover, #f1f5f9);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.uld-aside-progress .bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+.uld-aside-progress .pct {
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-family-mono);
+  white-space: nowrap;
+}
+
+/* Badge de edad del ULD */
+.uld-age-new { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.uld-age-mid { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.uld-age-old { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 </style>

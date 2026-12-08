@@ -112,9 +112,7 @@
               <td class="text-right">
                 <div class="flex gap-1 justify-end flex-wrap">
                   <button @click="startEdit(user)" class="ds-btn-secondary !px-2 !py-1 !text-[12px]">{{ t('common.edit') }}</button>
-                  <button @click="resetPass(user)" class="ds-btn-secondary !px-2 !py-1 !text-[12px]">{{ t('settings.users.resetPassword') }}</button>
-                  <button @click="genTempPassword(user)"
-                    class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-accent-soft text-accent-strong">{{ t('settings.users.genTemp') }}</button>
+                  <button @click="resetUserPassword(user)" class="ds-btn-secondary !px-2 !py-1 !text-[12px]">{{ t('settings.users.resetPassword') }}</button>
                   <template v-if="user.mfaEnabled">
                     <button v-if="!user.mfaLocked" @click="lockMfaUser(user)"
                       class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-red-50 text-red-800">{{ t('settings.users.lockMfa') }}</button>
@@ -122,9 +120,9 @@
                       class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-50 text-green-900">{{ t('settings.users.unlockMfa') }}</button>
                     <button @click="disableMfaUser(user)"
                       class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-red-50 text-red-800">{{ t('settings.users.disableMfa') }}</button>
-                    <button @click="resetMfaUser(user)"
-                      class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-amber-50 text-amber-900"
-                      :title="t('settings.users.resetMfaHint')">{{ t('settings.users.resetMfa') }}</button>
+                    <button @click="user.mfaEnabled ? resetMfaUser(user) : openMfaSetup(user)"
+                    class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-amber-50 text-amber-900"
+                    :title="user.mfaEnabled ? t('settings.users.resetMfaHint') : t('settings.users.enableMfaHint')">{{ t('settings.users.resetMfa') }}</button>
                   </template>
                   <button v-if="!user.mfaEnabled" @click="openMfaSetup(user)"
                     class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-50 text-green-900">{{ t('settings.users.enableMfa') }}</button>
@@ -266,32 +264,32 @@
         </div>
       </div>
 
-      <!-- Temp Password modal -->
-      <div v-if="showTempPassword" class="ds-modal-backdrop">
+      <!-- Reset link modal -->
+      <div v-if="showResetLink" class="ds-modal-backdrop">
         <div class="ds-modal-panel max-w-sm">
           <div class="ds-modal-header">
-            <h2 class="ds-modal-title">{{ t('settings.users.tempPassword.title') }}</h2>
+            <h2 class="ds-modal-title">{{ t('settings.users.resetLink.title') }}</h2>
           </div>
           <div class="p-6">
             <p class="text-[13px] mb-4 text-secondary">
-              {{ t('settings.users.tempPassword.share') }}
+              {{ t('settings.users.resetLink.share') }}
             </p>
             <div class="mb-4 p-3 rounded-lg bg-green-50 border border-green-200">
-              <label class="block text-[12px] font-medium mb-1 text-green-800">{{ t('settings.users.tempPassword.label') }}</label>
+              <label class="block text-[12px] font-medium mb-1 text-green-800">{{ t('settings.users.resetLink.label') }}</label>
               <div class="flex items-center gap-2">
                 <code class="flex-1 text-sm font-mono break-all px-2 py-1 rounded bg-white text-green-800 border border-green-200">
-                  {{ generatedPassword }}
+                  {{ resetLink }}
                 </code>
-                <button @click="copyPassword"
+                <button @click="copyResetLink"
                   class="px-2 py-1 rounded text-[12px] font-medium transition-all hover:brightness-110 bg-green-100 text-green-900">
                   {{ t('common.copy') }}
                 </button>
               </div>
             </div>
             <p class="text-[12px] mb-4 text-tertiary">
-              {{ t('settings.users.tempPassword.mustChange') }}
+              {{ t('settings.users.resetLink.mustChange') }}
             </p>
-            <button @click="showTempPassword = false" class="ds-btn-primary w-full justify-center">
+            <button @click="showResetLink = false" class="ds-btn-primary w-full justify-center">
               {{ t('common.close') }}
             </button>
           </div>
@@ -1984,11 +1982,14 @@ async function removeUser(user) {
   } catch (e) { toast.error(extractError(e)) }
 }
 
-async function resetPass(user) {
+async function resetUserPassword(user) {
   if (!(await confirm({ message: t('settings.users.resetPasswordConfirm'), danger: true }))) return
   try {
-    await usersApi.resetPassword(user.id)
+    const res = await usersApi.resetPassword(user.id)
+    resetLink.value = res.data.resetLink
+    showResetLink.value = true
     await loadUsers()
+    toast.success(t('settings.users.toast.passwordReset'))
   } catch (e) { toast.error(extractError(e)) }
 }
 
@@ -1997,8 +1998,8 @@ const mfaSetupUser = ref(null)
 const mfaSecret = ref('')
 const mfaOtpAuthUrl = ref('')
 const mfaVerifyCode = ref('')
-const showTempPassword = ref(false)
-const generatedPassword = ref('')
+const showResetLink = ref(false)
+const resetLink = ref('')
 
 async function openMfaSetup(user) {
   try {
@@ -2118,20 +2119,10 @@ async function removeSite(site) {
   } catch (e) { toast.error(extractError(e)) }
 }
 
-async function genTempPassword(user) {
-  if (!(await confirm({ message: t('settings.users.confirmGenTemp'), danger: true }))) return
+async function copyResetLink() {
   try {
-    const res = await usersApi.generateResetLink(user.id)
-    generatedPassword.value = res.data.resetLink
-    showTempPassword.value = true
-    await loadUsers()
-  } catch (e) { toast.error(extractError(e)) }
-}
-
-async function copyPassword() {
-  try {
-    await navigator.clipboard.writeText(generatedPassword.value)
-    toast.success(t('settings.users.toast.passwordCopied'))
+    await navigator.clipboard.writeText(resetLink.value)
+    toast.success(t('settings.users.toast.linkCopied'))
   } catch {
     toast.error(t('settings.users.toast.copyFailed'))
   }

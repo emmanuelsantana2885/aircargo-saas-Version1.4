@@ -1849,9 +1849,24 @@ const mawbOperationalStatusMap = computed(() => {
 
 // ── Cola de MAWBs pendientes de recepción (selector "Cargar de la cola") ──
 const pendingMawbQueue = computed(() => {
+  // MAWBs que ya tienen un recibo activo (no borrador, no supersedeado)
+  const receiptedMawbIds = new Set()
+  for (const r of store.receipts || []) {
+    if (r.superseded || isDraftReceipt(r)) continue
+    const mid = r.mawb?.id || r.mawbId
+    if (mid) receiptedMawbIds.add(mid)
+  }
+  const fourDaysAgoMs = Date.now() - 4 * 24 * 60 * 60 * 1000
   const q = queueSearch.value.trim().toLowerCase()
   return (store.mawbs || [])
     .filter(m => mawbOperationalStatusMap.value[m.id] === 'PENDIENTE')
+    .filter(m => {
+      const hasReceipt = receiptedMawbIds.has(m.id)
+      if (hasReceipt) return true
+      const created = m.createdAt ? new Date(m.createdAt).getTime() : 0
+      if (!created) return true
+      return created >= fourDaysAgoMs
+    })
     .filter(m => !q
       || String(m.awbNumber || '').toLowerCase().includes(q)
       || String(m.shipperName || '').toLowerCase().includes(q))
@@ -2500,7 +2515,23 @@ const flightOptions = computed(() => {
 })
 
 const filteredMawbs = computed(() => {
-  let list = [...store.mawbs]
+  // MAWBs que ya tienen un recibo activo (no borrador, no supersedeado)
+  const receiptedMawbIds = new Set()
+  for (const r of store.receipts || []) {
+    if (r.superseded || isDraftReceipt(r)) continue
+    const mid = r.mawb?.id || r.mawbId
+    if (mid) receiptedMawbIds.add(mid)
+  }
+  // Umbral: MAWBs reservadas hace más de 4 días sin recibo desaparecen del listado
+  const fourDaysAgoMs = Date.now() - 4 * 24 * 60 * 60 * 1000
+
+  let list = [...store.mawbs].filter(m => {
+    const hasReceipt = receiptedMawbIds.has(m.id)
+    if (hasReceipt) return true
+    const created = m.createdAt ? new Date(m.createdAt).getTime() : 0
+    if (!created) return true
+    return created >= fourDaysAgoMs
+  })
   if (filterDate.value) {
     const target = filterDate.value
     const mawbsWithReceipt = (store.receipts || [])

@@ -136,10 +136,20 @@ public class AppUserController {
         if (user == null) return ResponseEntity.notFound().build();
         appUserCommand.resetPassword(id);
         tokenRevocationService.bump(id);  // la contraseña fue borrada → matar sesiones
+
+        // Enlace de un solo uso (15 min) para que el admin se lo entregue al usuario.
+        // El usuario abre el enlace y define su contraseña sin necesidad de conocer la previa.
+        String token = passwordResetService.create(user.getId());
+        String link = frontendUrl + "/set-password?token=" + token;
+
         auditService.logPasswordReset(
                 principal.getUserIdAsUuid(), principal.email(), principal.fullName(),
                 id, user.getEmail(), request.getRemoteAddr());
-        return ResponseEntity.ok(Map.of("message", "Contraseña restablecida"));
+        return ResponseEntity.ok(Map.of(
+                "message", "Contraseña restablecida",
+                "resetLink", link,
+                "expiresMinutes", 15,
+                "email", user.getEmail()));
     }
 
     @GetMapping("/connected")
