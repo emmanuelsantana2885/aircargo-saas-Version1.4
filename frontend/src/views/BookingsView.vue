@@ -120,7 +120,7 @@
           </span>
           <div v-if="headerFilterOpen === 'eaType'" class="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-surface border border-slate-300 rounded shadow-lg z-50 min-w-[140px] text-[12px] text-primary font-normal normal-case">
             <div @click="setColumnFilter('eaType', null)" class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover font-bold text-center" :class="!columnFilters.eaType ? 'bg-surface-hover' : ''">{{ t('common.all') }}</div>
-            <div v-for="v in ['SKID', 'BOX']" :key="v" @click="setColumnFilter('eaType', v)"
+            <div v-for="v in ['S', 'B']" :key="v" @click="setColumnFilter('eaType', v)"
               class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="columnFilters.eaType === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
           </div>
         </div>
@@ -135,8 +135,6 @@
               class="px-3 py-1.5 cursor-pointer hover:bg-surface-hover text-center" :class="columnFilters.weight === v ? 'bg-surface-hover text-primary font-bold' : ''">{{ v }}</div>
           </div>
         </div>
-        <!-- Columna del label de unidad ("k") — sin filtro, solo alinea con el body -->
-        <div class="col-span-1 text-center relative"></div>
         <div class="col-span-1 text-center relative">
           <span @click="toggleHeaderFilter('mawbStatus')" class="cursor-pointer select-none inline-flex items-center gap-1"
             :class="columnFilters.mawbStatus ? 'text-tertiary' : 'hover:text-white/80'">
@@ -199,7 +197,7 @@
               <span class="inline-block px-2 py-0.5 rounded text-[13px] font-mono font-bold whitespace-nowrap"
                 :title="p.type === 'SKID' ? t('bookings.skidPallet') : t('bookings.boxUnit')"
                 :class="p.type === 'SKID' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'">
-                {{ p.count }}{{ p.type === 'SKID' ? 'S' : 'B' }}
+                {{ eaTypeLabel(p.type) }}
               </span>
             </template>
             <span v-if="!unitParts(b).length" class="text-tertiary">—</span>
@@ -207,13 +205,12 @@
 
           <div class="col-span-1 text-right font-mono font-bold text-primary relative z-10 pr-2">
             <template v-if="bookingReceipt(b)">
-              {{ Number(bookingReceipt(b).chargeableWeightKg || bookingReceipt(b).actualWeightKg || 0).toLocaleString() }}<span class="text-[13px] text-primary font-normal font-mono">k</span>
+              {{ Number(bookingReceipt(b).chargeableWeightKg || bookingReceipt(b).actualWeightKg || 0).toLocaleString() }}
             </template>
             <template v-else>
-              {{ b.reservedKg ? Number(b.reservedKg).toLocaleString() : '—' }}<span class="text-[13px] text-primary font-normal font-mono">k</span>
+              {{ b.reservedKg ? Number(b.reservedKg).toLocaleString() : '—' }}
             </template>
           </div>
-          <div class="col-span-1 text-center text-[12px] text-secondary relative z-10" :title="t('bookings.weightUnits')">{{ t('bookings.weightUnits') }}</div>
 
           <div class="col-span-1 flex items-center justify-center gap-2 relative z-10">
             <div class="flex items-center gap-2" :title="'MAWB: ' + getMawbStatus(b)">
@@ -286,25 +283,20 @@
               <input v-model="form.destination" type="text" maxlength="3" placeholder="MIA"
                 class="ds-input uppercase" />
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="ds-label">{{ t('bookings.form.skids') }}</label>
-                <input v-model.number="form.skids" type="number" min="0"
-                  class="ds-input" />
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="ds-label">{{ t('bookings.form.quantity') }}</label>
+                  <input v-model.number="form.quantity" type="number" min="0"
+                    class="ds-input" />
+                </div>
+                <div>
+                  <label class="ds-label">{{ t('bookings.form.unitType') }}</label>
+                  <select v-model="form.unitType" class="ds-input">
+                    <option value="S">{{ t('bookings.unitType.S') }}</option>
+                    <option value="B">{{ t('bookings.unitType.B') }}</option>
+                  </select>
+                </div>
               </div>
-              <div>
-                <label class="ds-label">{{ t('bookings.form.units') }}</label>
-                <input v-model.number="form.units" type="number" min="0"
-                  class="ds-input" />
-              </div>
-              <div>
-                <label class="ds-label">{{ t('bookings.form.eaType') }}</label>
-                <select v-model="form.eaType" class="ds-input">
-                  <option value="SKID">SKID</option>
-                  <option value="BOX">BOX</option>
-                </select>
-              </div>
-            </div>
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
@@ -381,7 +373,7 @@
                 <td class="px-4 py-3 text-center font-bold text-primary">{{ row.units || '—' }}</td>
                 <td class="px-4 py-3 text-center">
                   <span class="inline-block px-1.5 py-0.5 rounded text-[12px] font-semibold"
-                    :class="row.eaType === 'SKID' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'">{{ row.eaType }}</span>
+                    :class="row.eaType === 'SKID' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'">{{ eaTypeLabel(row.eaType) }}</span>
                 </td>
                 <td class="px-4 py-3 text-right font-bold text-primary">{{ row.reservedKg.toLocaleString() }}</td>
                 <td class="px-4 py-3 text-center font-bold text-primary">{{ row.destination }}</td>
@@ -572,7 +564,7 @@ const visibleBookings = computed(() => {
   if (columnFilters.eaType) {
     list = list.filter(b => {
       const parts = unitParts(b)
-      return columnFilters.eaType === 'SKID'
+      return columnFilters.eaType === 'S'
         ? parts.some(p => p.type === 'SKID')
         : parts.some(p => p.type === 'BOX')
     })
@@ -657,15 +649,21 @@ function unitParts(b) {
   return parts
 }
 
+// Unit type se muestra y captura solo como una letra: S = Skids, B = Boxes/Bulk
+const UNIT_TYPE_LABEL = { SKID: 'S', BOX: 'B' }
+
+function eaTypeLabel(eaType) {
+  return UNIT_TYPE_LABEL[eaType] || eaType
+}
+
 const form = ref({
   clientName: '',
   contactName: '',
   shipperName: '',
   cnee: '',
   awbNumber: '',
-  skids: 1,
-  units: 0,
-  eaType: 'SKID',
+  quantity: 1,
+  unitType: 'S',
   reservedKg: null,
   destination: 'MIA',
   commodityType: 'GENERAL',
@@ -728,7 +726,7 @@ function openCreate() {
   form.value = {
     clientName: '', contactName: '', shipperName: '', cnee: '',
     awbNumber: `${airlineCodeById(store.selectedFlight?.airlineId)}-${flightNum}-${Date.now().toString(36).toUpperCase()}`,
-    skids: 1, units: 0, eaType: 'SKID',
+    quantity: 1, unitType: 'S',
     reservedKg: null, destination: 'MIA', commodityType: 'GENERAL', priority: 0, notes: ''
   }
   showModal.value = true
@@ -742,9 +740,8 @@ function openEdit(b) {
     shipperName: b.shipperName || '',
     cnee: b.cnee || '',
     awbNumber: b.awbNumber || '',
-    skids: b.skids || 0,
-    units: b.units || 0,
-    eaType: b.eaType || 'SKID',
+    quantity: Number(b.skids || b.units || 0),
+    unitType: b.eaType === 'SKID' ? 'S' : 'B',
     reservedKg: b.reservedKg || null,
     destination: b.destination || '',
     commodityType: b.commodityType || 'GENERAL',
@@ -895,8 +892,8 @@ async function saveBooking() {
   }
   try {
     saving.value = true
-const isSkid = (form.value.eaType || 'SKID') === 'SKID'
-      const dto = {
+    const isSkid = (form.value.unitType || 'S') === 'S'
+    const dto = {
         airlineId: store.selectedFlight?.airlineId,
         flightId: store.selectedFlightId,
         awbNumber: form.value.awbNumber,
@@ -905,8 +902,8 @@ const isSkid = (form.value.eaType || 'SKID') === 'SKID'
         shipperName: form.value.shipperName || form.value.clientName,
         cnee: form.value.cnee,
         reservedKg: form.value.reservedKg || 0,
-        skids: isSkid ? (form.value.skids || form.value.units || 1) : 0,
-        units: isSkid ? 0 : (form.value.units || form.value.skids || 0),
+        skids: isSkid ? (form.value.quantity || 1) : 0,
+        units: isSkid ? 0 : (form.value.quantity || 0),
         eaType: isSkid ? 'SKID' : 'BOX',
         destination: form.value.destination,
       commodityType: form.value.commodityType,
@@ -941,7 +938,7 @@ const isSkid = (form.value.eaType || 'SKID') === 'SKID'
             consigneeName: form.value.cnee || form.value.clientName,
             origin: store.selectedFlight?.origin || 'SDQ',
             destination: form.value.destination || store.selectedFlight?.destination || 'MIA',
-            pieces: form.value.skids || form.value.units || 1,
+            pieces: form.value.quantity || 1,
             reportedWeightKg: form.value.reservedKg || 0,
             chargeableWeightKg: form.value.reservedKg || 0,
             commodityType: form.value.commodityType || 'GENERAL',
