@@ -1,3 +1,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
+    <!--
+      Solo en debug: el gateway de desarrollo se sirve por HTTP en el host
+      (http://10.0.2.2:8080 desde el emulador). Android bloquea el tráfico en
+      claro por defecto desde API 28, así que sin esto el login falla con
+      "CLEARTEXT communication not permitted".
+
+      La variante release mantiene la postura estricta: únicamente HTTPS.
+    -->
+    <application android:usesCleartextTraffic="true">
+        <!-- Galería del design system: entraña por su propio icono o por
+             adb shell am start -n com.aircargo.mobile/.ui.gallery.GalleryActivity -->
+        <activity
+            android:name=".ui.gallery.GalleryActivity"
+            android:exported="true"
+            android:label="@string/gallery_label">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>

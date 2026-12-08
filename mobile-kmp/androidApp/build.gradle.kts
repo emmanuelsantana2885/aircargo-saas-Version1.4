@@ -66,4 +66,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.mlkit.barcode.scanning)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Verificación estática del design system (F02): contraste AA y catálogo
+    // de estados. Son pruebas JVM, no necesitan emulador.
+    testImplementation(libs.junit)
 }

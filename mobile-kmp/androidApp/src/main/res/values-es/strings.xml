@@ -224,4 +224,26 @@
     <string name="sync_status_synced">Sincronizado</string>
     <string name="sync_status_rejected">Rechazado</string>
     <string name="sync_status_needs_reconciliation">Requiere revisión</string>
+
+    <!-- Componentes compartidos (F02) -->
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_clear">Borrar</string>
+    <string name="signature_pad_hint">Firme aquí con el dedo</string>
+    <string name="sync_badge_count">%1$d en cola</string>
+
+    <!-- Estados de negocio -->
+    <string name="status_uld_open">Abierto</string>
+    <string name="status_uld_built">Armado</string>
+    <string name="status_uld_sealed">Sellado</string>
+    <string name="status_uld_loaded">Cargado</string>
+    <string name="status_uld_offloaded">Descargado</string>
+    <string name="status_uld_left_behind">Dejado en tierra</string>
+    <string name="status_mawb_booked">Reservada</string>
+    <string name="status_mawb_received">Recibida</string>
+    <string name="status_mawb_manifested">Manifestada</string>
+    <string name="status_mawb_departed">Despachada</string>
+    <string name="status_mawb_arrived">Arribada</string>
+    <string name="status_receipt_draft">Borrador</string>
+    <string name="status_receipt_emitted">Emitido</string>
 </resources>

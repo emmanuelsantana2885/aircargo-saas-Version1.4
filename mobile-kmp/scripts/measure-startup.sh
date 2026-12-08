@@ -4,9 +4,15 @@
 # Uso, desde mobile-kmp/:
 #   ./scripts/measure-startup.sh                # 5 arranques fríos + 3 calientes
 #   COLD_RUNS=10 ./scripts/measure-startup.sh   # muestra más grande
+#   ./scripts/measure-startup.sh --auto         # arranca el AVD si no hay dispositivo
 #
 # Requisitos: adb en PATH o ANDROID_HOME apuntando al SDK, un dispositivo
-# conectado y el APK de debug ya generado (`./gradlew :androidApp:assembleDebug`).
+# conectado (o `--auto` y el AVD ya creado) y el APK de debug ya generado
+# (`./gradlew :androidApp:assembleDebug`).
+#
+# Salida: además de la tabla en pantalla, deja `startup.json` y `startup.md`
+# en REPORT_DIR (por defecto build/reports/startup), listos para adjuntar a la
+# evidencia de la fase.
 #
 # Qué mide: `am start -W` informa TotalTime, el tiempo desde que se pide la
 # actividad hasta que se dibuja el primer fotograma. "Frío" = proceso muerto
@@ -23,9 +29,21 @@ COMPONENT="${PKG}/${ACTIVITY}"
 COLD_RUNS="${COLD_RUNS:-5}"
 HOT_RUNS="${HOT_RUNS:-3}"
 SETTLE_SECONDS="${SETTLE_SECONDS:-3}"
+AVD="${AVD:-AirCargo_Tablet_API_37.0}"
+BOOT_TIMEOUT_SECONDS="${BOOT_TIMEOUT_SECONDS:-180}"
+AUTO_BOOT=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --auto) AUTO_BOOT=true ;;
+    -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) echo "Argumento desconocido: $arg" >&2; exit 2 ;;
+  esac
+done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APK="${APK:-$ROOT/androidApp/build/outputs/apk/debug/androidApp-debug.apk}"
+REPORT_DIR="${REPORT_DIR:-$ROOT/build/reports/startup}"
 
 if [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/platform-tools/adb" ]]; then
   ADB="$ANDROID_HOME/platform-tools/adb"
@@ -36,10 +54,35 @@ else
   exit 1
 fi
 
+started_emulator=false
 if ! "$ADB" get-state >/dev/null 2>&1; then
-  echo "ERROR: no hay dispositivo conectado. Arranca el emulador y reintenta:" >&2
-  echo "  \$ANDROID_HOME/emulator/emulator -avd <avd> -no-window -no-snapshot -gpu swiftshader_indirect" >&2
-  exit 1
+  if [[ "$AUTO_BOOT" != true ]]; then
+    echo "ERROR: no hay dispositivo conectado. Arranca el emulador y reintenta:" >&2
+    echo "  \$ANDROID_HOME/emulator/emulator -avd <avd> -no-window -no-snapshot -gpu swiftshader_indirect" >&2
+    echo "  (o usa ./scripts/measure-startup.sh --auto)" >&2
+    exit 1
+  fi
+  SDK_ROOT="${ANDROID_HOME:-$(cd "$(dirname "$ADB")/.." && pwd)}"
+  EMULATOR="$SDK_ROOT/emulator/emulator"
+  if [[ ! -x "$EMULATOR" ]]; then
+    echo "ERROR: no encuentro el emulador en $EMULATOR" >&2
+    exit 1
+  fi
+  echo "· arrancando AVD '$AVD' (sin ventana)…"
+  ( setsid nohup "$EMULATOR" -avd "$AVD" -no-window -no-snapshot -no-boot-anim \
+      -gpu swiftshader_indirect -no-audio -no-metrics >/tmp/aircargo-emulator.log 2>&1 & ) 
+  started_emulator=true
+  deadline=$((SECONDS + BOOT_TIMEOUT_SECONDS))
+  until [[ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; do
+    if (( SECONDS > deadline )); then
+      echo "ERROR: el AVD no terminó de arrancar en ${BOOT_TIMEOUT_SECONDS}s" >&2
+      tail -5 /tmp/aircargo-emulator.log >&2
+      exit 1
+    fi
+    sleep 2
+  done
+  # Deja que el sistema termine de asentar el primer arranque.
+  sleep 5
 fi
 
 if [[ ! -f "$APK" ]]; then
@@ -130,3 +173,41 @@ echo "| Crashes/ANR en la sesión | ${crashes} |"
 echo
 echo "Muestras frías (ms): ${cold_sorted}"
 echo "Muestras calientes (ms): ${hot_sorted}"
+
+mkdir -p "$REPORT_DIR"
+timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+cold_inline="$(printf '%s' "$cold_sorted" | sed 's/ *$//; s/ /, /g')"
+hot_inline="$(printf '%s' "$hot_sorted" | sed 's/ *$//; s/ /, /g')"
+cat > "$REPORT_DIR/startup.json" <<JSON
+{
+  "measuredAt": "$timestamp",
+  "device": {"model": "$model", "api": "$sdk", "size": "$size", "densityDpi": "$density"},
+  "apk": "$APK",
+  "coldMs": {"median": $cold_median, "min": $cold_min, "max": $cold_max, "samples": [$cold_inline]},
+  "hotMs": {"median": $hot_median, "samples": [$hot_inline]},
+  "pssKb": ${pss:-0},
+  "crashesOrAnr": ${crashes:-0}
+}
+JSON
+{
+  echo "# Arranque medido — $(date -u +%Y-%m-%dT%H:%MZ)"
+  echo
+  echo "Dispositivo: ${model} · API ${sdk} · ${size} @ ${density} dpi"
+  echo
+  echo "| Métrica | Valor |"
+  echo "|---------|-------|"
+  echo "| Arranque frío (mediana) | **${cold_median} ms** |"
+  echo "| Arranque frío (min–max) | ${cold_min}–${cold_max} ms |"
+  echo "| Arranque caliente (mediana) | **${hot_median} ms** |"
+  echo "| PSS tras arrancar | ${pss:-?} KB |"
+  echo "| Crashes/ANR | ${crashes} |"
+  echo
+  echo "Muestras frías (ms): ${cold_sorted}"
+  echo "Muestras calientes (ms): ${hot_sorted}"
+} > "$REPORT_DIR/startup.md"
+
+echo
+echo "Reporte: $REPORT_DIR/startup.md (+ startup.json)"
+if [[ "$started_emulator" == true ]]; then
+  echo "Nota: este script arrancó el AVD; se deja encendido para la siguiente medición."
+fi
