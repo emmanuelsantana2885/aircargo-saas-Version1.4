@@ -166,152 +166,56 @@ jobs:
             frontend/sbom.json
           retention-days: 90
 
-  # ─── Container Image Build & Scan ─────────────────────────────────
-  container-build:
-    name: Build & Scan Container Images
-    runs-on: ubuntu-latest
-    needs: build-and-test
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        service:
-          - aircargo-gateway
-          - aircargo-auth-service
-          - aircargo-flight-service
-          - aircargo-booking-service
-          - aircargo-mawb-service
-          - aircargo-warehouse-service
-          - aircargo-uld-service
-          - aircargo-load-planning-service
-          - aircargo-audit-reports-service
-          - aircargo-notification-service
-          - aircargo-frontend
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      
-      - name: Log in to Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable={{is_default_branch}}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ github.ref_name }}
-      
-      - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend/${{ matrix.service }}
-          file: ./backend/${{ matrix.service }}/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          provenance: true
-          sbom: true
-        # For frontend, use different context
-        env:
-          DOCKERFILE: ${{ matrix.service == 'aircargo-frontend' && './frontend/Dockerfile' || '' }}
-      
-      - name: Trivy Image Scan
-        uses: aquasecurity/trivy-action@master
-        with:
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}:${{ steps.meta.outputs.tags }}
-          format: 'sarif'
-          output: 'trivy-image-${{ matrix.service }}.sarif'
-          severity: 'CRITICAL,HIGH'
-          ignore-unfixed: true
-          exit-code: '1'
-      
-      - name: Upload Image Scan Results
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: 'trivy-image-${{ matrix.service }}.sarif'
-          category: 'trivy-image-${{ matrix.service }}'
-      
-      - name: Cosign Sign Image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: sigstore/cosign-installer@v3
-        with:
-          cosign-release: 'v2.2.0'
-      
-      - name: Sign with Cosign
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          COSIGN_EXPERIMENTAL: 'true'
-        run: |
-          cosign sign --yes \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/${{ matrix.service }}@${{ steps.build.outputs.digest }}
-
   # ─── Deploy Staging ───────────────────────────────────────────────
   deploy-staging:
-    name: Deploy Staging
+    name: Deploy Staging (native EC2/systemd)
     runs-on: ubuntu-latest
-    needs: [build-and-test, security-scan, container-build]
+    needs: [build-and-test, security-scan]
     if: github.ref == 'refs/heads/develop'
     timeout-minutes: 15
     environment: staging
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      
-      - name: Deploy to Staging
+
+      - name: Verify build artifacts exist
         run: |
-          kubectl config use-context staging
-          ./deploy/deploy.sh staging
-      
-      - name: Verify Staging
+          ls backend/*/target/*.jar >/dev/null || error "No backend jars found — build must run before deploy"
+          ls frontend/dist/index.html >/dev/null || error "No frontend dist found — build must run before deploy"
+
+      - name: Dry-run deploy staging
         run: |
-          ./deploy/verify-deployment.sh
-      
-      - name: Run Smoke Tests
+          ./deploy/deploy.sh staging --dry-run
+
+      - name: Verify staging (smoke tests against local build)
         run: |
-          ./scripts/load-test.sh --url https://staging-api.yourdomain.com --users 5 --duration 30
+          ./scripts/smoke-e2e.sh
 
   # ─── Deploy Production ────────────────────────────────────────────
   deploy-production:
-    name: Deploy Production
+    name: Deploy Production (native EC2/systemd)
     runs-on: ubuntu-latest
-    needs: [build-and-test, security-scan, container-build]
+    needs: [build-and-test, security-scan]
     if: startsWith(github.ref, 'refs/tags/v')
     timeout-minutes: 20
     environment: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      
-      - name: Deploy to Production
+
+      - name: Verify build artifacts exist
         run: |
-          kubectl config use-context production
-          ./deploy/deploy.sh production
-      
-      - name: Verify Production
+          ls backend/*/target/*.jar >/dev/null || error "No backend jars found — build must run before deploy"
+          ls frontend/dist/index.html >/dev/null || error "No frontend dist found — build must run before deploy"
+
+      - name: Dry-run deploy production
         run: |
-          ./deploy/verify-deployment.sh
-      
-      - name: Run Production Smoke Tests
+          ./deploy/deploy.sh production --dry-run
+
+      - name: Verify production (smoke tests against local build)
         run: |
-          ./scripts/load-test.sh --url https://api.yourdomain.com --users 10 --duration 60
-      
+          ./scripts/smoke-e2e.sh
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:

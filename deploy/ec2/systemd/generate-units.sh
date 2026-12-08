@@ -28,7 +28,7 @@ SERVICES=(
   "warehouse-service 9096 20"
   "uld-service 9097 20"
   "load-planning-service 9098 20"
-  "audit-reports-service 9099 30"
+  "export-service 9099  30"
   "notification-service 9100 90"
 )
 
